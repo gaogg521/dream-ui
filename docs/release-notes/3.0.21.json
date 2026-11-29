@@ -1,0 +1,24 @@
+{
+  "version": "3.0.21",
+  "date": "2026-11-29",
+  "zh": [
+    {
+      "t": "单机版",
+      "d": "本版内置 Claude Code 与 Codex，开箱即用：不用再自己安装，登录自己的账号或桥接一个自定义模型就能开始。\n\n【新增】\n· 【内置 Claude Code / Codex】安装包自带 Claude Code 与 Codex，默认启用，首页直接可选；电脑上装有版本更新的 Claude Code 或 Codex 时自动改用你的版本，启动失败时退回内置版。老用户此前因未安装而不可用的这两个智能体，升级后自动恢复可用\n· 【一键桥接自定义模型】首次使用 Claude Code 或 Codex 且还没有设置桥接模型时弹出提醒，同意后自动选择一个可连通的自定义模型完成桥接（Claude Code 需要支持 Anthropic 协议的模型）；也可以选择使用自己的账号\n\n【修复】\n· 【更新提示】磁盘空间不足导致更新失败时，明确提示至少腾出 5GB 空间后重试，不再只显示系统原始报错"
+    },
+    {
+      "t": "企业版",
+      "d": "企业版客户端同样内置 Claude Code 与 Codex。\n\n【新增】\n· 内置 Claude Code 与 Codex 免安装使用，首次使用可一键桥接自定义模型（与单机版一致）\n\n【修复】\n· 更新时磁盘空间不足给出可操作的提示（与单机版一致）"
+    }
+  ],
+  "en": [
+    {
+      "t": "Personal edition",
+      "d": "Claude Code and Codex are now built in and ready out of the box: nothing to install yourself - sign in with your own account or bridge one of your custom models and start working.\n\n[New]\n· Built-in Claude Code and Codex: both ship inside the installer, are enabled by default and can be picked right from the home page; if a newer Claude Code or Codex is installed on your computer it is used automatically, falling back to the built-in copy if it fails to start. For existing users, agents that were unavailable only because they were not installed become available after the upgrade\n· One-click model bridging: the first time you use Claude Code or Codex without a bridge model, a prompt offers to pick a reachable custom model for you (Claude Code needs a model that speaks the Anthropic protocol); you can also keep using your own account\n\n[Fixed]\n· Update errors: when an update fails because the disk is full, the app now asks you to free at least 5 GB and retry instead of showing only the raw system error"
+    },
+    {
+      "t": "Enterprise edition",
+      "d": "The enterprise client ships with Claude Code and Codex built in as well.\n\n[New]\n· Built-in Claude Code and Codex with no separate install, plus one-click bridging to a custom model on first use (matching the personal edition)\n\n[Fixed]\n· Actionable message when an update fails for lack of disk space (matching the personal edition)"
+    }
+  ]
+}
