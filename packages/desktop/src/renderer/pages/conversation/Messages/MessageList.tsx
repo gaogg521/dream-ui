@@ -38,6 +38,7 @@ import {
   useMessageListLoading,
   useMessagePaginationState,
 } from './hooks';
+import { useFillMessageViewport } from '../hooks/useFillMessageViewport';
 import MessageAgentStatus from './components/MessageAgentStatus';
 import MessagePlan from './components/MessagePlan';
 import MessageTips from './components/MessageTips';
@@ -581,6 +582,15 @@ const MessageList: React.FC<{ className?: string; emptySlot?: React.ReactNode }>
     },
     [handleContentRef]
   );
+
+  useFillMessageViewport({
+    conversationId: conversationContext?.conversation_id,
+    list,
+    pagination,
+    loadPreviousPage: loadPreviousMessagePage,
+    scrollerRef: scrollerElementRef,
+    contentRef: contentElementRef,
+  });
 
   const handleMessageListScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
