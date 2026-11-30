@@ -24,12 +24,17 @@ type UseDragAndDropParams = {
   batchMode: boolean;
   collapsed: boolean;
   onMoveToProject: (conversationId: string, workspace: string) => Promise<boolean>;
+  /** `null` takes the conversation out of its folder. */
+  onMoveToGroup: (conversationId: string, groupId: string | null) => void;
 };
+
+/** Where a history row can be released: a project, a history folder, or back among the loose rows. */
+const HISTORY_TARGETS = new Set(['project', 'history-group', 'history-ungrouped']);
 
 export const historyCollisionDetection: CollisionDetection = (args) => {
   const isHistory = args.active.data.current?.type === 'history';
   const droppableContainers = args.droppableContainers.filter(
-    (container) => (container.data.current?.type === 'project') === isHistory
+    (container) => HISTORY_TARGETS.has(container.data.current?.type) === isHistory
   );
   return (isHistory ? pointerWithin : closestCenter)({ ...args, droppableContainers });
 };
@@ -39,6 +44,7 @@ export const useDragAndDrop = ({
   batchMode,
   collapsed,
   onMoveToProject,
+  onMoveToGroup,
 }: UseDragAndDropParams) => {
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
@@ -94,6 +100,10 @@ export const useDragAndDrop = ({
       if (source?.type === 'history') {
         if (target?.type === 'project' && typeof target.workspace === 'string') {
           await onMoveToProject(source.conversation.id, target.workspace);
+        } else if (target?.type === 'history-group' && typeof target.groupId === 'string') {
+          onMoveToGroup(source.conversation.id, target.groupId);
+        } else if (target?.type === 'history-ungrouped') {
+          onMoveToGroup(source.conversation.id, null);
         }
         return;
       }
@@ -133,7 +143,7 @@ export const useDragAndDrop = ({
       await persistSortOrder(activeIdStr, newSortOrder);
       emitter.emit('chat.history.refresh');
     },
-    [onMoveToProject, pinnedConversations, persistSortOrder]
+    [onMoveToGroup, onMoveToProject, pinnedConversations, persistSortOrder]
   );
 
   const handleDragCancel = useCallback(() => {

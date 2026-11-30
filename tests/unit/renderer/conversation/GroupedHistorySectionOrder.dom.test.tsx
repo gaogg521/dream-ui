@@ -252,6 +252,44 @@ describe('WorkspaceGroupedHistory section order', () => {
     expect(screen.getByText('Important')).toBeTruthy();
   });
 
+  const dragHistoryTo = async (target: Record<string, unknown>) => {
+    const event = {
+      active: { id: 'history:loose', data: { current: { type: 'history', conversation: looseConversation } } },
+      over: { id: 'target', data: { current: target } },
+    } as unknown as DragEndEvent;
+    await act(async () => state.onDragEnd?.(event));
+  };
+  const storedGroups = () =>
+    (JSON.parse(localStorage.getItem('one:sidebar-history-groups')!) as Array<{ conversationIds: string[] }>).map(
+      (group) => group.conversationIds
+    );
+
+  it('drags a history conversation into a folder, between folders and back out', async () => {
+    localStorage.setItem(
+      'one:sidebar-history-groups',
+      JSON.stringify([
+        { id: 'a', name: 'Folder A', conversationIds: [] },
+        { id: 'b', name: 'Folder B', conversationIds: [] },
+      ])
+    );
+    render(<WorkspaceGroupedHistory />);
+    expect(screen.getByTestId('history-drop-a')).toBeTruthy();
+
+    await dragHistoryTo({ type: 'history-group', groupId: 'a' });
+    expect(storedGroups()).toEqual([['loose'], []]);
+    expect(screen.getByTestId('history-drop-a').contains(screen.getByTestId('row-loose'))).toBe(true);
+    expect(screen.getAllByTestId('row-loose')).toHaveLength(1);
+
+    await dragHistoryTo({ type: 'history-group', groupId: 'b' });
+    expect(storedGroups()).toEqual([[], ['loose']]);
+
+    await dragHistoryTo({ type: 'history-ungrouped' });
+    expect(storedGroups()).toEqual([[], []]);
+    expect(screen.getByTestId('history-drop-ungrouped').contains(screen.getByTestId('row-loose'))).toBe(true);
+    // Folders are local to this profile: nothing is written to the conversation.
+    expect(state.update).not.toHaveBeenCalled();
+  });
+
   it('moves a loose conversation into a group and shows it only once', async () => {
     localStorage.setItem(
       'one:sidebar-history-groups',

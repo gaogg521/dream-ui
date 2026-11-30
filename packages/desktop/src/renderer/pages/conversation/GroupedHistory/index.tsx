@@ -79,6 +79,34 @@ const readHistoryGroups = (): HistoryGroup[] => {
   }
 };
 
+/** A history folder, or the loose rows below the folders, as somewhere to release a row. */
+const HistoryDropZone = ({
+  groupId,
+  disabled,
+  className,
+  children,
+}: {
+  groupId: string | null;
+  disabled: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) => {
+  const { setNodeRef, isOver } = useDroppable({
+    id: groupId === null ? 'history-ungrouped' : `history-group:${groupId}`,
+    data: groupId === null ? { type: 'history-ungrouped' } : { type: 'history-group', groupId },
+    disabled,
+  });
+  return (
+    <div
+      ref={setNodeRef}
+      data-testid={groupId === null ? 'history-drop-ungrouped' : `history-drop-${groupId}`}
+      className={classNames('min-w-0 rd-8px', className, { 'bg-hover outline outline-1 outline-primary': isOver })}
+    >
+      {children}
+    </div>
+  );
+};
+
 const SIDEBAR_WORKSPACE_ORDER_KEY = 'one:sidebar-workspace-order';
 
 const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
@@ -242,6 +270,20 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     } catch {
       Message.error(t('common.saveFailed'));
       return false;
+    }
+  };
+
+  /** Drag and drop between history folders; folders live in this browser profile. */
+  const moveConversationToGroup = (conversationId: string, groupId: string | null) => {
+    if ((groupByConversation.get(conversationId) ?? null) === groupId) return;
+    if (groupId !== null && !historyGroups.some((group) => group.id === groupId)) return;
+    const nextGroups = historyGroups.map((group) => {
+      const others = group.conversationIds.filter((id) => id !== conversationId);
+      return { ...group, conversationIds: group.id === groupId ? [...others, conversationId] : others };
+    });
+    // Open the destination, or the row would seem to vanish.
+    if (saveHistoryGroups(nextGroups) && groupId && collapsedSections.has(`history-group:${groupId}`)) {
+      toggleSection(`history-group:${groupId}`);
     }
   };
 
@@ -451,7 +493,10 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
       batchMode,
       collapsed,
       onMoveToProject: moveConversationToProject,
+      onMoveToGroup: moveConversationToGroup,
     });
+
+  const draggingGroupedRow = Boolean(activeConversation && groupByConversation.has(activeConversation.id));
 
   // Fork-lineage badge support: resolve a parent conversation's display name
   // from the already-loaded sidebar list (no extra fetch; unresolved = the
@@ -552,7 +597,8 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     fromHistory = false
   ) => {
     const rowProps = getConversationRowProps(conversation, rowId);
-    const Row = fromHistory && isDragEnabled && projectGroups.length > 0 ? DraggableHistoryRow : ConversationRow;
+    const hasDestination = projectGroups.length > 0 || historyGroups.length > 0;
+    const Row = fromHistory && isDragEnabled && hasDestination ? DraggableHistoryRow : ConversationRow;
     return <Row key={conversation.id} {...rowProps} dimIcon={dimIcon} />;
   };
 
@@ -1086,68 +1132,76 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
             {!collapsed &&
               !collapsedSections.has('conversations') &&
               historyGroups.map((group) => (
-                <WorkspaceCollapse
-                  key={group.id}
-                  expanded={!collapsedSections.has(`history-group:${group.id}`)}
-                  onToggle={() => toggleSection(`history-group:${group.id}`)}
-                  header={
-                    <span
-                      className={classNames('min-w-0 flex-1 truncate', siderStyles.workspaceFolderName)}
-                      data-han={/\p{Script=Han}/u.test(group.name) || undefined}
-                    >
-                      {group.name}
-                    </span>
-                  }
-                  trailing={
-                    <Dropdown
-                      trigger='click'
-                      position='br'
-                      droplist={
-                        <Menu
-                          onClickMenuItem={(key) => {
-                            if (key === 'rename') openGroupDialog(undefined, group);
-                            if (key === 'remove') saveHistoryGroups(historyGroups.filter(({ id }) => id !== group.id));
-                          }}
-                        >
-                          <Menu.Item key='rename'>{renameGroupLabel}</Menu.Item>
-                          <Menu.Item key='remove'>{removeGroupLabel}</Menu.Item>
-                        </Menu>
-                      }
-                    >
-                      <button
-                        type='button'
-                        className='sider-action-btn flex-center size-24px'
-                        aria-label={group.name}
-                        onClick={(event) => event.stopPropagation()}
+                <HistoryDropZone key={group.id} groupId={group.id} disabled={!isDragEnabled}>
+                  <WorkspaceCollapse
+                    expanded={!collapsedSections.has(`history-group:${group.id}`)}
+                    onToggle={() => toggleSection(`history-group:${group.id}`)}
+                    header={
+                      <span
+                        className={classNames('min-w-0 flex-1 truncate', siderStyles.workspaceFolderName)}
+                        data-han={/\p{Script=Han}/u.test(group.name) || undefined}
                       >
-                        <MoreOne theme='outline' size={14} />
-                      </button>
-                    </Dropdown>
-                  }
-                >
-                  {group.conversationIds.map((id) => {
-                    const conversation = historyConversationById.get(id);
-                    return conversation
-                      ? renderConversation(
-                          conversation,
-                          true,
-                          duplicateGroupRowIds.has(id) ? `history-group:${id}` : id,
-                          !duplicateGroupRowIds.has(id)
-                        )
-                      : null;
-                  })}
-                </WorkspaceCollapse>
+                        {group.name}
+                      </span>
+                    }
+                    trailing={
+                      <Dropdown
+                        trigger='click'
+                        position='br'
+                        droplist={
+                          <Menu
+                            onClickMenuItem={(key) => {
+                              if (key === 'rename') openGroupDialog(undefined, group);
+                              if (key === 'remove')
+                                saveHistoryGroups(historyGroups.filter(({ id }) => id !== group.id));
+                            }}
+                          >
+                            <Menu.Item key='rename'>{renameGroupLabel}</Menu.Item>
+                            <Menu.Item key='remove'>{removeGroupLabel}</Menu.Item>
+                          </Menu>
+                        }
+                      >
+                        <button
+                          type='button'
+                          className='sider-action-btn flex-center size-24px'
+                          aria-label={group.name}
+                          onClick={(event) => event.stopPropagation()}
+                        >
+                          <MoreOne theme='outline' size={14} />
+                        </button>
+                      </Dropdown>
+                    }
+                  >
+                    {group.conversationIds.map((id) => {
+                      const conversation = historyConversationById.get(id);
+                      return conversation
+                        ? renderConversation(
+                            conversation,
+                            true,
+                            duplicateGroupRowIds.has(id) ? `history-group:${id}` : id,
+                            !duplicateGroupRowIds.has(id)
+                          )
+                        : null;
+                    })}
+                  </WorkspaceCollapse>
+                </HistoryDropZone>
               ))}
             {!collapsed && !loadErrorNotice && conversations.length === 0 && historyGroups.length === 0 && (
               <Empty description={t('conversation.history.noHistory')} />
             )}
-            {visibleHistoryConversations.length > 0 && !collapsedSections.has('conversations') && (
-              <div className='min-w-0'>
-                {visibleHistoryConversations.map((conversation) =>
-                  renderConversation(conversation, false, undefined, true)
-                )}
-              </div>
-            )}
+            {(visibleHistoryConversations.length > 0 || draggingGroupedRow) &&
+              !collapsedSections.has('conversations') && (
+                <HistoryDropZone
+                  groupId={null}
+                  disabled={!isDragEnabled || historyGroups.length === 0}
+                  // Something to aim at when every conversation sits in a folder.
+                  className={draggingGroupedRow ? 'min-h-36px' : undefined}
+                >
+                  {visibleHistoryConversations.map((conversation) =>
+                    renderConversation(conversation, false, undefined, true)
+                  )}
+                </HistoryDropZone>
+              )}
 
             <DragOverlay dropAnimation={null}>
               {activeId && activeConversation ? <DragOverlayContent conversation={activeConversation} /> : null}
