@@ -24,7 +24,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { processLocalCronResponse } from './localCronCommands';
 // Shared with the ACP hook on purpose — see the `acp_context_usage` arm.
-import { tokenUsageFromAcpUsage } from '@/renderer/pages/conversation/platforms/acp/useAcpMessage';
+import { tokenUsageFromAcpUsage, turnSpendFromUsage } from '@/renderer/pages/conversation/platforms/acp/useAcpMessage';
 import { reportClientTurnUsage } from '@/renderer/utils/enterprise/clientUsageReport';
 
 type TokenUsage = {
@@ -487,13 +487,17 @@ export const useDreamEngineMessage = (
             // backend the ordering is not in doubt anyway: dream-core emits the
             // usage frame immediately BEFORE `Finish`, precisely because the
             // relay stops forwarding a turn once it has seen `Finish`.
-            const breakdown = tokenUsageFromAcpUsage(usageData).breakdown;
-            if (breakdown && (breakdown.input_tokens || breakdown.output_tokens)) {
+            //
+            // `_meta.turn`, never the breakdown beside it: that one is the
+            // session's running total (what the meter shows), and reporting it
+            // each turn counted every earlier turn again.
+            const spent = turnSpendFromUsage(usageData);
+            if (spent && (spent.input_tokens || spent.output_tokens)) {
               pendingTurnSpendRef.current = {
-                inputTokens: breakdown.input_tokens,
-                outputTokens: breakdown.output_tokens,
-                cacheReadTokens: breakdown.cached_read_tokens,
-                cacheWriteTokens: breakdown.cached_write_tokens,
+                inputTokens: spent.input_tokens,
+                outputTokens: spent.output_tokens,
+                cacheReadTokens: spent.cached_read_tokens,
+                cacheWriteTokens: spent.cached_write_tokens,
               };
             }
             // Only when the backend actually states a window. Without it the

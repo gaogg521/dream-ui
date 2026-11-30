@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router-dom';
 import { ipcBridge } from '@/common';
 import { DEPLOYMENT_ROLE_CHANGED_EVENT } from '@/common/config/webuiEnterpriseConfig';
 import {
+  getEnterpriseReconnectTarget,
   getEnterpriseSession,
   isEnterpriseModeEnabled,
   setEnterpriseModeEnabled,
@@ -39,7 +40,7 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
     const notify = () => {
       Message.warning(
         t('settings.workspaceIdentity.offlineFallback', {
-          defaultValue: '企业服务器连续 15 分钟不可达，已切回个人模式。可在企业连接设置中重新连接。',
+          defaultValue: '企业服务器连续 15 分钟不可达，已切回个人模式。服务器恢复后会自动重新连接企业。',
         })
       );
     };
@@ -99,8 +100,11 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
   // simply never connected yet — the exact "UI says connected, reality says
   // not" contradiction this whole investigation started from, just inverted.
   const isRemoteConnected = isEnterpriseModeEnabled();
-  const editionLine =
-    hideLocalAdmin || isRemoteConnected
+  // Fell back to personal mode because the server went away; it rejoins by itself.
+  const isAwaitingServer = getEnterpriseReconnectTarget() !== null;
+  const editionLine = isAwaitingServer
+    ? t('settings.workspaceIdentity.editionAwaitingServer', { defaultValue: '企业服务器离线 · 恢复后自动重连' })
+    : hideLocalAdmin || isRemoteConnected
       ? !isRemoteConnected
         ? t('settings.workspaceIdentity.editionClientDisconnected', { defaultValue: '个人版 · 未连接企业' })
         : loading
@@ -335,7 +339,7 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
           including expired-session and server-unreachable states, where the
           identity branches above degrade but leaving must stay available.
           Same confirm + semantics as the server card's 断开连接. */}
-      {isRemoteConnected ? (
+      {isRemoteConnected || isAwaitingServer ? (
         <Menu.Item key='leaveEnterprise'>
           <span className={styles.actionRow} style={{ color: 'rgb(var(--danger-6))' }}>
             <Power theme='outline' size={15} />

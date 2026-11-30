@@ -2161,7 +2161,9 @@
     "connectionSignInRequired": "Login empresarial expirado",
     "connectionUnavailable": "Conexão empresarial indisponível",
     "checkConnection": "Verificar conexão empresarial",
-    "offlineFallback": "O servidor empresarial está inacessível há 15 minutos. Alternado para o modo pessoal. Reconecte nas configurações de conexão empresarial.",
+    "offlineFallback": "O servidor da empresa ficou inacessível por 15 minutos, então você está no modo pessoal. A conexão volta automaticamente quando o servidor retornar.",
+    "editionAwaitingServer": "Servidor da empresa offline · reconexão automática",
+    "autoReconnected": "O servidor da empresa voltou. Reconectado automaticamente.",
     "leaveEnterprise": "Sair da empresa"
   },
   "enterpriseChannel": "Canal da empresa",

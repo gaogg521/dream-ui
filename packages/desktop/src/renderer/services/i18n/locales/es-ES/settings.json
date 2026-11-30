@@ -2158,7 +2158,9 @@
     "connectionSignInRequired": "Inicio de sesión empresarial caducado",
     "connectionUnavailable": "Conexión empresarial no disponible",
     "checkConnection": "Comprobar conexión empresarial",
-    "offlineFallback": "El servidor empresarial lleva 15 minutos inaccesible. Se cambió al modo personal. Puede reconectarse en los ajustes de conexión empresarial.",
+    "offlineFallback": "El servidor de la empresa estuvo inaccesible durante 15 minutos y ahora estás en modo personal. Se volverá a conectar automáticamente cuando el servidor vuelva.",
+    "editionAwaitingServer": "Servidor de la empresa sin conexión · reconexión automática",
+    "autoReconnected": "El servidor de la empresa ha vuelto. Reconectado automáticamente.",
     "leaveEnterprise": "Salir de la empresa"
   },
   "enterpriseChannel": "Canal de empresa",

@@ -24,6 +24,29 @@ export async function probeRemoteEnterpriseServer(baseUrl: string): Promise<Ente
   }
 }
 
+/**
+ * Whether a company server that was unreachable is serving requests again.
+ *
+ * Asks the same endpoint the connected client lives on and accepts any answer
+ * from the enterprise API itself, a refused session included: the server is
+ * back and signing in again is the member's next step. A gateway error, a 404
+ * (no enterprise API at that address) or a page that is not our JSON envelope
+ * (maintenance notice, captive portal) is not the company server.
+ */
+export async function probeEnterpriseRecovery(baseUrl: string, token?: string): Promise<boolean> {
+  try {
+    const response = await fetch(`${baseUrl}/api/one/org/context`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.status >= 500 || response.status === 404) return false;
+    const body = (await response.json()) as { success?: unknown } | null;
+    return typeof body?.success === 'boolean';
+  } catch {
+    return false;
+  }
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', '0.0.0.0']);
 
 function effectivePort(url: URL): string {

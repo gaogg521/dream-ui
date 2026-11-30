@@ -2160,7 +2160,9 @@
     "connectionSignInRequired": "企業登入已失效",
     "connectionUnavailable": "企業連線異常",
     "checkConnection": "檢查企業連線",
-    "offlineFallback": "企業伺服器連續 15 分鐘無法連線，已切回個人模式。可在企業連線設定中重新連線。",
+    "offlineFallback": "企業伺服器連續 15 分鐘無法連線，已切回個人模式。伺服器恢復後會自動重新連線企業。",
+    "editionAwaitingServer": "企業伺服器離線 · 恢復後自動重連",
+    "autoReconnected": "企業伺服器已恢復，已自動重新連線企業。",
     "leaveEnterprise": "退出企業"
   },
   "enterpriseChannel": "企業下發",

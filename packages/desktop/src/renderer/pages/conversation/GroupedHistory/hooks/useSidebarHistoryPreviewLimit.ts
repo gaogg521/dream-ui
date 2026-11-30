@@ -6,7 +6,12 @@ import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from '
 
 /** ConversationRow is h-34px with ~2px gap between siblings. */
 export const SIDEBAR_HISTORY_ROW_HEIGHT_PX = 36;
-export const SIDEBAR_HISTORY_PREVIEW_MIN = 3;
+/**
+ * Floor for the preview, whatever the layout measures. The list lives in a
+ * scrolling area, so a small or not-yet-laid-out viewport is a reason to scroll,
+ * never a reason to hide history.
+ */
+export const SIDEBAR_HISTORY_PREVIEW_MIN = 20;
 export const SIDEBAR_HISTORY_PREVIEW_MAX = 40;
 /**
  * Load this many times what visually fits, so the scroll area (already
@@ -16,74 +21,42 @@ export const SIDEBAR_HISTORY_PREVIEW_MAX = 40;
  */
 const SIDEBAR_HISTORY_LOAD_MULTIPLIER = 2;
 
-function clampPreviewLimit(rows: number): number {
+/** Preview size for a sidebar scroll area of the given height. */
+export function resolveSidebarHistoryPreviewLimit(scrollAreaHeight: number): number {
+  const fittingRows = Math.floor(scrollAreaHeight / SIDEBAR_HISTORY_ROW_HEIGHT_PX);
+  const rows = (Number.isFinite(fittingRows) ? fittingRows : 0) * SIDEBAR_HISTORY_LOAD_MULTIPLIER;
   return Math.min(SIDEBAR_HISTORY_PREVIEW_MAX, Math.max(SIDEBAR_HISTORY_PREVIEW_MIN, rows));
 }
 
 /**
- * Measure how many recent history rows fit in the sidebar scroll area after
- * pinned + project blocks, so tall screens load more and laptops load fewer —
- * then load `SIDEBAR_HISTORY_LOAD_MULTIPLIER` times that so the area can be
- * scrolled to reveal more without leaving the sidebar (see multiplier above).
+ * How many recent history rows the sidebar loads: more on tall screens, never
+ * fewer than the floor.
  *
- * `layoutKey` should change when pinned/projects visibility or collapse state
- * changes so observers re-attach to newly mounted blocks.
+ * Deliberately ignores the pinned and project blocks that share the scroll area.
+ * Subtracting their height used to leave "no room" as soon as a few project
+ * folders were expanded, and the history silently shrank to three rows — which
+ * after a restart looked like the rest of it had been lost.
  */
-export function useSidebarHistoryPreviewLimit(
-  enabled: boolean,
-  layoutKey: string | number
-): {
+export function useSidebarHistoryPreviewLimit(): {
   previewLimit: number;
   scrollAreaRef: RefObject<HTMLDivElement | null>;
-  pinnedBlockRef: RefObject<HTMLDivElement | null>;
-  projectsBlockRef: RefObject<HTMLDivElement | null>;
 } {
   const scrollAreaRef = useRef<HTMLDivElement | null>(null);
-  const pinnedBlockRef = useRef<HTMLDivElement | null>(null);
-  const projectsBlockRef = useRef<HTMLDivElement | null>(null);
   const [previewLimit, setPreviewLimit] = useState(SIDEBAR_HISTORY_PREVIEW_MIN);
 
   const recalculate = useCallback(() => {
-    if (!enabled) {
-      setPreviewLimit(SIDEBAR_HISTORY_PREVIEW_MIN);
-      return;
-    }
-    const scrollEl = scrollAreaRef.current;
-    if (!scrollEl) {
-      setPreviewLimit(SIDEBAR_HISTORY_PREVIEW_MIN);
-      return;
-    }
-
-    const scrollHeight = scrollEl.clientHeight;
-    const pinnedHeight = pinnedBlockRef.current?.offsetHeight ?? 0;
-    const projectsHeight = projectsBlockRef.current?.offsetHeight ?? 0;
-    const available = Math.max(0, scrollHeight - pinnedHeight - projectsHeight);
-    const fittingRows = Math.floor(available / SIDEBAR_HISTORY_ROW_HEIGHT_PX);
-    const rows =
-      (Number.isFinite(fittingRows) ? fittingRows : SIDEBAR_HISTORY_PREVIEW_MIN) * SIDEBAR_HISTORY_LOAD_MULTIPLIER;
-    setPreviewLimit(clampPreviewLimit(rows));
-  }, [enabled]);
+    setPreviewLimit(resolveSidebarHistoryPreviewLimit(scrollAreaRef.current?.clientHeight ?? 0));
+  }, []);
 
   useLayoutEffect(() => {
-    if (!enabled) {
-      setPreviewLimit(SIDEBAR_HISTORY_PREVIEW_MIN);
-      return;
-    }
-
     recalculate();
 
-    const observed: Element[] = [];
-    const scrollEl = scrollAreaRef.current;
-    if (scrollEl) observed.push(scrollEl);
-    if (pinnedBlockRef.current) observed.push(pinnedBlockRef.current);
-    if (projectsBlockRef.current) observed.push(projectsBlockRef.current);
-
     let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined' && observed.length > 0) {
+    if (typeof ResizeObserver !== 'undefined' && scrollAreaRef.current) {
       observer = new ResizeObserver(() => {
         recalculate();
       });
-      for (const el of observed) observer.observe(el);
+      observer.observe(scrollAreaRef.current);
     }
 
     window.addEventListener('resize', recalculate);
@@ -91,7 +64,7 @@ export function useSidebarHistoryPreviewLimit(
       observer?.disconnect();
       window.removeEventListener('resize', recalculate);
     };
-  }, [enabled, layoutKey, recalculate]);
+  }, [recalculate]);
 
-  return { previewLimit, scrollAreaRef, pinnedBlockRef, projectsBlockRef };
+  return { previewLimit, scrollAreaRef };
 }

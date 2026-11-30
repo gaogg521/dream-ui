@@ -2158,7 +2158,9 @@
     "connectionSignInRequired": "Connexion entreprise expirée",
     "connectionUnavailable": "Connexion entreprise indisponible",
     "checkConnection": "Vérifier la connexion entreprise",
-    "offlineFallback": "Le serveur entreprise est inaccessible depuis 15 minutes. Passage en mode personnel. Reconnectez-vous dans les paramètres de connexion entreprise.",
+    "offlineFallback": "Le serveur de l'entreprise est resté injoignable pendant 15 minutes : vous êtes en mode personnel. La connexion reprendra automatiquement dès son retour.",
+    "editionAwaitingServer": "Serveur d'entreprise hors ligne · reconnexion automatique",
+    "autoReconnected": "Le serveur de l'entreprise est de retour. Reconnexion automatique effectuée.",
     "leaveEnterprise": "Quitter l'entreprise"
   },
   "enterpriseChannel": "Canal d'entreprise",

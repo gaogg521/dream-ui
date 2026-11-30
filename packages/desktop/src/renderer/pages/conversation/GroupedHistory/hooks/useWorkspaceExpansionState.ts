@@ -28,6 +28,21 @@ export const readExpandedWorkspaces = (): string[] => {
   }
 };
 
+/**
+ * Whether an expansion preference has ever been saved. A saved empty list means
+ * "the user collapsed every folder" and must not be mistaken for a first run.
+ */
+export const hasStoredWorkspaceExpansion = (): boolean => {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  try {
+    return localStorage.getItem(WORKSPACE_EXPANSION_STORAGE_KEY) !== null;
+  } catch {
+    return false;
+  }
+};
+
 export const dispatchWorkspaceExpansionChange = (expandedWorkspaces: string[]): void => {
   if (typeof window === 'undefined') {
     return;

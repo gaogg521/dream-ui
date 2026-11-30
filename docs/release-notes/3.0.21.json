@@ -1,24 +1,24 @@
 {
   "version": "3.0.21",
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "zh": [
     {
       "t": "单机版",
-      "d": "本版内置 Claude Code 与 Codex，开箱即用：不用再自己安装，登录自己的账号或桥接一个自定义模型就能开始。\n\n【新增】\n· 【内置 Claude Code / Codex】安装包自带 Claude Code 与 Codex，默认启用，首页直接可选；电脑上装有版本更新的 Claude Code 或 Codex 时自动改用你的版本，启动失败时退回内置版。老用户此前因未安装而不可用的这两个智能体，升级后自动恢复可用\n· 【一键桥接自定义模型】首次使用 Claude Code 或 Codex 且还没有设置桥接模型时弹出提醒，同意后自动选择一个可连通的自定义模型完成桥接（Claude Code 需要支持 Anthropic 协议的模型）；也可以选择使用自己的账号\n\n【修复】\n· 【更新提示】磁盘空间不足导致更新失败时，明确提示至少腾出 5GB 空间后重试，不再只显示系统原始报错"
+      "d": "本版内置 Claude Code 与 Codex，开箱即用：不用再自己安装，登录自己的账号或桥接一个自定义模型就能开始。\n\n【新增】\n· 【内置 Claude Code / Codex】安装包自带 Claude Code 与 Codex，默认启用，首页直接可选；电脑上装有版本更新的 Claude Code 或 Codex 时自动改用你的版本，启动失败时退回内置版。老用户此前因未安装而不可用的这两个智能体，升级后自动恢复可用\n· 【一键桥接自定义模型】首次使用 Claude Code 或 Codex 且还没有设置桥接模型时弹出提醒，同意后自动选择一个可连通的自定义模型完成桥接（Claude Code 需要支持 Anthropic 协议的模型）；也可以选择使用自己的账号\n\n【修复】\n· 【更新提示】磁盘空间不足导致更新失败时，明确提示至少腾出 5GB 空间后重试，不再只显示系统原始报错\n· 【历史会话】修复重启后侧边栏历史会话有时只显示最近 3 条（展开的项目文件夹占满侧栏时）；手动收起的项目文件夹重启后保持收起\n· 【缓存用量】修复部分模型的缓存写入用量一直显示为 0（如 Responses 接口的 GPT 模型、Kimi、经网关转发的 Claude）；网关把缓存写入误算进输出时会自动拆分"
     },
     {
       "t": "企业版",
-      "d": "企业版客户端同样内置 Claude Code 与 Codex。\n\n【新增】\n· 内置 Claude Code 与 Codex 免安装使用，首次使用可一键桥接自定义模型（与单机版一致）\n\n【修复】\n· 更新时磁盘空间不足给出可操作的提示（与单机版一致）"
+      "d": "企业版客户端同样内置 Claude Code 与 Codex。\n\n【新增】\n· 内置 Claude Code 与 Codex 免安装使用，首次使用可一键桥接自定义模型（与单机版一致）\n\n【修复】\n· 更新时磁盘空间不足给出可操作的提示（与单机版一致）\n· 【自动重连】企业服务器长时间离线后客户端切回单机版，服务器恢复后现在会自动重新连接企业；主动断开或退出登录的不会被自动连回\n· 【用量统计】修复使用自己配置的模型时，客户端每轮都把整个会话的累计用量重复上报，后台的缓存用量与估算成本成倍偏高；现在只上报当轮用量（已有记录不回算）\n· 历史会话只显示最近 3 条、缓存写入用量恒为 0 两项修复与单机版一致"
     }
   ],
   "en": [
     {
       "t": "Personal edition",
-      "d": "Claude Code and Codex are now built in and ready out of the box: nothing to install yourself - sign in with your own account or bridge one of your custom models and start working.\n\n[New]\n· Built-in Claude Code and Codex: both ship inside the installer, are enabled by default and can be picked right from the home page; if a newer Claude Code or Codex is installed on your computer it is used automatically, falling back to the built-in copy if it fails to start. For existing users, agents that were unavailable only because they were not installed become available after the upgrade\n· One-click model bridging: the first time you use Claude Code or Codex without a bridge model, a prompt offers to pick a reachable custom model for you (Claude Code needs a model that speaks the Anthropic protocol); you can also keep using your own account\n\n[Fixed]\n· Update errors: when an update fails because the disk is full, the app now asks you to free at least 5 GB and retry instead of showing only the raw system error"
+      "d": "Claude Code and Codex are now built in and ready out of the box: nothing to install yourself - sign in with your own account or bridge one of your custom models and start working.\n\n[New]\n· Built-in Claude Code and Codex: both ship inside the installer, are enabled by default and can be picked right from the home page; if a newer Claude Code or Codex is installed on your computer it is used automatically, falling back to the built-in copy if it fails to start. For existing users, agents that were unavailable only because they were not installed become available after the upgrade\n· One-click model bridging: the first time you use Claude Code or Codex without a bridge model, a prompt offers to pick a reachable custom model for you (Claude Code needs a model that speaks the Anthropic protocol); you can also keep using your own account\n\n[Fixed]\n· Update errors: when an update fails because the disk is full, the app now asks you to free at least 5 GB and retry instead of showing only the raw system error\n· Conversation history: after a restart the sidebar could show only the three most recent conversations (when expanded project folders filled it); folders you collapsed now stay collapsed after a restart\n· Cache usage: cache-write tokens no longer show as 0 for some models (such as GPT models on the Responses API, Kimi, and Claude behind a gateway); gateways that count cache writes as output are corrected"
     },
     {
       "t": "Enterprise edition",
-      "d": "The enterprise client ships with Claude Code and Codex built in as well.\n\n[New]\n· Built-in Claude Code and Codex with no separate install, plus one-click bridging to a custom model on first use (matching the personal edition)\n\n[Fixed]\n· Actionable message when an update fails for lack of disk space (matching the personal edition)"
+      "d": "The enterprise client ships with Claude Code and Codex built in as well.\n\n[New]\n· Built-in Claude Code and Codex with no separate install, plus one-click bridging to a custom model on first use (matching the personal edition)\n\n[Fixed]\n· Actionable message when an update fails for lack of disk space (matching the personal edition)\n· Automatic reconnect: after a long outage switches the client to personal mode, it now rejoins the company by itself once the server is back; a manual disconnect or sign-out is never undone\n· Usage reporting: with your own models, the client re-sent the whole conversation total on every turn, inflating cache usage and estimated cost in the admin console; it now reports each turn only (existing records are not recalculated)\n· The conversation history and cache-write fixes match the personal edition"
     }
   ]
 }

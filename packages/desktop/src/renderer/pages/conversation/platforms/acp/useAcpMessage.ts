@@ -52,8 +52,22 @@ const BREAKDOWN_KEYS = [
 ] as const;
 
 /**
+ * What one finished turn spent, from the `_meta.turn` object dreamcore adds to
+ * its end-of-turn usage frame. Undefined for every other frame — the counters
+ * directly under `_meta` are session totals and must not be billed per turn.
+ */
+export function turnSpendFromUsage(data: {
+  used: number;
+  _meta?: Record<string, unknown>;
+}): TokenUsageBreakdown | undefined {
+  const turn = data._meta?.turn;
+  if (!turn || typeof turn !== 'object') return undefined;
+  return tokenUsageFromAcpUsage({ used: data.used, _meta: turn as Record<string, unknown> }).breakdown;
+}
+
+/**
  * Convert an ACP UsageUpdate payload (live acp_context_usage frame or
- * GET /usage snapshot — same shape) into TokenUsageData. Per-turn counters
+ * GET /usage snapshot — same shape) into TokenUsageData. Token counters
  * ride under `_meta`; cost is the agent's cumulative session cost.
  */
 export function tokenUsageFromAcpUsage(data: {

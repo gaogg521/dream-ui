@@ -22,6 +22,12 @@ const KEY_ENABLED = 'one-enterprise:enabled';
 const KEY_SERVER_URL = 'one-enterprise:server-url';
 const KEY_SESSION = 'one-enterprise:session';
 const KEY_UNREACHABLE = 'one-enterprise:unreachable-since';
+/**
+ * The server the offline fallback left, while it should still be rejoined.
+ * Present only between an automatic fallback and either the reconnect or a
+ * decision by the member; a manual disconnect never writes it.
+ */
+const KEY_RECONNECT = 'one-enterprise:reconnect-to';
 export const ENTERPRISE_OFFLINE_FALLBACK_EVENT = 'one-enterprise-offline-fallback';
 export const ENTERPRISE_OFFLINE_GRACE_MS = 15 * 60 * 1000;
 
@@ -42,7 +48,9 @@ export function isEnterpriseModeEnabled(): boolean {
   return storage()?.getItem(KEY_ENABLED) === 'true';
 }
 
+/** Every call is a decision about the connection, so it ends any pending automatic reconnect. */
 export function setEnterpriseModeEnabled(enabled: boolean): void {
+  storage()?.removeItem(KEY_RECONNECT);
   if (!enabled || !isEnterpriseModeEnabled()) storage()?.removeItem(KEY_UNREACHABLE);
   storage()?.setItem(KEY_ENABLED, enabled ? 'true' : 'false');
   notifyConnectionChanged();
@@ -60,6 +68,7 @@ export function setEnterpriseServerUrl(url: string): void {
   if (getEnterpriseServerUrl() !== url.trim().replace(/\/+$/, '')) {
     storage()?.removeItem(KEY_SESSION);
     storage()?.removeItem(KEY_UNREACHABLE);
+    storage()?.removeItem(KEY_RECONNECT);
   }
   storage()?.setItem(KEY_SERVER_URL, url.trim());
   notifyConnectionChanged();
@@ -68,6 +77,7 @@ export function setEnterpriseServerUrl(url: string): void {
 /** Clear remote-server pointer (e.g. when switching deployment back to server). */
 export function clearEnterpriseRemotePointer(): void {
   storage()?.removeItem(KEY_UNREACHABLE);
+  storage()?.removeItem(KEY_RECONNECT);
   storage()?.removeItem(KEY_SERVER_URL);
   storage()?.removeItem(KEY_SESSION);
   storage()?.setItem(KEY_ENABLED, 'false');
@@ -89,7 +99,9 @@ export function setEnterpriseSession(session: EnterpriseSession | null): void {
   if (session) {
     storage()?.setItem(KEY_SESSION, JSON.stringify(session));
   } else {
+    // Signing out is leaving: nothing should reconnect on its behalf.
     storage()?.removeItem(KEY_SESSION);
+    storage()?.removeItem(KEY_RECONNECT);
   }
   notifyConnectionChanged();
 }
@@ -128,7 +140,29 @@ export function recordEnterpriseReachability(reachable: boolean, now = Date.now(
   state?.setItem(KEY_UNREACHABLE, JSON.stringify({ server, since }));
   if (now - since < ENTERPRISE_OFFLINE_GRACE_MS) return false;
   setEnterpriseModeEnabled(false);
+  state?.setItem(KEY_RECONNECT, server as string);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(ENTERPRISE_OFFLINE_FALLBACK_EVENT));
+  return true;
+}
+
+/**
+ * The server to rejoin once it answers again, or null when nothing is waiting:
+ * connected, disconnected by choice, signed out, or pointed somewhere else.
+ */
+export function getEnterpriseReconnectTarget(): string | null {
+  const target = storage()?.getItem(KEY_RECONNECT);
+  if (!target || isEnterpriseModeEnabled() || target !== getEnterpriseServerUrl()) return null;
+  return target;
+}
+
+/**
+ * Rejoin `server` after the offline fallback. Checked again here because the
+ * probe that found it reachable took time, and the member may have decided
+ * otherwise meanwhile.
+ */
+export function resumeEnterpriseConnection(server: string): boolean {
+  if (getEnterpriseReconnectTarget() !== server) return false;
+  setEnterpriseModeEnabled(true);
   return true;
 }
 

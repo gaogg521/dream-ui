@@ -9,6 +9,7 @@ import { useConversationHistoryContext } from '@/renderer/hooks/context/Conversa
 import type { TimelineSection } from '../types';
 import {
   dispatchWorkspaceExpansionChange,
+  hasStoredWorkspaceExpansion,
   readExpandedWorkspaces,
   WORKSPACE_EXPANSION_STORAGE_KEY,
 } from './useWorkspaceExpansionState';
@@ -76,8 +77,11 @@ export const useConversations = () => {
   const { pinnedConversations, timelineSections } = groupedHistory;
 
   // Track whether auto-expand has already been performed to avoid
-  // re-expanding workspaces after a user manually collapses them (#1156)
-  const hasAutoExpandedRef = useRef(false);
+  // re-expanding workspaces after a user manually collapses them (#1156).
+  // A saved preference — including "everything collapsed" — counts as performed,
+  // so only a genuine first run auto-expands.
+  const [hadStoredExpansion] = useState(hasStoredWorkspaceExpansion);
+  const hasAutoExpandedRef = useRef(hadStoredExpansion);
   // Guard so the auto-expand + scroll for a given active id runs only once.
   // Reset when the active id changes so navigating back to a conversation
   // re-triggers, but manual collapses afterwards are not fought.
@@ -150,7 +154,11 @@ export const useConversations = () => {
   // Persist workspace expansion state
   useEffect(() => {
     try {
-      localStorage.setItem(WORKSPACE_EXPANSION_STORAGE_KEY, JSON.stringify(expandedWorkspaces));
+      // Writing the initial empty list before the first-run auto-expand happened
+      // would turn a first run closed early into "user collapsed everything".
+      if (hasAutoExpandedRef.current || expandedWorkspaces.length > 0) {
+        localStorage.setItem(WORKSPACE_EXPANSION_STORAGE_KEY, JSON.stringify(expandedWorkspaces));
+      }
     } catch {
       // ignore
     }

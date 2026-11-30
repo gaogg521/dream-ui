@@ -2158,7 +2158,9 @@
     "connectionSignInRequired": "Unternehmensanmeldung abgelaufen",
     "connectionUnavailable": "Unternehmensverbindung nicht verfügbar",
     "checkConnection": "Unternehmensverbindung prüfen",
-    "offlineFallback": "Der Unternehmensserver ist seit 15 Minuten nicht erreichbar. Zum persönlichen Modus gewechselt. Erneute Verbindung in den Unternehmenseinstellungen möglich.",
+    "offlineFallback": "Der Unternehmensserver war 15 Minuten lang nicht erreichbar, daher gilt jetzt der persönliche Modus. Sobald er wieder erreichbar ist, wird automatisch neu verbunden.",
+    "editionAwaitingServer": "Unternehmensserver offline · verbindet automatisch neu",
+    "autoReconnected": "Der Unternehmensserver ist wieder da. Automatisch neu verbunden.",
     "leaveEnterprise": "Unternehmen verlassen"
   },
   "enterpriseChannel": "Unternehmenskanal",

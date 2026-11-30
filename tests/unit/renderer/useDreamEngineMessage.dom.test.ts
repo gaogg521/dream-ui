@@ -247,13 +247,18 @@ describe('useDreamEngineMessage turn clock', () => {
    * in `acp_context_usage._meta`.
    */
   describe('company spend reporting', () => {
-    const usageFrame = (input: number, output: number) =>
+    /** An end-of-turn frame: session totals under `_meta`, this turn's share under `_meta.turn`. */
+    const usageFrame = (input: number, output: number, sessionTotals = { input: input, output: output }) =>
       ({
         type: 'acp_context_usage',
         data: {
           used: 2366,
           size: 200_000,
-          _meta: { input_tokens: input, output_tokens: output },
+          _meta: {
+            input_tokens: sessionTotals.input,
+            output_tokens: sessionTotals.output,
+            turn: { input_tokens: input, output_tokens: output },
+          },
         },
         conversation_id: 'conv-1',
       }) as unknown as IResponseMessage;
@@ -302,6 +307,45 @@ describe('useDreamEngineMessage turn clock', () => {
       });
 
       expect(reportClientTurnUsageMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("reports each turn's own share, never the growing session totals", async () => {
+      vi.mocked(getConversationOrNull).mockResolvedValue(null);
+      const { result } = renderHook(() => useDreamEngineMessage('conv-1'));
+      await waitFor(() => {
+        expect(result.current.hasHydratedRunningState).toBe(true);
+      });
+
+      act(() => {
+        responseStreamHandlerRef.current?.(usageFrame(100, 10, { input: 100, output: 10 }));
+        responseStreamHandlerRef.current?.(finishFrame());
+        responseStreamHandlerRef.current?.(usageFrame(120, 12, { input: 220, output: 22 }));
+        responseStreamHandlerRef.current?.(finishFrame());
+      });
+
+      expect(reportClientTurnUsageMock.mock.calls.map(([usage]) => [usage.inputTokens, usage.outputTokens])).toEqual([
+        [100, 10],
+        [120, 12],
+      ]);
+    });
+
+    it('bills nothing from a progress frame, which only has session totals', async () => {
+      vi.mocked(getConversationOrNull).mockResolvedValue(null);
+      const { result } = renderHook(() => useDreamEngineMessage('conv-1'));
+      await waitFor(() => {
+        expect(result.current.hasHydratedRunningState).toBe(true);
+      });
+
+      act(() => {
+        responseStreamHandlerRef.current?.({
+          type: 'acp_context_usage',
+          data: { used: 2366, _meta: { input_tokens: 9_000, output_tokens: 900 } },
+          conversation_id: 'conv-1',
+        } as unknown as IResponseMessage);
+        responseStreamHandlerRef.current?.(finishFrame());
+      });
+
+      expect(reportClientTurnUsageMock).not.toHaveBeenCalled();
     });
 
     it('reports nothing for a turn that produced no counts', async () => {

@@ -18,6 +18,9 @@ import { Alert, AutoComplete, Button, Modal, Tag, Typography } from '@arco-desig
 import { useTranslation } from 'react-i18next';
 import { webui, type IWebUIStatus } from '@/common/adapter/ipcBridge';
 import {
+  ENTERPRISE_CONNECTION_CHANGED_EVENT,
+  ENTERPRISE_OFFLINE_FALLBACK_EVENT,
+  getEnterpriseReconnectTarget,
   getEnterpriseSession,
   isEnterpriseModeEnabled,
   setEnterpriseModeEnabled,
@@ -80,6 +83,7 @@ const EnterpriseServerCard: React.FC = () => {
   const { t } = useTranslation();
   const { serverUrl: savedUrl, serverUrlHistory, refresh } = useDeploymentRole();
   const [connected, setConnected] = useState(isEnterpriseModeEnabled());
+  const [awaitingServer, setAwaitingServer] = useState(() => getEnterpriseReconnectTarget() !== null);
   const [editing, setEditing] = useState(false);
   const [url, setUrl] = useState('');
   const [connecting, setConnecting] = useState(false);
@@ -91,9 +95,20 @@ const EnterpriseServerCard: React.FC = () => {
   }, [savedUrl]);
 
   useEffect(() => {
-    const sync = (): void => setConnected(isEnterpriseModeEnabled());
-    window.addEventListener(DEPLOYMENT_ROLE_CHANGED_EVENT, sync);
-    return () => window.removeEventListener(DEPLOYMENT_ROLE_CHANGED_EVENT, sync);
+    // The automatic fallback and reconnect happen while this page is open and
+    // nobody clicked anything. The fallback event is the one fired after the
+    // reconnect is marked pending.
+    const sync = (): void => {
+      setConnected(isEnterpriseModeEnabled());
+      setAwaitingServer(getEnterpriseReconnectTarget() !== null);
+    };
+    const events = [
+      DEPLOYMENT_ROLE_CHANGED_EVENT,
+      ENTERPRISE_CONNECTION_CHANGED_EVENT,
+      ENTERPRISE_OFFLINE_FALLBACK_EVENT,
+    ];
+    events.forEach((event) => window.addEventListener(event, sync));
+    return () => events.forEach((event) => window.removeEventListener(event, sync));
   }, []);
 
   if (!isElectronDesktop()) return null;
@@ -163,10 +178,12 @@ const EnterpriseServerCard: React.FC = () => {
         <span className='text-14px font-600 text-t-primary'>
           {t('common.enterprise.serverCardTitle', { defaultValue: '企业服务器' })}
         </span>
-        <Tag color={connected ? 'green' : 'gray'} size='small'>
+        <Tag color={connected ? 'green' : awaitingServer ? 'orange' : 'gray'} size='small'>
           {connected
             ? t('common.enterprise.remoteEnabledShort', { defaultValue: '已连接' })
-            : t('common.enterprise.serverNotConnected', { defaultValue: '未连接' })}
+            : awaitingServer
+              ? t('common.enterprise.serverAwaiting', { defaultValue: '等待服务器恢复' })
+              : t('common.enterprise.serverNotConnected', { defaultValue: '未连接' })}
         </Tag>
       </div>
       <Typography.Paragraph type='secondary' className='text-12px mb-12px'>
@@ -189,6 +206,20 @@ const EnterpriseServerCard: React.FC = () => {
               {t('common.enterprise.serverDisconnect', { defaultValue: '断开连接' })}
             </Button>
           </div>
+        </div>
+      )}
+
+      {awaitingServer && (
+        <div className='flex items-center justify-between gap-8px flex-wrap mb-8px'>
+          <span className='text-12px text-t-secondary break-all'>
+            {t('common.enterprise.serverAwaitingHint', {
+              url: savedUrl,
+              defaultValue: '{{url}} 暂时连不上，已临时切回个人模式；服务器恢复后会自动重新连接。',
+            })}
+          </span>
+          <Button size='small' status='danger' onClick={handleDisconnect}>
+            {t('common.enterprise.serverStopReconnect', { defaultValue: '不再自动重连' })}
+          </Button>
         </div>
       )}
 

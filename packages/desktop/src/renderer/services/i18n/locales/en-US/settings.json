@@ -2164,7 +2164,9 @@
     "connectionSignInRequired": "Enterprise sign-in expired",
     "connectionUnavailable": "Enterprise connection unavailable",
     "checkConnection": "Check enterprise connection",
-    "offlineFallback": "The enterprise server has been unreachable for 15 minutes. Switched to personal mode. Reconnect in enterprise connection settings.",
+    "offlineFallback": "The company server was unreachable for 15 minutes, so you are in personal mode. It will reconnect automatically once the server is back.",
+    "editionAwaitingServer": "Company server offline · reconnects automatically",
+    "autoReconnected": "The company server is back. Reconnected automatically.",
     "leaveEnterprise": "Leave enterprise"
   },
   "codexBridge.title": "Codex Bridge",

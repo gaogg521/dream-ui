@@ -33,6 +33,7 @@ import { useBrowserNotification } from '@renderer/hooks/system/notification/useB
 import { useNotificationPermissionPrompt } from '@renderer/hooks/system/notification/useNotificationPermissionPrompt';
 import { useGovernanceEndpointSync } from '@renderer/hooks/enterprise/useGovernanceEndpointSync';
 import { useTeamResourceSync } from '@renderer/hooks/enterprise/useTeamResourceSync';
+import { useEnterpriseAutoReconnect } from '@renderer/hooks/enterprise/useEnterpriseAutoReconnect';
 import { useMemoryTidyPrompt } from '@renderer/hooks/system/useMemoryTidyPrompt';
 import { useEnterpriseNotificationsSync } from '@renderer/hooks/enterprise/useEnterpriseNotifications';
 import { useRuntimeNodeHeartbeat } from '@renderer/hooks/enterprise/useRuntimeNodeHeartbeat';
@@ -165,6 +166,7 @@ const Layout: React.FC<{
   // M3: sync enterprise-distributed team resources to local disk. No-op in
   // standalone mode (the hook gates on a resolved tenant).
   useTeamResourceSync();
+  useEnterpriseAutoReconnect();
   // Offer to tidy the assistant's memory when it has grown long (asks first; "later" is honoured).
   useMemoryTidyPrompt();
   // §4.2 notification bell: poll the member inbox + tray-toast arrivals. No-op

@@ -305,11 +305,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
 
   // Sidebar shows a height-aware, scrollable preview (loads more than fits so
   // scrolling reveals it); the full list lives in Session Center (/sessions).
-  const historyLayoutKey = `${pinnedConversations.length}:${projectGroups.length}:${collapsedSections.has('pinned')}:${collapsedSections.has('projects')}:${batchMode}`;
-  const { previewLimit, scrollAreaRef, pinnedBlockRef, projectsBlockRef } = useSidebarHistoryPreviewLimit(
-    !collapsed,
-    historyLayoutKey
-  );
+  const { previewLimit, scrollAreaRef } = useSidebarHistoryPreviewLimit();
   const SectionLabel = useCallback(
     ({
       sectionKey,
@@ -902,10 +898,9 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           >
             {/* Each section label sits directly above its own rows. They used to be
                 stacked above the scroll area, so loose conversations ran straight on
-                from an expanded project and read as part of it. Labels live inside
-                the measured blocks, so the preview-limit math still counts them. */}
+                from an expanded project and read as part of it. */}
             {pinnedConversations.length > 0 && (
-              <div ref={pinnedBlockRef} className='min-w-0'>
+              <div className='min-w-0'>
                 {!collapsed && <SectionLabel sectionKey='pinned' label={t('conversation.history.pinnedSection')} />}
                 {!collapsedSections.has('pinned') && (
                   <SortableContext items={pinnedIds} strategy={verticalListSortingStrategy}>
@@ -925,7 +920,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
             )}
 
             {(!collapsed || projectGroups.length > 0) && (
-              <div ref={projectsBlockRef} className='min-w-0'>
+              <div className='min-w-0'>
                 {!collapsed && (
                   <SectionLabel
                     sectionKey='projects'

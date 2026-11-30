@@ -2160,7 +2160,9 @@
     "connectionSignInRequired": "企業ログインの有効期限切れ",
     "connectionUnavailable": "企業接続エラー",
     "checkConnection": "企業接続を確認",
-    "offlineFallback": "企業サーバーに15分間接続できないため、個人モードに切り替えました。企業接続設定から再接続できます。",
+    "offlineFallback": "企業サーバーに 15 分間接続できなかったため、個人モードに切り替えました。サーバーが復旧すると自動的に再接続します。",
+    "editionAwaitingServer": "企業サーバーがオフライン · 復旧後に自動再接続",
+    "autoReconnected": "企業サーバーが復旧したため、自動的に再接続しました。",
     "leaveEnterprise": "企業から退出"
   },
   "enterpriseChannel": "組織配布",
