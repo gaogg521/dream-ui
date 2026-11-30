@@ -17,8 +17,12 @@ import MarkdownView from '@renderer/components/Markdown';
 import { copyText } from '@renderer/utils/ui/clipboard';
 import type { OpenedPackage } from '@renderer/utils/enterprise/secureExport/openPackage';
 import { recordClipboardCopy } from '@renderer/utils/enterprise/secureExport/gateway';
-
-const TEXT_EXTENSIONS = ['md', 'markdown', 'txt', 'json', 'csv', 'log', 'html', 'htm', 'xml', 'yaml', 'yml'];
+import { importPackageAsConversations } from '@renderer/utils/enterprise/secureExport/secureAttachments';
+import {
+  PACKAGE_TEXT_EXTENSIONS,
+  extensionOf,
+  readableFiles,
+} from '@renderer/utils/enterprise/secureExport/packageText';
 const IMAGE_MIME: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
@@ -28,14 +32,13 @@ const IMAGE_MIME: Record<string, string> = {
   svg: 'image/svg+xml',
 };
 
-function extensionOf(name: string): string {
-  return name.split('.').pop()?.toLowerCase() ?? '';
-}
-
 function FileBody({ name, bytes }: { name: string; bytes: Uint8Array<ArrayBuffer> }) {
   const { t } = useTranslation();
   const ext = extensionOf(name);
-  const text = useMemo(() => (TEXT_EXTENSIONS.includes(ext) ? new TextDecoder().decode(bytes) : null), [bytes, ext]);
+  const text = useMemo(
+    () => (PACKAGE_TEXT_EXTENSIONS.includes(ext) ? new TextDecoder().decode(bytes) : null),
+    [bytes, ext]
+  );
   const imageUrl = useMemo(
     () => (IMAGE_MIME[ext] ? URL.createObjectURL(new Blob([bytes], { type: IMAGE_MIME[ext] })) : null),
     [bytes, ext]
@@ -75,12 +78,43 @@ function FileBody({ name, bytes }: { name: string; bytes: Uint8Array<ArrayBuffer
   return <Empty description={t('messages.secureExport.viewerUnsupported', { size: bytes.length })} />;
 }
 
-const SecurePackageViewer: React.FC<{ opened: OpenedPackage | null; onClose: () => void }> = ({ opened, onClose }) => {
+type Props = {
+  opened: OpenedPackage | null;
+  onClose: () => void;
+  /** Called with the new conversation once its history has been written. */
+  onImported: (conversationId: string) => void;
+};
+
+const SecurePackageViewer: React.FC<Props> = ({ opened, onClose, onImported }) => {
   const { t } = useTranslation();
   const [active, setActive] = useState('0');
+  const [importing, setImporting] = useState(false);
   useEffect(() => setActive('0'), [opened]);
   if (!opened) return null;
   const { info, files } = opened;
+  const importable = readableFiles(files).length > 0;
+
+  const handleImport = () => {
+    Modal.confirm({
+      title: t('messages.secureExport.importConfirmTitle'),
+      content: t('messages.secureExport.importConfirmBody'),
+      okText: t('messages.secureExport.importAction'),
+      cancelText: t('common.cancel'),
+      onOk: async () => {
+        setImporting(true);
+        try {
+          const ids = await importPackageAsConversations(files);
+          Message.success(t('messages.secureExport.importDone', { count: ids.length }));
+          onImported(ids[0]);
+        } catch (error) {
+          console.error('[SecurePackageViewer] import failed', error);
+          Message.error(t('messages.secureExport.importFailed'));
+        } finally {
+          setImporting(false);
+        }
+      },
+    });
+  };
 
   return (
     <Modal
@@ -102,6 +136,19 @@ const SecurePackageViewer: React.FC<{ opened: OpenedPackage | null; onClose: () 
               : t('messages.secureExport.expiryNever'),
           })}
         />
+        {importable && (
+          <div className='flex justify-end'>
+            <Button
+              type='primary'
+              size='small'
+              loading={importing}
+              data-testid='secure-viewer-import'
+              onClick={handleImport}
+            >
+              {t('messages.secureExport.importAction')}
+            </Button>
+          </div>
+        )}
         {files.length === 1 ? (
           <div className='max-h-[65vh] overflow-auto'>
             <div className='mb-8px text-13px font-medium'>{files[0].name}</div>

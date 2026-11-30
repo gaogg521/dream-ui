@@ -179,5 +179,16 @@
   "secureExport.openDenied": "رد شد ({{reason}})",
   "secureExport.status.active": "فعال",
   "secureExport.status.revoked": "لغوشده",
-  "secureExport.status.expired": "منقضی"
+  "secureExport.status.expired": "منقضی",
+  "secureExport.attachmentHeading": "محتوای رمزگشایی‌شدهٔ پروندهٔ «{{name}}»",
+  "secureExport.attachmentConfirmTitle": "محتوای پروندهٔ رمزشده ارسال شود؟",
+  "secureExport.attachmentConfirmBody": "«{{names}}» رمزگشایی و متن آن برای هوش مصنوعی به این پیام افزوده می‌شود. این متن در گفت‌وگوی محلی می‌ماند و لغو یا انقضای بعدی آن را پس نمی‌گیرد. این کار در سابقهٔ خروجی سازمان ثبت می‌شود.",
+  "secureExport.attachmentConfirmOk": "رمزگشایی و ارسال",
+  "secureExport.attachmentNoText": "«{{name}}» محتوایی برای ارسال به‌صورت متن ندارد.",
+  "secureExport.attachmentTooLarge": "محتوا بیش از حد طولانی است. آن را به‌صورت گفت‌وگو وارد کنید یا از فرستنده خروجی چندبخشی بخواهید.",
+  "secureExport.importAction": "وارد کردن به‌صورت گفت‌وگو",
+  "secureExport.importConfirmTitle": "در این برنامه وارد شود؟",
+  "secureExport.importConfirmBody": "محتوای رمزگشایی‌شده در تاریخچهٔ محلی ذخیره می‌شود و لغو یا انقضای بعدی آن را پس نمی‌گیرد. این کار در سابقهٔ خروجی ثبت می‌شود.",
+  "secureExport.importDone": "{{count}} گفت‌وگو وارد شد",
+  "secureExport.importFailed": "وارد کردن ناموفق بود. دوباره تلاش کنید."
 }

@@ -179,5 +179,16 @@
   "secureExport.openDenied": "Denegado ({{reason}})",
   "secureExport.status.active": "Activo",
   "secureExport.status.revoked": "Revocado",
-  "secureExport.status.expired": "Caducado"
+  "secureExport.status.expired": "Caducado",
+  "secureExport.attachmentHeading": "Contenido descifrado del archivo «{{name}}»",
+  "secureExport.attachmentConfirmTitle": "¿Enviar el contenido del archivo cifrado?",
+  "secureExport.attachmentConfirmBody": "Se descifrará «{{names}}» y su texto se añadirá a este mensaje para la IA. Permanece en la conversación local: una revocación o caducidad posterior no lo recupera. Queda anotado en el registro de exportaciones de la empresa.",
+  "secureExport.attachmentConfirmOk": "Descifrar y enviar",
+  "secureExport.attachmentNoText": "«{{name}}» no tiene nada que pueda enviarse como texto.",
+  "secureExport.attachmentTooLarge": "El contenido es demasiado largo. Impórtalo como conversación o pide una exportación por partes.",
+  "secureExport.importAction": "Importar como conversación",
+  "secureExport.importConfirmTitle": "¿Importar en este cliente?",
+  "secureExport.importConfirmBody": "El contenido descifrado se guarda en el historial local: una revocación o caducidad posterior no lo recupera. Queda anotado en el registro de exportaciones.",
+  "secureExport.importDone": "{{count}} conversación(es) importada(s)",
+  "secureExport.importFailed": "Error al importar. Inténtalo de nuevo."
 }

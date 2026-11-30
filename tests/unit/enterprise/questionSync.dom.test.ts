@@ -19,6 +19,7 @@ import {
   flushUserQuestions,
   recordUserQuestion,
 } from '@/renderer/utils/enterprise/questionSync';
+import { SECURE_ATTACHMENT_MARKER } from '@/renderer/utils/enterprise/secureExport/packageText';
 
 const SERVER = 'https://company.example';
 const refused = (status: number) => new BackendHttpError({ method: 'POST', path: '/x', status, body: {} });
@@ -82,6 +83,13 @@ describe('what leaves the machine', () => {
     await ask('还没登录');
     expect(upload).not.toHaveBeenCalled();
     expect(queued()).toEqual([]);
+  });
+
+  it('leaves the text of an opened attachment behind', async () => {
+    connect();
+    await ask(`帮我总结一下\n\n${SECURE_ATTACHMENT_MARKER} 加密文件\n\n### 记录.md\n\n机密内容`);
+    await ask(`${SECURE_ATTACHMENT_MARKER} 只有附件`);
+    expect(uploaded()).toEqual(['帮我总结一下']);
   });
 
   it.each(['/compact', '/compact 保留结论', '/clear', '  /help  ', '   '])(

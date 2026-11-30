@@ -180,5 +180,16 @@
   "secureExport.openDenied": "Denied ({{reason}})",
   "secureExport.status.active": "Active",
   "secureExport.status.revoked": "Revoked",
-  "secureExport.status.expired": "Expired"
+  "secureExport.status.expired": "Expired",
+  "secureExport.attachmentHeading": "Decrypted content of the encrypted file “{{name}}”",
+  "secureExport.attachmentConfirmTitle": "Send encrypted file content?",
+  "secureExport.attachmentConfirmBody": "“{{names}}” will be decrypted and its text added to this message for the AI. It stays in the local conversation: a later revocation or expiry cannot take it back. This is recorded in your company’s export log.",
+  "secureExport.attachmentConfirmOk": "Decrypt and send",
+  "secureExport.attachmentNoText": "“{{name}}” has nothing that can be sent as text.",
+  "secureExport.attachmentTooLarge": "The encrypted content is too long. Import it as a conversation and ask there, or have the sender export it in parts.",
+  "secureExport.importAction": "Import as conversation",
+  "secureExport.importConfirmTitle": "Import into this client?",
+  "secureExport.importConfirmBody": "The decrypted content is saved in your local history: a later revocation or expiry cannot take it back. This is recorded in your company’s export log.",
+  "secureExport.importDone": "Imported {{count}} conversation(s)",
+  "secureExport.importFailed": "Import failed. Please try again."
 }

@@ -6,6 +6,10 @@ import { parseError, uuid } from '@/common/utils';
 import { modelKindLabelByName } from '@/common/utils/modelCapabilities';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
 import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
+import {
+  expandSecureAttachments,
+  hasSecureAttachment,
+} from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import ModelKindTag from '@/renderer/components/settings/ModelKindTag';
 import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
@@ -328,6 +332,7 @@ const AcpSendBox: React.FC<{
     checkAndUpdateTitle,
     addOrUpdateMessage: addOrUpdateMessageRef.current,
     onInitialSend: setInitialSentDraft,
+    onInitialNotSent: (text) => setContentRef.current(text),
   });
 
   const executeCommand = useCallback(
@@ -485,7 +490,10 @@ Please check your local CLI tool authentication status`,
     onExecute: executeCommand,
   });
 
-  const onSendHandler = async (message: string): Promise<void | false> => {
+  const translate = (key: string, values?: Record<string, unknown>) => String(t(key as never, values as never));
+
+  const onSendHandler = async (typed: string): Promise<void | false> => {
+    let message = typed;
     // The mode is off but the message asks for a picture or a video, and a
     // model for that kind is configured. Switch the mode and hand the message
     // back instead of generating straight away: the detection can misread, and
@@ -501,7 +509,15 @@ Please check your local CLI tool authentication status`,
       }
     }
 
-    const allFiles = collectChatFileRefs(uploadFile, atPath);
+    let allFiles = collectChatFileRefs(uploadFile, atPath);
+    if (mediaComposer.mode === 'off' && hasSecureAttachment(allFiles)) {
+      const expanded = await expandSecureAttachments(typed, allFiles, translate);
+      if (expanded.ok === false) {
+        if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+        return false;
+      }
+      ({ input: message, files: allFiles } = expanded.message);
+    }
 
     // Media mode short-circuits the agent: the user asked for a picture, not a
     // conversation about one. The job still belongs to this conversation and
@@ -552,8 +568,16 @@ Please check your local CLI tool authentication status`,
   const [interrupting, setInterrupting] = useState(false);
   const handleInterruptSend = async () => {
     if (!teamRuntime?.onInterruptSend || !content.trim() || interrupting) return;
-    const files = collectChatFileRefs(uploadFile, atPath);
-    const input = content;
+    let files = collectChatFileRefs(uploadFile, atPath);
+    let input = content;
+    if (hasSecureAttachment(files)) {
+      const expanded = await expandSecureAttachments(input, files, translate);
+      if (expanded.ok === false) {
+        if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+        return;
+      }
+      ({ input, files } = expanded.message);
+    }
     setContent('');
     clearFiles();
     emitter.emit('acp.selected.file.clear');

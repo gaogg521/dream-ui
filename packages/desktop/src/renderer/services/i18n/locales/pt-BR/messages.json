@@ -179,5 +179,16 @@
   "secureExport.openDenied": "Negado ({{reason}})",
   "secureExport.status.active": "Ativo",
   "secureExport.status.revoked": "Revogado",
-  "secureExport.status.expired": "Expirado"
+  "secureExport.status.expired": "Expirado",
+  "secureExport.attachmentHeading": "Conteúdo descriptografado do arquivo “{{name}}”",
+  "secureExport.attachmentConfirmTitle": "Enviar o conteúdo do arquivo criptografado?",
+  "secureExport.attachmentConfirmBody": "“{{names}}” será descriptografado e o texto adicionado a esta mensagem para a IA. Ele fica na conversa local: revogação ou expiração posterior não o recupera. A ação é registrada no log de exportação da empresa.",
+  "secureExport.attachmentConfirmOk": "Descriptografar e enviar",
+  "secureExport.attachmentNoText": "“{{name}}” não tem nada que possa ser enviado como texto.",
+  "secureExport.attachmentTooLarge": "Conteúdo longo demais. Importe como conversa ou peça uma exportação em partes.",
+  "secureExport.importAction": "Importar como conversa",
+  "secureExport.importConfirmTitle": "Importar para este cliente?",
+  "secureExport.importConfirmBody": "O conteúdo descriptografado é salvo no histórico local: revogação ou expiração posterior não o recupera. A ação é registrada no log de exportação.",
+  "secureExport.importDone": "{{count}} conversa(s) importada(s)",
+  "secureExport.importFailed": "Falha ao importar. Tente novamente."
 }

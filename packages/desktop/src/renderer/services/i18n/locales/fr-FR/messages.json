@@ -179,5 +179,16 @@
   "secureExport.openDenied": "Refusé ({{reason}})",
   "secureExport.status.active": "Actif",
   "secureExport.status.revoked": "Révoqué",
-  "secureExport.status.expired": "Expiré"
+  "secureExport.status.expired": "Expiré",
+  "secureExport.attachmentHeading": "Contenu déchiffré du fichier « {{name}} »",
+  "secureExport.attachmentConfirmTitle": "Envoyer le contenu du fichier chiffré ?",
+  "secureExport.attachmentConfirmBody": "« {{names}} » sera déchiffré et son texte ajouté à ce message pour l’IA. Il reste dans la conversation locale : une révocation ou une expiration ultérieure ne le reprend pas. L’opération est inscrite au journal d’export de l’entreprise.",
+  "secureExport.attachmentConfirmOk": "Déchiffrer et envoyer",
+  "secureExport.attachmentNoText": "« {{name}} » ne contient rien qui puisse être envoyé en texte.",
+  "secureExport.attachmentTooLarge": "Contenu trop long. Importez-le comme conversation ou demandez un export en plusieurs parties.",
+  "secureExport.importAction": "Importer comme conversation",
+  "secureExport.importConfirmTitle": "Importer dans ce client ?",
+  "secureExport.importConfirmBody": "Le contenu déchiffré est enregistré dans l’historique local : une révocation ou une expiration ultérieure ne le reprend pas. L’opération est inscrite au journal d’export.",
+  "secureExport.importDone": "{{count}} conversation(s) importée(s)",
+  "secureExport.importFailed": "Échec de l’import. Réessayez."
 }

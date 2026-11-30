@@ -10,6 +10,10 @@ import { modelKindLabelOf } from '@/common/utils/modelCapabilities';
 import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
 import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
+import {
+  expandSecureAttachments,
+  hasSecureAttachment,
+} from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import { useMediaComposer } from '@/renderer/hooks/media/useMediaComposer';
 import { useMediaIntentConfirmation } from '@/renderer/hooks/media/useMediaIntentConfirmation';
 import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
@@ -493,6 +497,11 @@ const DreamEngineSendBox: React.FC<{
     onExecute: executeCommand,
   });
 
+  const translate = useCallback(
+    (key: string, values?: Record<string, unknown>) => String(t(key as never, values as never)),
+    [t]
+  );
+
   // Handle initial message from Guid page — wait until model is ready
   useEffect(() => {
     if (!conversation_id || !current_model?.use_model) return;
@@ -516,8 +525,15 @@ const DreamEngineSendBox: React.FC<{
         const initialRefs: ChatFileRef[] = Array.isArray(initialFiles)
           ? initialFiles.map((f: unknown) => (typeof f === 'string' ? uploadFileRef(f) : f)).filter(isChatFileRef)
           : [];
+        const expanded = await expandSecureAttachments(input, initialRefs, translate);
+        if (expanded.ok === false) {
+          // Nothing was sent: hand the typed text back to the composer.
+          if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+          setContentRef.current(input);
+          return;
+        }
         setInitialSentDraft({ conversationId: conversation_id, text: input });
-        await executeCommand({ input, files: initialRefs });
+        await executeCommand(expanded.message);
       } catch (error) {
         console.error('[DreamEngineSendBox] Failed to send initial message:', error);
         sessionStorage.removeItem(processedKey);
@@ -532,8 +548,18 @@ const DreamEngineSendBox: React.FC<{
   // cannot take it, is queued above the composer where it can still be edited,
   // reordered or removed. Queued messages go out one per finished turn; "Send
   // now" on one interjects it (handleSendNowQueued).
-  const onSendHandler = async (message: string): Promise<void | false> => {
+  const onSendHandler = async (typed: string): Promise<void | false> => {
     if (collaborationChoice.current) return false;
+    let message = typed;
+    let attachments = collectChatFileRefs(uploadFile, atPath);
+    if (mediaComposer.mode === 'off' && hasSecureAttachment(attachments)) {
+      const expanded = await expandSecureAttachments(typed, attachments, translate);
+      if (expanded.ok === false) {
+        if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+        return false;
+      }
+      ({ input: message, files: attachments } = expanded.message);
+    }
     const choice =
       collaborationEnabled && !isBusy && message.trim() && !message.trimStart().startsWith('/')
         ? await chooseCollaboration()
@@ -561,7 +587,7 @@ const DreamEngineSendBox: React.FC<{
         const ack = await ipcBridge.team.sendMessage.invoke({
           team_id: launch.teamId,
           input: collaborationLeaderInput(message),
-          files: collectChatFileRefs(uploadFile, atPath),
+          files: attachments,
         });
         if (!ack?.message_id) throw new Error('Team send returned no message ID');
         recordUserQuestion(conversation_id, message);
@@ -583,7 +609,7 @@ const DreamEngineSendBox: React.FC<{
     }
 
     if (isBusy && mediaComposer.mode === 'off' && !interjectNow) {
-      enqueue({ input: message, files: collectChatFileRefs(uploadFile, atPath) });
+      enqueue({ input: message, files: attachments });
       clearFiles();
       emitter.emit('dream.selected.file.clear');
       return;
@@ -605,7 +631,7 @@ const DreamEngineSendBox: React.FC<{
       }
     }
 
-    const filesToSend = collectChatFileRefs(uploadFile, atPath);
+    const filesToSend = attachments;
     clearFiles();
     emitter.emit('dream.selected.file.clear');
 
@@ -642,8 +668,16 @@ const DreamEngineSendBox: React.FC<{
   const [interrupting, setInterrupting] = useState(false);
   const handleInterruptSend = async () => {
     if (!teamRuntime?.onInterruptSend || !content.trim() || interrupting) return;
-    const files = collectChatFileRefs(uploadFile, atPath);
-    const input = content;
+    let files = collectChatFileRefs(uploadFile, atPath);
+    let input = content;
+    if (hasSecureAttachment(files)) {
+      const expanded = await expandSecureAttachments(input, files, translate);
+      if (expanded.ok === false) {
+        if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+        return;
+      }
+      ({ input, files } = expanded.message);
+    }
     setContent('');
     clearFiles();
     emitter.emit('dream.selected.file.clear');

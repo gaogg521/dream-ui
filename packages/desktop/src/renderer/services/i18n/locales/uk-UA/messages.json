@@ -186,5 +186,16 @@
   "secureExport.status.active": "Діє",
   "secureExport.status.revoked": "Відкликано",
   "secureExport.status.expired": "Минув",
+  "secureExport.attachmentHeading": "Розшифрований вміст файлу «{{name}}»",
+  "secureExport.attachmentConfirmTitle": "Надіслати вміст зашифрованого файлу?",
+  "secureExport.attachmentConfirmBody": "«{{names}}» буде розшифровано, а текст додано до цього повідомлення для ШІ. Він залишиться в локальній розмові: подальше відкликання чи завершення строку його не поверне. Дію буде записано в журнал експорту компанії.",
+  "secureExport.attachmentConfirmOk": "Розшифрувати й надіслати",
+  "secureExport.attachmentNoText": "У «{{name}}» немає вмісту, який можна надіслати текстом.",
+  "secureExport.attachmentTooLarge": "Вміст задовгий. Імпортуйте його як розмову або попросіть експортувати частинами.",
+  "secureExport.importAction": "Імпортувати як розмову",
+  "secureExport.importConfirmTitle": "Імпортувати в цей клієнт?",
+  "secureExport.importConfirmBody": "Розшифрований вміст зберігається в локальній історії: подальше відкликання чи завершення строку його не поверне. Дію буде записано в журнал експорту.",
+  "secureExport.importDone": "Імпортовано розмов: {{count}}",
+  "secureExport.importFailed": "Не вдалося імпортувати. Спробуйте ще раз.",
   "copyLastOutput.empty": "Поки немає відповіді для копіювання"
 }

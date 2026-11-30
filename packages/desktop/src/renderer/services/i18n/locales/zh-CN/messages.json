@@ -180,5 +180,16 @@
   "secureExport.openDenied": "被拒绝（{{reason}}）",
   "secureExport.status.active": "有效",
   "secureExport.status.revoked": "已撤销",
-  "secureExport.status.expired": "已过期"
+  "secureExport.status.expired": "已过期",
+  "secureExport.attachmentHeading": "以下为加密文件「{{name}}」解密后的内容",
+  "secureExport.attachmentConfirmTitle": "发送加密文件内容？",
+  "secureExport.attachmentConfirmBody": "将解密「{{names}}」，把其中的文字写进这条消息发给 AI。内容会保存在本机会话里，发送人之后撤销或到期也无法收回；本次操作会记入企业导出记录。",
+  "secureExport.attachmentConfirmOk": "解密并发送",
+  "secureExport.attachmentNoText": "「{{name}}」里没有可以作为文字发送的内容。",
+  "secureExport.attachmentTooLarge": "加密文件内容过长，请导入为会话后再提问，或让发送人分批导出。",
+  "secureExport.importAction": "导入为会话",
+  "secureExport.importConfirmTitle": "导入到本机会话？",
+  "secureExport.importConfirmBody": "解密内容会保存在本机会话历史里，发送人之后撤销或到期也无法收回；本次操作会记入企业导出记录。",
+  "secureExport.importDone": "已导入 {{count}} 个会话",
+  "secureExport.importFailed": "导入失败，请稍后重试。"
 }

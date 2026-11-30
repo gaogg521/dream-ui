@@ -16,6 +16,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
 import { Message, Spin } from '@arco-design/web-react';
 import { ipcBridge } from '@/common';
 import { isEnterpriseRemoteActive } from '@/common/adapter/enterpriseMode';
@@ -39,6 +40,7 @@ const FLUSH_INTERVAL_MS = 5 * 60 * 1000;
 
 const SecurePackageHost: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const { context, loading } = useOrgContext();
   const [opened, setOpened] = useState<OpenedPackage | null>(null);
   const [opening, setOpening] = useState(false);
@@ -139,7 +141,14 @@ const SecurePackageHost: React.FC = () => {
           <Spin tip={t('messages.secureExport.opening')} />
         </div>
       )}
-      <SecurePackageViewer opened={opened} onClose={() => setOpened(null)} />
+      <SecurePackageViewer
+        opened={opened}
+        onClose={() => setOpened(null)}
+        onImported={(conversationId) => {
+          setOpened(null);
+          void navigate(`/conversation/${conversationId}`);
+        }}
+      />
     </>
   );
 };

@@ -25,6 +25,7 @@ import {
   isEnterpriseRemoteActive,
 } from '@/common/adapter/enterpriseMode';
 import { uuid } from '@/common/utils';
+import { SECURE_ATTACHMENT_MARKER } from '@/renderer/utils/enterprise/secureExport/packageText';
 
 /** Oldest entries are dropped beyond this, so a long outage cannot grow without bound. */
 export const QUESTION_QUEUE_LIMIT = 200;
@@ -75,7 +76,9 @@ function currentDestination(): { server: string; userId: string } | null {
  * Call once a message the member typed has been accepted. `content` must be the
  * text from the composer, before the app appends its own instructions.
  */
-export function recordUserQuestion(conversationId: string, content: string): void {
+export function recordUserQuestion(conversationId: string, message: string): void {
+  // An opened attachment travels inside the message; only what was typed is a question.
+  const content = message.split(SECURE_ATTACHMENT_MARKER)[0].trimEnd();
   const destination = currentDestination();
   if (!destination || !content.trim() || CONTROL_COMMAND.test(content)) return;
   const entry: PendingQuestion = {

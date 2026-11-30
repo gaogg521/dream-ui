@@ -180,5 +180,16 @@
   "secureExport.openDenied": "被拒絕（{{reason}}）",
   "secureExport.status.active": "有效",
   "secureExport.status.revoked": "已撤銷",
-  "secureExport.status.expired": "已過期"
+  "secureExport.status.expired": "已過期",
+  "secureExport.attachmentHeading": "以下為加密檔案「{{name}}」解密後的內容",
+  "secureExport.attachmentConfirmTitle": "傳送加密檔案內容？",
+  "secureExport.attachmentConfirmBody": "將解密「{{names}}」，把其中的文字寫進這則訊息傳給 AI。內容會保存在本機會話中，傳送人之後撤銷或到期也無法收回；本次操作會記入企業匯出紀錄。",
+  "secureExport.attachmentConfirmOk": "解密並傳送",
+  "secureExport.attachmentNoText": "「{{name}}」裡沒有可以作為文字傳送的內容。",
+  "secureExport.attachmentTooLarge": "加密檔案內容過長，請匯入為會話後再提問，或請傳送人分批匯出。",
+  "secureExport.importAction": "匯入為會話",
+  "secureExport.importConfirmTitle": "匯入到本機會話？",
+  "secureExport.importConfirmBody": "解密內容會保存在本機會話歷史中，傳送人之後撤銷或到期也無法收回；本次操作會記入企業匯出紀錄。",
+  "secureExport.importDone": "已匯入 {{count}} 個會話",
+  "secureExport.importFailed": "匯入失敗，請稍後再試。"
 }

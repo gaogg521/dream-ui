@@ -179,5 +179,16 @@
   "secureExport.openDenied": "拒否（{{reason}}）",
   "secureExport.status.active": "有効",
   "secureExport.status.revoked": "取り消し済み",
-  "secureExport.status.expired": "期限切れ"
+  "secureExport.status.expired": "期限切れ",
+  "secureExport.attachmentHeading": "暗号化ファイル「{{name}}」を復号した内容",
+  "secureExport.attachmentConfirmTitle": "暗号化ファイルの内容を送信しますか？",
+  "secureExport.attachmentConfirmBody": "「{{names}}」を復号し、その文章をこのメッセージに加えて AI に送ります。内容はローカルの会話に保存され、後で送信者が取り消したり期限が切れたりしても回収できません。この操作は企業のエクスポート記録に残ります。",
+  "secureExport.attachmentConfirmOk": "復号して送信",
+  "secureExport.attachmentNoText": "「{{name}}」にはテキストとして送れる内容がありません。",
+  "secureExport.attachmentTooLarge": "内容が長すぎます。会話としてインポートして質問するか、分割してエクスポートしてもらってください。",
+  "secureExport.importAction": "会話としてインポート",
+  "secureExport.importConfirmTitle": "このクライアントにインポートしますか？",
+  "secureExport.importConfirmBody": "復号した内容はローカル履歴に保存され、後の取り消しや期限切れでは回収できません。この操作はエクスポート記録に残ります。",
+  "secureExport.importDone": "{{count}} 件の会話をインポートしました",
+  "secureExport.importFailed": "インポートに失敗しました。もう一度お試しください。"
 }

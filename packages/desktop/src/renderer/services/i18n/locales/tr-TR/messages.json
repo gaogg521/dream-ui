@@ -179,5 +179,16 @@
   "secureExport.openDenied": "Reddedildi ({{reason}})",
   "secureExport.status.active": "Geçerli",
   "secureExport.status.revoked": "İptal edildi",
-  "secureExport.status.expired": "Süresi doldu"
+  "secureExport.status.expired": "Süresi doldu",
+  "secureExport.attachmentHeading": "“{{name}}” şifreli dosyasının çözülmüş içeriği",
+  "secureExport.attachmentConfirmTitle": "Şifreli dosya içeriği gönderilsin mi?",
+  "secureExport.attachmentConfirmBody": "“{{names}}” çözülecek ve metni yapay zekâ için bu iletiye eklenecek. Yerel sohbette kalır: sonradan iptal veya süre dolumu onu geri almaz. İşlem şirketin dışa aktarma kaydına yazılır.",
+  "secureExport.attachmentConfirmOk": "Çöz ve gönder",
+  "secureExport.attachmentNoText": "“{{name}}” içinde metin olarak gönderilebilecek bir şey yok.",
+  "secureExport.attachmentTooLarge": "İçerik çok uzun. Sohbet olarak içe aktarın veya parçalar hâlinde dışa aktarılmasını isteyin.",
+  "secureExport.importAction": "Sohbet olarak içe aktar",
+  "secureExport.importConfirmTitle": "Bu istemciye aktarılsın mı?",
+  "secureExport.importConfirmBody": "Çözülen içerik yerel geçmişe kaydedilir: sonradan iptal veya süre dolumu onu geri almaz. İşlem dışa aktarma kaydına yazılır.",
+  "secureExport.importDone": "{{count}} sohbet içe aktarıldı",
+  "secureExport.importFailed": "İçe aktarılamadı. Lütfen yeniden deneyin."
 }

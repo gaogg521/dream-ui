@@ -8,6 +8,8 @@ import type { TConversationRuntimeSummary } from '@/common/config/storage';
 import { parseError, uuid } from '@/common/utils';
 import { emitter } from '@/renderer/utils/emitter';
 import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
+import { Message } from '@arco-design/web-react';
+import { expandSecureAttachments } from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +23,8 @@ type UseAcpInitialMessageParams = {
   backend: string;
   setAiProcessing: (value: boolean) => void;
   onInitialSend?: (draft: { conversationId: string; text: string }) => void;
+  /** Nothing was sent (an attached package was refused or declined): hand the text back. */
+  onInitialNotSent?: (text: string) => void;
   resetState: () => void;
   markSendStarted?: () => void;
   markSendAccepted?: (turn_id: string, runtime: TConversationRuntimeSummary, msg_id?: string) => void;
@@ -38,6 +42,7 @@ export const useAcpInitialMessage = ({
   backend,
   setAiProcessing,
   onInitialSend,
+  onInitialNotSent,
   resetState,
   markSendStarted,
   markSendAccepted,
@@ -59,17 +64,27 @@ export const useAcpInitialMessage = ({
     const sendInitialMessage = async () => {
       try {
         const initialMessage = JSON.parse(storedMessage);
-        const input = typeof initialMessage.input === 'string' ? initialMessage.input : '';
+        let input = typeof initialMessage.input === 'string' ? initialMessage.input : '';
         // Guid-page initial files are source-tagged ChatFileRefs (`local` for
         // backend-machine picks, `upload` for device uploads). Body stays plain
         // text; the backend resolves each ref and injects the [[DREAM_FILES]]
         // marker at the send edge. Legacy string[] entries (a stale pre-upgrade
         // session) coerce to upload refs for back-compat.
-        const files: ChatFileRef[] = Array.isArray(initialMessage.files)
+        let files: ChatFileRef[] = Array.isArray(initialMessage.files)
           ? initialMessage.files
               .map((f: unknown) => (typeof f === 'string' ? uploadFileRef(f) : f))
               .filter(isChatFileRef)
           : [];
+
+        const expanded = await expandSecureAttachments(input, files, (key, values) =>
+          String(t(key as never, values as never))
+        );
+        if (expanded.ok === false) {
+          if (expanded.reason) Message.error({ content: expanded.reason, duration: 6000 });
+          onInitialNotSent?.(input);
+          return;
+        }
+        ({ input, files } = expanded.message);
 
         onInitialSend?.({ conversationId: conversation_id, text: input });
         markSendStarted?.();

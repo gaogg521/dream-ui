@@ -179,5 +179,16 @@
   "secureExport.openDenied": "Abgelehnt ({{reason}})",
   "secureExport.status.active": "Aktiv",
   "secureExport.status.revoked": "Widerrufen",
-  "secureExport.status.expired": "Abgelaufen"
+  "secureExport.status.expired": "Abgelaufen",
+  "secureExport.attachmentHeading": "Entschlüsselter Inhalt der Datei „{{name}}“",
+  "secureExport.attachmentConfirmTitle": "Inhalt der verschlüsselten Datei senden?",
+  "secureExport.attachmentConfirmBody": "„{{names}}“ wird entschlüsselt und der Text dieser Nachricht für die KI hinzugefügt. Er bleibt in der lokalen Unterhaltung; ein späterer Widerruf oder Ablauf holt ihn nicht zurück. Der Vorgang wird im Exportprotokoll des Unternehmens erfasst.",
+  "secureExport.attachmentConfirmOk": "Entschlüsseln und senden",
+  "secureExport.attachmentNoText": "„{{name}}“ enthält nichts, das als Text gesendet werden kann.",
+  "secureExport.attachmentTooLarge": "Der Inhalt ist zu lang. Als Unterhaltung importieren und dort fragen oder den Absender um Teilexporte bitten.",
+  "secureExport.importAction": "Als Unterhaltung importieren",
+  "secureExport.importConfirmTitle": "In diesen Client importieren?",
+  "secureExport.importConfirmBody": "Der entschlüsselte Inhalt wird im lokalen Verlauf gespeichert; ein späterer Widerruf oder Ablauf holt ihn nicht zurück. Der Vorgang wird im Exportprotokoll erfasst.",
+  "secureExport.importDone": "{{count}} Unterhaltung(en) importiert",
+  "secureExport.importFailed": "Import fehlgeschlagen. Bitte erneut versuchen."
 }

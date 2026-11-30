@@ -183,5 +183,16 @@
   "secureExport.openDenied": "Отказано ({{reason}})",
   "secureExport.status.active": "Действует",
   "secureExport.status.revoked": "Отозван",
-  "secureExport.status.expired": "Истёк"
+  "secureExport.status.expired": "Истёк",
+  "secureExport.attachmentHeading": "Расшифрованное содержимое файла «{{name}}»",
+  "secureExport.attachmentConfirmTitle": "Отправить содержимое зашифрованного файла?",
+  "secureExport.attachmentConfirmBody": "«{{names}}» будет расшифрован, а текст добавлен в это сообщение для ИИ. Он останется в локальном диалоге: последующий отзыв или истечение срока его не вернут. Действие фиксируется в журнале экспорта компании.",
+  "secureExport.attachmentConfirmOk": "Расшифровать и отправить",
+  "secureExport.attachmentNoText": "В «{{name}}» нет содержимого, которое можно отправить текстом.",
+  "secureExport.attachmentTooLarge": "Содержимое слишком длинное. Импортируйте его как диалог или попросите экспортировать по частям.",
+  "secureExport.importAction": "Импортировать как диалог",
+  "secureExport.importConfirmTitle": "Импортировать в этот клиент?",
+  "secureExport.importConfirmBody": "Расшифрованное содержимое сохраняется в локальной истории: последующий отзыв или истечение срока его не вернут. Действие фиксируется в журнале экспорта.",
+  "secureExport.importDone": "Импортировано диалогов: {{count}}",
+  "secureExport.importFailed": "Не удалось импортировать. Повторите попытку."
 }
