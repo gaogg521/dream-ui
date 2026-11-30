@@ -474,14 +474,36 @@ const clearGenerating = (conversation_id: string, source: GeneratingTransitionSo
   emitStoreChange();
 };
 
+/** How many finished turns are remembered per conversation. A runtime summary
+ *  is only ever stale by one HTTP round trip, so a short tail is plenty. */
+const ENDED_TURN_HISTORY_LIMIT = 16;
+
+/** Turns that have reported `turn.completed`, newest last. Unlike the
+ *  `completed` flag below, a newer turn does not erase these: a turn id is
+ *  minted per turn and never comes back to life. */
+const endedTurnIdsByConversation = new Map<string, readonly string[]>();
+
+const rememberEndedTurn = (conversation_id: string, turn_id: string | null | undefined) => {
+  if (!turn_id) {
+    return;
+  }
+  const history = endedTurnIdsByConversation.get(conversation_id) ?? [];
+  endedTurnIdsByConversation.set(conversation_id, [...history, turn_id].slice(-ENDED_TURN_HISTORY_LIMIT));
+};
+
+const hasTurnEnded = (conversation_id: string, turn_id: string | null | undefined): boolean =>
+  !!turn_id && (endedTurnIdsByConversation.get(conversation_id)?.includes(turn_id) ?? false);
+
 /**
  * Pure decision helper: whether a runtime summary's `is_processing` bit
- * should light the sidebar spinner. Clearing is intentionally NOT handled
- * here (and never by this reconcile path) — an idle-looking runtime summary
- * must not fight a live background stream that's still mid-flight; only
+ * should light the sidebar spinner. A summary describing a turn that already
+ * completed is out of date, however it arrived. Clearing is intentionally NOT
+ * handled here (and never by this reconcile path) — an idle-looking runtime
+ * summary must not fight a live background stream that's still mid-flight; only
  * terminal stream frames / turn.completed are allowed to clear the flag.
  */
-export const shouldReconcileMarkGenerating = (isProcessing: boolean): boolean => isProcessing === true;
+export const shouldReconcileMarkGenerating = (isProcessing: boolean, turnEnded = false): boolean =>
+  isProcessing === true && !turnEnded;
 
 /**
  * Reconciles the sidebar spinner with authoritative runtime state (e.g. a
@@ -489,12 +511,20 @@ export const shouldReconcileMarkGenerating = (isProcessing: boolean): boolean =>
  * runtime summary's `is_processing` bit is in hand for a conversation — it
  * covers the case where a WS stream frame was missed (window reload/reconnect
  * race) and the store would otherwise never know the turn is still running.
+ *
+ * Pass the summary's `turn_id`: a fast reply can finish before the HTTP
+ * response carrying its summary arrives, and lighting the spinner for that
+ * finished turn would leave it on for good — nothing is left to clear it.
  */
-export const reconcileGeneratingFromRuntime = (conversation_id: string, isProcessing: boolean): void => {
+export const reconcileGeneratingFromRuntime = (
+  conversation_id: string,
+  isProcessing: boolean,
+  turn_id?: string | null
+): void => {
   if (!conversation_id) {
     return;
   }
-  if (shouldReconcileMarkGenerating(isProcessing)) {
+  if (shouldReconcileMarkGenerating(isProcessing, hasTurnEnded(conversation_id, turn_id))) {
     markGenerating(conversation_id, 'reconcile');
   }
 };
@@ -661,6 +691,7 @@ const initializeConversationListSyncStore = () => {
       clearCompletionUnreadState(event.conversation_id);
       clearManualUnreadState(event.conversation_id);
       clearCompleted(event.conversation_id);
+      endedTurnIdsByConversation.delete(event.conversation_id);
     }
     refreshConversations();
   });
@@ -723,6 +754,7 @@ const initializeConversationListSyncStore = () => {
       markCompletionUnread(event.session_id);
     }
     markCompleted(event.session_id, event.turn_id);
+    rememberEndedTurn(event.session_id, event.turn_id);
     clearGenerating(event.session_id, 'turnCompleted');
     refreshConversations();
   });

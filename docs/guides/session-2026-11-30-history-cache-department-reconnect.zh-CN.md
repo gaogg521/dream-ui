@@ -118,6 +118,10 @@
 
 个人知识库和记忆按设计留在成员本机，客户端只从企业下发（`teamSkillSync.ts` 的 `syncTeamMemory`）；企业记忆提取器是服务端编译特性，只处理在企业服务器上执行的会话，桌面成员的会话跑在本机后端，所以「企业记忆」为空。要上传需要先定隐私口径。
 
-### 顺带发现，未修
+### 回复极快时侧边栏一直转圈（已修）
 
-回复极快时侧边栏会一直转圈：结束帧先清掉状态，随后发送响应里的 `is_processing=true` 又经 `reconcileGeneratingFromRuntime`（`useConversationRuntimeView.ts`）点亮，之后没有帧能清掉。客户端日志里是 `on(stream) → off(terminal) → on(reconcile)`。
+- 现象：会话已结束，侧边栏该行仍在转圈，刷新页面才消失。客户端日志是 `on(stream) → off(terminal) → on(reconcile)`。
+- 根因：发送响应（以及打开会话时的读取）带的运行时摘要可能晚于结束帧和 `turn.completed` 到达，其中 `is_processing=true` 经 `reconcileGeneratingFromRuntime` 重新点亮转圈；这条路径按设计从不清除。对话页自己的状态存储早就能识别这种过期摘要，侧边栏不能。
+- 修法：`useConversationListSync.ts` 记住每个会话最近 16 个已 `turn.completed` 的回合号，摘要指向其中之一就忽略。单独记历史而不复用 `completed` 标记，是因为新回合开始会抹掉该标记，排队消息自动发出时仍会漏。后端每轮生成新回合号，运行中的回合不会被误判。
+- 验证：隔离 dev 客户端 + 本地假模型。旧逻辑下会话内追问复现卡住；修复后连续三次快速追问、401 鉴权失败的追问都不再卡（日志里对应 `stale_after_completed: true` 且没有 `on(reconcile)`）；45 秒慢回合中途刷新页面，转圈由 `on(reconcile)` 恢复，回合结束后清除。
+- 生效条件：只改渲染进程，桌面端打包即带上，不需要 dreamcore 发版。
