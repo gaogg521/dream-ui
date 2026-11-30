@@ -28,6 +28,11 @@ const KEY_UNREACHABLE = 'one-enterprise:unreachable-since';
  * decision by the member; a manual disconnect never writes it.
  */
 const KEY_RECONNECT = 'one-enterprise:reconnect-to';
+/**
+ * Questions typed while connected and not yet uploaded (`questionSync.ts`).
+ * Owned here so that every way of leaving by choice drops them.
+ */
+export const ENTERPRISE_QUESTION_QUEUE_KEY = 'one-enterprise:question-queue';
 export const ENTERPRISE_OFFLINE_FALLBACK_EVENT = 'one-enterprise-offline-fallback';
 export const ENTERPRISE_OFFLINE_GRACE_MS = 15 * 60 * 1000;
 
@@ -48,12 +53,17 @@ export function isEnterpriseModeEnabled(): boolean {
   return storage()?.getItem(KEY_ENABLED) === 'true';
 }
 
-/** Every call is a decision about the connection, so it ends any pending automatic reconnect. */
-export function setEnterpriseModeEnabled(enabled: boolean): void {
-  storage()?.removeItem(KEY_RECONNECT);
+function writeEnterpriseMode(enabled: boolean): void {
   if (!enabled || !isEnterpriseModeEnabled()) storage()?.removeItem(KEY_UNREACHABLE);
   storage()?.setItem(KEY_ENABLED, enabled ? 'true' : 'false');
   notifyConnectionChanged();
+}
+
+/** Every call is a decision about the connection, so it ends any pending automatic reconnect. */
+export function setEnterpriseModeEnabled(enabled: boolean): void {
+  storage()?.removeItem(KEY_RECONNECT);
+  if (!enabled) storage()?.removeItem(ENTERPRISE_QUESTION_QUEUE_KEY);
+  writeEnterpriseMode(enabled);
 }
 
 /** Normalized (no trailing slash) http(s) origin of the remote server, or null. */
@@ -69,6 +79,7 @@ export function setEnterpriseServerUrl(url: string): void {
     storage()?.removeItem(KEY_SESSION);
     storage()?.removeItem(KEY_UNREACHABLE);
     storage()?.removeItem(KEY_RECONNECT);
+    storage()?.removeItem(ENTERPRISE_QUESTION_QUEUE_KEY);
   }
   storage()?.setItem(KEY_SERVER_URL, url.trim());
   notifyConnectionChanged();
@@ -80,6 +91,7 @@ export function clearEnterpriseRemotePointer(): void {
   storage()?.removeItem(KEY_RECONNECT);
   storage()?.removeItem(KEY_SERVER_URL);
   storage()?.removeItem(KEY_SESSION);
+  storage()?.removeItem(ENTERPRISE_QUESTION_QUEUE_KEY);
   storage()?.setItem(KEY_ENABLED, 'false');
   notifyConnectionChanged();
 }
@@ -102,6 +114,7 @@ export function setEnterpriseSession(session: EnterpriseSession | null): void {
     // Signing out is leaving: nothing should reconnect on its behalf.
     storage()?.removeItem(KEY_SESSION);
     storage()?.removeItem(KEY_RECONNECT);
+    storage()?.removeItem(ENTERPRISE_QUESTION_QUEUE_KEY);
   }
   notifyConnectionChanged();
 }
@@ -139,7 +152,9 @@ export function recordEnterpriseReachability(reachable: boolean, now = Date.now(
   }
   state?.setItem(KEY_UNREACHABLE, JSON.stringify({ server, since }));
   if (now - since < ENTERPRISE_OFFLINE_GRACE_MS) return false;
-  setEnterpriseModeEnabled(false);
+  // Not `setEnterpriseModeEnabled`: nobody chose to leave, so what is waiting
+  // to be uploaded stays for the reconnect.
+  writeEnterpriseMode(false);
   state?.setItem(KEY_RECONNECT, server as string);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(ENTERPRISE_OFFLINE_FALLBACK_EVENT));
   return true;

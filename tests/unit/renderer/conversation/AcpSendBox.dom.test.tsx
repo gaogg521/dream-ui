@@ -335,6 +335,9 @@ const makeMessageState = (): UseAcpMessageReturn => ({
   fetchSlashCommands: vi.fn(),
 });
 
+const recordQuestionMock = vi.hoisted(() => vi.fn());
+vi.mock('@/renderer/utils/enterprise/questionSync', () => ({ recordUserQuestion: recordQuestionMock }));
+
 describe('AcpSendBox', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -898,6 +901,8 @@ describe('AcpSendBox', () => {
       });
       expect(enqueueMock).not.toHaveBeenCalled();
       expect(messageWarningMock).not.toHaveBeenCalled();
+      const sent = (sendMessageInvokeMock.mock.calls[0][0] as { input: string }).input;
+      await waitFor(() => expect(recordQuestionMock).toHaveBeenLastCalledWith('conv-1', sent));
     });
   });
 
@@ -962,6 +967,7 @@ describe('AcpSendBox', () => {
       runtimeViewMock.supportsMidturnDelivery = true;
       sendMessageInvokeMock.mockRejectedValue(new Error('boom'));
       enqueueMock.mockReturnValue({ id: 'restored-1', input: 'queued draft', files: [], created_at: 123 });
+      recordQuestionMock.mockClear();
 
       render(
         <AcpSendBox
@@ -979,6 +985,7 @@ describe('AcpSendBox', () => {
       expect(removeMock).toHaveBeenCalledWith('q1');
       expect(enqueueMock).toHaveBeenCalledWith({ input: 'queued draft', files: [] });
       expect(prioritizeMock).toHaveBeenCalledWith('restored-1');
+      expect(recordQuestionMock).not.toHaveBeenCalled();
     });
   });
 });

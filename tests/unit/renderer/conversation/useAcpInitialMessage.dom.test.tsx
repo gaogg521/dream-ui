@@ -40,6 +40,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+const recordQuestionMock = vi.hoisted(() => vi.fn());
+vi.mock('@/renderer/utils/enterprise/questionSync', () => ({ recordUserQuestion: recordQuestionMock }));
+
 describe('useAcpInitialMessage', () => {
   beforeEach(() => {
     sessionStorage.clear();
@@ -83,7 +86,32 @@ describe('useAcpInitialMessage', () => {
     );
     expect(addOrUpdateMessage).not.toHaveBeenCalled();
     expect(resetState).not.toHaveBeenCalled();
+    // A refused message was never asked.
+    expect(recordQuestionMock).not.toHaveBeenCalled();
     expect(setAiProcessing).not.toHaveBeenCalledWith(false);
+  });
+
+  it('hands the typed text of an accepted first message to the question sync', async () => {
+    sessionStorage.setItem('acp_initial_message_conv-1', JSON.stringify({ input: 'hello', files: [] }));
+    sendMessageInvokeMock.mockResolvedValue({ msg_id: 'm', turn_id: 't', runtime: null });
+
+    renderHook(() =>
+      useAcpInitialMessage({
+        conversation_id: 'conv-1',
+        backend: 'codex',
+        workspacePath: '/tmp/workspace',
+        setAiProcessing: vi.fn(),
+        resetState: vi.fn(),
+        markSendStarted: vi.fn(),
+        markSendAccepted: vi.fn(),
+        markSendFailed: vi.fn(),
+        checkAndUpdateTitle: vi.fn(),
+        addOrUpdateMessage: vi.fn(),
+      })
+    );
+
+    await waitFor(() => expect(recordQuestionMock).toHaveBeenCalledWith('conv-1', 'hello'));
+    expect(recordQuestionMock).toHaveBeenCalledTimes(1);
   });
 
   it('keeps ordinary initial ACP send failures visible and resets loading state', async () => {

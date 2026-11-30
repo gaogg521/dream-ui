@@ -33,6 +33,7 @@ import {
   syncEnterpriseUpstream,
 } from '@renderer/utils/enterprise/teamSkillSync';
 import { fulfilAuditUploadRequests } from '@renderer/utils/enterprise/conversationShare';
+import { flushUserQuestions } from '@renderer/utils/enterprise/questionSync';
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -203,6 +204,8 @@ export function useTeamResourceSync(): void {
           // audited when the admin made it; the upload lands a snapshot under the
           // member's own server identity. Best-effort: failures retry next cycle.
           fulfilAuditUploadRequests(),
+          // Questions still waiting from an outage or an earlier session.
+          flushUserQuestions(),
         ]);
       };
       syncQueue.current = syncQueue.current

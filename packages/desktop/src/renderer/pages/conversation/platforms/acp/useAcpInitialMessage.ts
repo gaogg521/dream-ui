@@ -7,6 +7,7 @@ import type { TMessage } from '@/common/chat/chatLib';
 import type { TConversationRuntimeSummary } from '@/common/config/storage';
 import { parseError, uuid } from '@/common/utils';
 import { emitter } from '@/renderer/utils/emitter';
+import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
 import { type ChatFileRef, isChatFileRef, uploadFileRef } from '@/common/types/chatFile';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,6 +82,7 @@ export const useAcpInitialMessage = ({
           files,
         });
         markSendAccepted?.(result.turn_id, result.runtime, result.msg_id);
+        recordUserQuestion(conversation_id, input);
 
         // Initial message sent successfully
         emitter.emit('chat.history.refresh');

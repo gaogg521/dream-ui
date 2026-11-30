@@ -3330,6 +3330,14 @@ export const oneBilling = {
     }
   >('/api/one/billing/client-usage'),
   /**
+   * The questions the member typed while connected, for the company's 智能体会话
+   * page. Text the member entered only — see `questionSync.ts`.
+   */
+  syncConversationQuestions: httpPost<
+    void,
+    { questions: Array<{ conversationId: string; messageId: string; content: string; askedAt: number }> }
+  >('/api/one/billing/audit/questions'),
+  /**
    * The company's plan, read by the member for one field: `allowedModels`.
    *
    * The allowlist is enforced by a gate the desktop client's own backend does

@@ -9,6 +9,7 @@ import type { IConversationMcpStatus } from '@/common/config/storage';
 import { modelKindLabelOf } from '@/common/utils/modelCapabilities';
 import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
+import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
 import { useMediaComposer } from '@/renderer/hooks/media/useMediaComposer';
 import { useMediaIntentConfirmation } from '@/renderer/hooks/media/useMediaIntentConfirmation';
 import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
@@ -398,6 +399,7 @@ const DreamEngineSendBox: React.FC<{
         void checkAndUpdateTitle(conversation_id, input);
         if (teamSendMessage) {
           await teamSendMessage({ input, files });
+          recordUserQuestion(conversation_id, input);
           emitter.emit('chat.history.refresh');
           if (files.length > 0) {
             emitter.emit('dream.workspace.refresh');
@@ -418,6 +420,7 @@ const DreamEngineSendBox: React.FC<{
         });
         setActiveMsgId(res.msg_id);
         markSendAccepted(res.turn_id, res.runtime, res.msg_id);
+        recordUserQuestion(conversation_id, input);
         emitter.emit('chat.history.refresh');
         if (files.length > 0) {
           emitter.emit('dream.workspace.refresh');
@@ -561,6 +564,7 @@ const DreamEngineSendBox: React.FC<{
           files: collectChatFileRefs(uploadFile, atPath),
         });
         if (!ack?.message_id) throw new Error('Team send returned no message ID');
+        recordUserQuestion(conversation_id, message);
         collaborationLaunch.current = undefined;
         setCollaborationFor(undefined);
         setContent('');
@@ -646,6 +650,7 @@ const DreamEngineSendBox: React.FC<{
     setInterrupting(true);
     try {
       await teamRuntime.onInterruptSend({ input, files });
+      recordUserQuestion(conversation_id, input);
     } finally {
       setInterrupting(false);
     }

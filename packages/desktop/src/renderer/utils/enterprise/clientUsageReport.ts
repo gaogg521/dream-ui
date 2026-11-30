@@ -20,10 +20,10 @@
  * 1. **A personal user never uploads.** Enterprise mode and a resolved tenant
  *    are both required, checked here on every call rather than trusted from a
  *    render-time flag.
- * 2. **Nothing but counts leaves the machine.** Model name, provider id, token
- *    counts, conversation id. No prompt, no reply, no title — the conversation
- *    body staying local is the whole premise of the desktop client, and
- *    uploading it is a separate, explicitly gated feature (P2-2/P2-3).
+ * 2. **This report carries counts only.** Model name, provider id, token
+ *    counts, conversation id. No prompt, no reply, no title. What the member
+ *    typed is synced by its own path (`questionSync.ts`); the rest of the
+ *    conversation stays local unless shared or requested (P2-2/P2-3).
  * 3. **No double counting.** Company-channel turns are already metered by the
  *    proxy. Rather than guess here, the local provider id goes up verbatim and
  *    the server drops what it recognizes as its own — one rule, one place.

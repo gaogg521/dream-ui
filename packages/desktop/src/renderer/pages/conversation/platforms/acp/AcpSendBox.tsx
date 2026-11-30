@@ -5,6 +5,7 @@ import { isSideQuestionSupported } from '@/common/chat/sideQuestion';
 import { parseError, uuid } from '@/common/utils';
 import { modelKindLabelByName } from '@/common/utils/modelCapabilities';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
+import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
 import ModelKindTag from '@/renderer/components/settings/ModelKindTag';
 import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
@@ -338,6 +339,7 @@ const AcpSendBox: React.FC<{
         void checkAndUpdateTitle(conversation_id, input);
         if (teamSendMessage) {
           await teamSendMessage({ input, files });
+          recordUserQuestion(conversation_id, input);
           emitter.emit('chat.history.refresh');
           if (files.length > 0) {
             emitter.emit('acp.workspace.refresh');
@@ -356,6 +358,7 @@ const AcpSendBox: React.FC<{
           files,
         });
         markSendAccepted(result.turn_id, result.runtime, result.msg_id);
+        recordUserQuestion(conversation_id, input);
         emitter.emit('chat.history.refresh');
       } catch (error: unknown) {
         setCompactingConversation(null);
@@ -557,6 +560,7 @@ Please check your local CLI tool authentication status`,
     setInterrupting(true);
     try {
       await teamRuntime.onInterruptSend({ input, files });
+      recordUserQuestion(conversation_id, input);
     } finally {
       setInterrupting(false);
     }

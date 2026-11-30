@@ -330,6 +330,9 @@ const modelSelection = {
   },
 } as DreamEngineModelSelection;
 
+const recordQuestionMock = vi.hoisted(() => vi.fn());
+vi.mock('@/renderer/utils/enterprise/questionSync', () => ({ recordUserQuestion: recordQuestionMock }));
+
 describe('DreamEngineSendBox', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -481,6 +484,7 @@ describe('DreamEngineSendBox', () => {
    * the latter returns early and would slip past a single check.
    */
   it('clears the turn clock when the backend refuses the send', async () => {
+    recordQuestionMock.mockClear();
     sendMessageInvokeMock.mockRejectedValue(
       new BackendHttpError({
         method: 'POST',
@@ -504,6 +508,7 @@ describe('DreamEngineSendBox', () => {
 
     await waitFor(() => expect(markSendFailedMock).toHaveBeenCalled());
     expect(setWaitingResponseMock).toHaveBeenLastCalledWith(false);
+    expect(recordQuestionMock).not.toHaveBeenCalled();
   });
 
   it('clears the turn clock on a busy conflict too', async () => {
@@ -639,11 +644,14 @@ describe('DreamEngineSendBox', () => {
       await clickSend();
 
       await waitFor(() => expect(teamSendMessage).toHaveBeenCalledWith({ input: 'Hello', files: [] }));
+      await waitFor(() => expect(recordQuestionMock).toHaveBeenLastCalledWith('conv-1', 'Hello'));
       expect(enqueueMock).not.toHaveBeenCalled();
     });
 
     it('sends normally while idle', async () => {
       runtimeViewIsProcessingRef.current = false;
+      sendMessageInvokeMock.mockResolvedValueOnce({ msg_id: 'm', turn_id: 't', runtime: null });
+      recordQuestionMock.mockClear();
 
       render(<DreamEngineSendBox conversation_id='conv-1' modelSelection={modelSelection} />);
       await waitFor(() => expect(ensureConversationRuntimeMock).toHaveBeenCalledWith('conv-1'));
@@ -654,6 +662,7 @@ describe('DreamEngineSendBox', () => {
       });
       expect(enqueueMock).not.toHaveBeenCalled();
       expect(Message.warning).not.toHaveBeenCalled();
+      await waitFor(() => expect(recordQuestionMock).toHaveBeenCalledWith('conv-1', 'Hello'));
     });
   });
 });
