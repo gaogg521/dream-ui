@@ -22,10 +22,7 @@ export type UseDreamEngineModelSelectionOptions = {
   conversationId?: string;
   /** All conversations, newest first or not — used to find the model in current use. */
   recentConversations?: TChatConversation[];
-  /**
-   * A turn is running. Switching the model of a conversation stops its running turn, so a saved
-   * model that merely looks gone is never swapped out from under work in progress.
-   */
+  /** Defer automatic fallback until the current turn finishes. */
   recoveryPaused?: boolean;
   /** Give a conversation that has no model the one used last (imported conversations). */
   defaultToRecentModel?: boolean;
