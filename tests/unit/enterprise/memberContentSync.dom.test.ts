@@ -5,19 +5,13 @@ const mocks = vi.hoisted(() => ({
   machine: vi.fn(),
   state: vi.fn(),
   sync: vi.fn(),
-  documents: vi.fn(),
-  libraries: vi.fn(),
-  content: vi.fn(),
   memory: vi.fn(),
+  documents: vi.fn(),
 }));
 vi.mock('@/common', () => ({
   ipcBridge: {
     oneBilling: { memberContentState: { invoke: mocks.state }, syncMemberContent: { invoke: mocks.sync } },
-    oneDevops: {
-      listLocalRagDocuments: { invoke: mocks.documents },
-      listLocalRagLibraries: { invoke: mocks.libraries },
-      getLocalRagContentState: { invoke: mocks.content },
-    },
+    oneDevops: { listRagDocuments: { invoke: mocks.documents } },
     memory: { engineList: { invoke: mocks.memory } },
   },
 }));
@@ -32,28 +26,13 @@ import {
   syncMemberContent,
 } from '@/renderer/utils/enterprise/memberContentSync';
 
+type Held = { kind: string; sourceId: string; contentHash: string };
 type Upload = {
   deviceId: string;
-  upsert: Array<{
-    kind: string;
-    sourceId: string;
-    title: string;
-    groupName: string;
-    content: string;
-    contentHash: string;
-  }>;
+  upsert: Array<Held & { title: string; groupName: string; content: string }>;
   remove: Array<{ kind: string; sourceId: string }>;
 };
 
-const document = (id: string, updatedAt = 10) => ({
-  id,
-  title: `${id}.md`,
-  libraryId: 'lib',
-  createdAt: 1,
-  updatedAt,
-  fileSize: null,
-  chunkCount: 0,
-});
 const note = (filename: string, content: string) => ({
   name: filename.replace('.md', ''),
   filename,
@@ -61,19 +40,17 @@ const note = (filename: string, content: string) => ({
   content,
   updatedAt: 20.5,
 });
+const memory = (...files: ReturnType<typeof note>[]) => ({ groups: [{ kind: 'shared', label: 'shared', files }] });
+const tea = note('tea.md', '---\nname: 喜欢喝茶\n---\n绿茶');
 
 /** A server that remembers what it was sent, like the real one. */
-function server() {
-  const held = new Map<string, { kind: string; sourceId: string; contentHash: string }>();
+function server(initial: Held[] = []) {
+  const held = new Map<string, Held>(initial.map((item) => [`${item.kind}:${item.sourceId}`, item]));
   mocks.state.mockImplementation(async () => ({ member: true, items: [...held.values()] }));
   mocks.sync.mockImplementation(async (body: Upload) => {
     for (const key of body.remove) held.delete(`${key.kind}:${key.sourceId}`);
-    for (const item of body.upsert) {
-      held.set(`${item.kind}:${item.sourceId}`, {
-        kind: item.kind,
-        sourceId: item.sourceId,
-        contentHash: item.contentHash,
-      });
+    for (const { kind, sourceId, contentHash } of body.upsert) {
+      held.set(`${kind}:${sourceId}`, { kind, sourceId, contentHash });
     }
     return { stored: body.upsert.length, removed: body.remove.length, skipped: 0 };
   });
@@ -86,83 +63,77 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.active.mockReturnValue(true);
   mocks.machine.mockResolvedValue('machine-1');
-  mocks.libraries.mockResolvedValue([{ id: 'lib', name: '项目资料' }]);
-  mocks.documents.mockResolvedValue([document('plan')]);
-  mocks.content.mockResolvedValue({ content: '方案正文' });
-  mocks.memory.mockResolvedValue({
-    groups: [
-      {
-        kind: 'shared',
-        label: 'shared',
-        files: [note('MEMORY.md', '- index'), note('tea.md', '---\nname: 喜欢喝茶\n---\n绿茶')],
-      },
-    ],
-  });
+  mocks.memory.mockResolvedValue(memory(note('MEMORY.md', '- index'), tea));
 });
 
-describe('mirroring personal knowledge and memory', () => {
+describe('mirroring assistant memory', () => {
   it('does nothing outside a company connection', async () => {
     mocks.active.mockReturnValue(false);
     expect(await syncMemberContent()).toBeNull();
     expect(mocks.state).not.toHaveBeenCalled();
-    expect(mocks.documents).not.toHaveBeenCalled();
+    expect(mocks.memory).not.toHaveBeenCalled();
   });
 
   it('reads nothing when the caller is not a company member', async () => {
     mocks.state.mockResolvedValue({ member: false, items: [] });
     expect((await syncMemberContent())?.member).toBe(false);
-    expect(mocks.documents).not.toHaveBeenCalled();
+    expect(mocks.memory).not.toHaveBeenCalled();
     expect(mocks.sync).not.toHaveBeenCalled();
   });
 
-  it('uploads documents and memory notes once, then only what changed', async () => {
+  it('uploads memory notes once, then only what changed, and never knowledge documents', async () => {
     server();
-    expect((await syncMemberContent())?.uploaded).toBe(2);
+    expect((await syncMemberContent())?.uploaded).toBe(1);
     const [first] = uploads();
     expect(first.deviceId).toBe('machine-1');
     expect(first.upsert.map((item) => [item.kind, item.title, item.groupName, item.content])).toEqual([
-      ['knowledge', 'plan.md', '项目资料', '方案正文'],
       ['memory', '喜欢喝茶', '', '---\nname: 喜欢喝茶\n---\n绿茶'],
     ]);
+    expect(mocks.documents).not.toHaveBeenCalled();
 
     mocks.sync.mockClear();
-    mocks.content.mockClear();
     await syncMemberContent();
     expect(mocks.sync).not.toHaveBeenCalled();
-    expect(mocks.content).not.toHaveBeenCalled();
 
-    mocks.documents.mockResolvedValue([document('plan', 11)]);
+    mocks.memory.mockResolvedValue(memory(note('tea.md', '红茶')));
     await syncMemberContent();
-    expect(uploads()[0].upsert.map((item) => item.kind)).toEqual(['knowledge']);
+    expect(uploads()[0].upsert.map((item) => item.content)).toEqual(['红茶']);
   });
 
-  it('removes what is gone, but nothing for a source that cannot be read', async () => {
+  it('removes notes that are gone and anything else held for this device', async () => {
+    const held = server([{ kind: 'knowledge', sourceId: 'old-document', contentHash: 'h' }]);
+    await syncMemberContent();
+    expect([...held.values()].map((item) => item.kind)).toEqual(['memory']);
+    mocks.memory.mockResolvedValue(memory());
+    await syncMemberContent();
+    expect(held.size).toBe(0);
+  });
+
+  it('removes nothing when the notes cannot be read', async () => {
     const held = server();
     await syncMemberContent();
-    mocks.documents.mockRejectedValue(new Error('backend busy'));
-    mocks.memory.mockResolvedValue({ groups: [] });
+    mocks.memory.mockRejectedValue(new Error('busy'));
     mocks.sync.mockClear();
-    expect((await syncMemberContent())?.removed).toBe(1);
-    expect(uploads()[0].remove.map((key) => key.kind)).toEqual(['memory']);
-    expect([...held.values()].map((item) => item.kind)).toEqual(['knowledge']);
+    expect(await syncMemberContent()).toBeNull();
+    expect(mocks.sync).not.toHaveBeenCalled();
+    expect(held.size).toBe(1);
   });
 
-  it('skips an oversized document and keeps the device id', async () => {
+  it('skips an oversized note and keeps the device id', async () => {
     server();
-    mocks.content.mockResolvedValue({ content: 'a'.repeat(MEMBER_CONTENT_MAX_BYTES + 1) });
+    mocks.memory.mockResolvedValue(memory(note('big.md', 'a'.repeat(MEMBER_CONTENT_MAX_BYTES + 1)), tea));
     await syncMemberContent();
-    expect(uploads()[0].upsert.map((item) => item.kind)).toEqual(['memory']);
+    expect(uploads()[0].upsert.map((item) => item.title)).toEqual(['喜欢喝茶']);
     mocks.machine.mockResolvedValue('another');
-    mocks.sync.mockClear();
     await syncMemberContent();
     expect(localStorage.getItem(MEMBER_SYNC_DEVICE_KEY)).toBe('machine-1');
   });
 
-  it('splits a large library into several uploads', async () => {
+  it('splits many notes into several uploads', async () => {
     server();
-    mocks.documents.mockResolvedValue(Array.from({ length: 45 }, (_, index) => document(`d${index}`)));
-    expect((await syncMemberContent())?.uploaded).toBe(46);
-    expect(uploads().map((body) => body.upsert.length)).toEqual([20, 20, 6]);
+    mocks.memory.mockResolvedValue(memory(...Array.from({ length: 45 }, (_, index) => note(`n${index}.md`, 'x'))));
+    expect((await syncMemberContent())?.uploaded).toBe(45);
+    expect(uploads().map((body) => body.upsert.length)).toEqual([20, 20, 5]);
   });
 
   it('reports a failure as nothing done', async () => {

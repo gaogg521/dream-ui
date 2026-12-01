@@ -287,7 +287,7 @@ const EnterpriseLoginPage: React.FC = () => {
         type='info'
         className='mt-12px'
         content={t('common.enterprise.wizardConnectHint', {
-          defaultValue: '连接后，本机的会话、助手与个人数据仍留在本地，仅企业协作能力来自该服务器。',
+          defaultValue: '连接后，你发送的提问和助手记忆会同步到该服务器，管理员可以查看；本机知识库不会上传。',
         })}
       />
       {/* Escape hatch: editing must never trap a connected user in onboarding. */}

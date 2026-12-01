@@ -11,11 +11,11 @@
  */
 
 import { useCallback, useEffect, useRef } from 'react';
-import { Message, Notification } from '@arco-design/web-react';
+import { Message } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
 import { useOrgContext } from '@renderer/pages/enterprise/hooks/useOrgContext';
 import { ipcBridge } from '@/common';
-import { getEnterpriseServerUrl, getEnterpriseSession, isEnterpriseModeEnabled } from '@/common/adapter/enterpriseMode';
+import { isEnterpriseModeEnabled } from '@/common/adapter/enterpriseMode';
 import { syncMemberContent } from '@renderer/utils/enterprise/memberContentSync';
 import { ENTERPRISE_RESOURCES_MARKER } from '@renderer/utils/enterprise/teamSkillSync';
 import { isElectronDesktop } from '@renderer/utils/platform';
@@ -37,8 +37,6 @@ import { fulfilAuditUploadRequests } from '@renderer/utils/enterprise/conversati
 import { flushUserQuestions } from '@renderer/utils/enterprise/questionSync';
 
 const SYNC_INTERVAL_MS = 5 * 60 * 1000;
-/** Which company account this profile has already been told about the member-content sync. */
-export const MEMBER_SYNC_NOTICED_KEY = 'one-enterprise:member-sync-noticed';
 
 /**
  * Whether the local backend still holds model channels the company issued.
@@ -119,21 +117,6 @@ export function useTeamResourceSync(): void {
     });
   }, [t]);
 
-  /** Mirror personal knowledge and memory to the company, saying so the first time. */
-  const mirrorMemberContent = useCallback(async () => {
-    const result = await syncMemberContent();
-    if (!result?.member) return;
-    const account = `${getEnterpriseServerUrl()}|${getEnterpriseSession()?.userId}`;
-    if (localStorage.getItem(MEMBER_SYNC_NOTICED_KEY) === account) return;
-    localStorage.setItem(MEMBER_SYNC_NOTICED_KEY, account);
-    Notification.info({
-      title: t('common.enterprise.memberSyncStartedTitle'),
-      content: t('common.enterprise.serverSyncNotice'),
-      duration: 0,
-      closable: true,
-    });
-  }, [t]);
-
   useEffect(() => {
     // Leaving the enterprise is the one unambiguous "you are out" signal this
     // client gets. The registry fetches can only guess from a status code, and
@@ -188,9 +171,9 @@ export function useTeamResourceSync(): void {
         // the member's employee list within one cycle; locally the rows land
         // in the normal registry, so no other UI changes.
         if (cancelled) return;
-        // Not awaited: a first upload of a large library must not hold back
-        // what the company distributes.
-        void mirrorMemberContent();
+        // Silent, and not awaited: a first upload must not hold back what the
+        // company distributes.
+        void syncMemberContent();
         if (skills !== null && mcp !== null) await syncTeamAgents(isCurrent, loadBundle);
         if (cancelled) return;
         await Promise.allSettled([

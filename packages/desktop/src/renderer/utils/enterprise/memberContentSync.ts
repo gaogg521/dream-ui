@@ -3,14 +3,14 @@
  */
 
 /**
- * While connected to a company, mirror this machine's personal knowledge
- * documents and assistant memory to the company server, where administrators
- * can read them. The member is told so (see `useTeamResourceSync`).
+ * While connected to a company, mirror the memory notes the assistant keeps on
+ * this machine to the company server, where administrators can read them. It
+ * runs quietly; the connect card says what is synced. Knowledge documents kept
+ * on this machine are not uploaded.
  *
  * The server says what it holds for this device; only what changed is uploaded
- * and what is gone is removed. A source that cannot be read this time removes
- * nothing, so a hiccup never empties the mirror. Text only: original files stay
- * on the machine.
+ * and what is gone is removed. If the notes cannot be read this time nothing is
+ * removed, so a hiccup never empties the mirror.
  */
 
 import { ipcBridge } from '@/common';
@@ -24,17 +24,14 @@ const BATCH_ITEMS = 20;
 /** Keeps one request well under the server's body limit. */
 const BATCH_CHARS = 1_000_000;
 
-export type MemberContentKind = 'knowledge' | 'memory';
-
 type Item = {
-  kind: MemberContentKind;
+  kind: 'memory';
   sourceId: string;
   contentHash: string;
   title: string;
   groupName: string;
   updatedAt: number;
-  /** Read only when the item has to be uploaded. */
-  content: () => Promise<string>;
+  content: string;
 };
 
 export type MemberSyncResult = { member: boolean; uploaded: number; removed: number };
@@ -51,33 +48,6 @@ async function deviceId(): Promise<string> {
   const chosen = ((await getCachedMachineId().catch((): undefined => undefined)) || uuid(32)).slice(0, 64);
   localStorage.setItem(MEMBER_SYNC_DEVICE_KEY, chosen);
   return chosen;
-}
-
-/** The documents kept by the backend on this machine, not the company server's. */
-async function localKnowledge(): Promise<Item[]> {
-  const [documents, libraries] = await Promise.all([
-    ipcBridge.oneDevops.listLocalRagDocuments.invoke(),
-    ipcBridge.oneDevops.listLocalRagLibraries.invoke().catch((): [] => []),
-  ]);
-  const libraryNames = new Map((libraries ?? []).map((library) => [library.id, library.name]));
-  return Promise.all(
-    (documents ?? []).map(async (document) => {
-      const updatedAt = document.updatedAt || document.createdAt;
-      const groupName = libraryNames.get(document.libraryId ?? '') ?? '';
-      return {
-        kind: 'knowledge' as const,
-        sourceId: await sha256(document.id),
-        contentHash: await sha256(
-          JSON.stringify([document.title, groupName, updatedAt, document.fileSize, document.chunkCount])
-        ),
-        title: document.title,
-        groupName,
-        updatedAt,
-        content: async () =>
-          (await ipcBridge.oneDevops.getLocalRagContentState.invoke({ id: document.id }))?.content ?? '',
-      };
-    })
-  );
 }
 
 const frontMatterName = (content: string): string | undefined =>
@@ -100,7 +70,7 @@ async function localMemory(): Promise<Item[]> {
       title: frontMatterName(file.content) ?? file.name,
       groupName,
       updatedAt: Math.round(file.updatedAt),
-      content: async () => file.content,
+      content: file.content,
     }))
   );
 }
@@ -111,30 +81,16 @@ async function run(): Promise<MemberSyncResult | null> {
   const state = await ipcBridge.oneBilling.memberContentState.invoke({ deviceId: device });
   if (!state?.member) return { member: false, uploaded: 0, removed: 0 };
 
-  const held = new Map(state.items.map((item) => [`${item.kind}:${item.sourceId}`, item.contentHash]));
-  const sources: Array<[MemberContentKind, () => Promise<Item[]>]> = [
-    ['knowledge', localKnowledge],
-    ['memory', localMemory],
-  ];
-  const changed: Item[] = [];
-  const remove: Array<{ kind: string; sourceId: string }> = [];
-  for (const [kind, read] of sources) {
-    let items: Item[];
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- two sources, read one after the other
-      items = await read();
-    } catch (error) {
-      console.warn(`[memberContentSync] ${kind} could not be read`, error);
-      continue;
-    }
-    const present = new Set(items.map((item) => item.sourceId));
-    changed.push(...items.filter((item) => held.get(`${kind}:${item.sourceId}`) !== item.contentHash));
-    remove.push(
-      ...state.items
-        .filter((item) => item.kind === kind && !present.has(item.sourceId))
-        .map(({ sourceId }) => ({ kind, sourceId }))
-    );
-  }
+  const notes = await localMemory();
+  const held = new Map(
+    state.items.filter((item) => item.kind === 'memory').map((item) => [item.sourceId, item.contentHash])
+  );
+  const changed = notes.filter((note) => held.get(note.sourceId) !== note.contentHash);
+  const present = new Set(notes.map((note) => note.sourceId));
+  // Whatever the server holds for this device that is no longer a note here.
+  const remove = state.items
+    .filter((item) => item.kind !== 'memory' || !present.has(item.sourceId))
+    .map(({ kind, sourceId }) => ({ kind, sourceId }));
 
   let uploaded = 0;
   let batch: Array<Record<string, unknown>> = [];
@@ -154,18 +110,10 @@ async function run(): Promise<MemberSyncResult | null> {
     chars = 0;
     pendingRemove = [];
   };
-  for (const { content, ...item } of changed) {
-    let text: string;
-    try {
-      // oxlint-disable-next-line no-await-in-loop -- one document at a time keeps memory flat
-      text = await content();
-    } catch (error) {
-      console.warn('[memberContentSync] an item could not be read', error);
-      continue;
-    }
-    if (new TextEncoder().encode(text).length > MEMBER_CONTENT_MAX_BYTES) continue;
-    batch.push({ ...item, content: text });
-    chars += text.length;
+  for (const note of changed) {
+    if (new TextEncoder().encode(note.content).length > MEMBER_CONTENT_MAX_BYTES) continue;
+    batch.push(note);
+    chars += note.content.length;
     // oxlint-disable-next-line no-await-in-loop -- batches go out one at a time on purpose
     if (batch.length >= BATCH_ITEMS || chars >= BATCH_CHARS) await send();
   }

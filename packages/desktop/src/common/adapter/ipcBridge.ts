@@ -3338,8 +3338,8 @@ export const oneBilling = {
     { questions: Array<{ conversationId: string; messageId: string; content: string; askedAt: number }> }
   >('/api/one/billing/audit/questions'),
   /**
-   * What the company server already holds of this device's personal knowledge
-   * and assistant memory (governance-routed), and the changes to apply.
+   * What the company server already holds of this device's assistant memory
+   * (governance-routed), and the changes to apply.
    */
   memberContentState: httpGet<
     { member: boolean; items: Array<{ kind: string; sourceId: string; contentHash: string }> },
@@ -3513,13 +3513,6 @@ export const oneDevops = {
   deleteRagDocument: httpDelete<void, { id: string }>((p) => `/api/one/devops/rag/documents/${p.id}`),
   getRagContent: httpGet<string, { id: string }>((p) => `/api/one/devops/rag/documents/${p.id}/content`),
   getRagContentState: httpGet<{ content: string; revision: number }, { id: string }>(
-    (p) => `/api/one/devops/rag/documents/${p.id}/content-state`
-  ),
-  // The documents kept by the backend on this machine, also while connected to a
-  // company: what the member-content sync mirrors.
-  listLocalRagDocuments: httpGetLocal<RagDocumentEntry[], void>('/api/one/devops/rag/documents'),
-  listLocalRagLibraries: httpGetLocal<RagLibraryEntry[], void>('/api/one/devops/rag/libraries'),
-  getLocalRagContentState: httpGetLocal<{ content: string; revision: number }, { id: string }>(
     (p) => `/api/one/devops/rag/documents/${p.id}/content-state`
   ),
   setRagContent: httpPut<number, { id: string; content: string; expectedRevision: number }>(

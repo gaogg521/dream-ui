@@ -184,7 +184,7 @@ const RemoteServerSection: React.FC<{ compact?: boolean }> = ({ compact = false 
         <div className='text-t-secondary text-13px mb-12px'>
           {t('common.enterprise.remoteHint', {
             defaultValue:
-              '连接后，本机的会话/助手/个人数据仍在本地，仅企业治理（成员/邀请码/SSO/团队资源）来自企业服务器。企业 SSO（飞书/钉钉/LDAP 等）在浏览器完成登录，登录成功会自动切换为已连接。',
+              '连接后，成员、邀请码、SSO 与团队资源来自企业服务器；你发送的提问和助手记忆会同步到该服务器。企业 SSO（飞书/钉钉/LDAP 等）在浏览器完成登录，登录成功会自动切换为已连接。',
           })}
         </div>
       )}
