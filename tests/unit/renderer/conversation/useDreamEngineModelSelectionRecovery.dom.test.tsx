@@ -69,3 +69,61 @@ describe('stale saved-model recovery', () => {
     expect(onSelectModel).not.toHaveBeenCalled();
   });
 });
+
+describe('a conversation imported without a model', () => {
+  const used = (id: string, modified_at: number, model?: { id: string; use_model: string }) =>
+    ({ id, type: 'dream', modified_at, model }) as never;
+  const imported = used('c1', 50);
+  const history = [
+    imported,
+    used('older', 10, { id: 'personal', use_model: 'glm-flash-latest' }),
+    used('latest', 20, { id: 'prov_chan_x', use_model: 'deepseek-flash-latest' }),
+    used('gone', 40, { id: 'removed', use_model: 'retired' }),
+  ];
+  const mountImported = (options: { recentConversations?: never[]; defaultToRecentModel?: boolean }) => {
+    const onSelectModel = vi.fn().mockResolvedValue(true);
+    const hook = renderHook(
+      (props: typeof options) =>
+        useDreamEngineModelSelection({ initialModel: undefined, onSelectModel, conversationId: 'c1', ...props }),
+      { initialProps: options }
+    );
+    return { onSelectModel, ...hook };
+  };
+
+  beforeEach(() => {
+    hooks.cached = [personal, delivered];
+  });
+
+  it('starts on the model used most recently that is still available', async () => {
+    const { onSelectModel, rerender } = mountImported({
+      recentConversations: history as never[],
+      defaultToRecentModel: true,
+    });
+    await waitFor(() => expect(onSelectModel).toHaveBeenCalledTimes(1));
+    expect(onSelectModel.mock.calls[0][1]).toBe('deepseek-flash-latest');
+    rerender({ recentConversations: [...history] as never[], defaultToRecentModel: true });
+    expect(onSelectModel).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the history list before deciding', async () => {
+    const { onSelectModel, rerender } = mountImported({ recentConversations: [], defaultToRecentModel: true });
+    expect(onSelectModel).not.toHaveBeenCalled();
+    rerender({ recentConversations: history as never[], defaultToRecentModel: true });
+    await waitFor(() => expect(onSelectModel).toHaveBeenCalledTimes(1));
+  });
+
+  it('takes the first available model when nothing was used yet', async () => {
+    const { onSelectModel } = mountImported({
+      recentConversations: [imported] as never[],
+      defaultToRecentModel: true,
+    });
+    await waitFor(() => expect(onSelectModel).toHaveBeenCalledTimes(1));
+    expect(onSelectModel.mock.calls[0][1]).toBe('glm-flash-latest');
+  });
+
+  it('leaves other conversations without a model alone', async () => {
+    const { onSelectModel } = mountImported({ recentConversations: history as never[] });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(onSelectModel).not.toHaveBeenCalled();
+  });
+});

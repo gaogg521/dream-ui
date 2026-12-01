@@ -289,6 +289,16 @@ const DreamEngineSendBox: React.FC<{
     setCurrentMode(runtimeMode.currentValue);
   }, [runtimeMode?.currentValue]);
 
+  // Without a model there is no runtime to read options from (an imported
+  // conversation opens that way), so read them once one is chosen.
+  const hasModel = Boolean(current_model?.use_model);
+  const hadModel = useRef(hasModel);
+  const reloadRuntimeConfig = useLatestRef(runtimeConfig.reload);
+  useEffect(() => {
+    if (hasModel && !hadModel.current) void reloadRuntimeConfig.current?.()?.catch(() => {});
+    hadModel.current = hasModel;
+  }, [hasModel, reloadRuntimeConfig]);
+
   useEffect(() => {
     if (!conversation_id) return;
     setAgentWarmed(false);

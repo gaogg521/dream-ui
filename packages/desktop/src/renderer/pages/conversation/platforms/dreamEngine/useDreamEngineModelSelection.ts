@@ -27,6 +27,8 @@ export type UseDreamEngineModelSelectionOptions = {
    * model that merely looks gone is never swapped out from under work in progress.
    */
   recoveryPaused?: boolean;
+  /** Give a conversation that has no model the one used last (imported conversations). */
+  defaultToRecentModel?: boolean;
 };
 
 export const useDreamEngineModelSelection = ({
@@ -35,6 +37,7 @@ export const useDreamEngineModelSelection = ({
   conversationId,
   recentConversations,
   recoveryPaused = false,
+  defaultToRecentModel = false,
 }: UseDreamEngineModelSelectionOptions): DreamEngineModelSelection => {
   const [current_model, setCurrentModel] = useState<TProviderWithModel | undefined>(initialModel);
 
@@ -63,6 +66,26 @@ export const useDreamEngineModelSelection = ({
     },
     [onSelectModel]
   );
+
+  // An imported conversation arrives without a model. Start it on the one the
+  // person used last, so they can simply continue. Waits for the history list
+  // to hold this conversation: before that, "used last" cannot be told.
+  const unassigned = defaultToRecentModel && !(current_model?.id && current_model.use_model);
+  const assignedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!unassigned || !conversationId || assignedRef.current === conversationId) return;
+    if (!recentConversations?.some((conversation) => conversation.id === conversationId)) return;
+    const fallback = pickFallbackModel({
+      staleModel: undefined,
+      providers,
+      getAvailableModels,
+      recentConversations,
+      conversationId,
+    });
+    if (!fallback) return;
+    assignedRef.current = conversationId;
+    void handleSelectModel(fallback as unknown as IProvider, fallback.use_model);
+  }, [conversationId, getAvailableModels, handleSelectModel, providers, recentConversations, unassigned]);
 
   // A history conversation whose provider (or model) was deleted would fail
   // every send with PROVIDER_NOT_FOUND. Telling the user to pick a model is a

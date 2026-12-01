@@ -183,6 +183,7 @@ const DreamEngineConversationPanel: React.FC<{
     conversationId: conversation.id,
     recentConversations: conversationHistory?.conversations,
     recoveryPaused: Boolean(runtimeView.activeTurnId),
+    defaultToRecentModel: Boolean((conversation.extra as { importedShared?: boolean } | undefined)?.importedShared),
   });
   // Project conversations get the Layout-level Explorer column (stage3 FULL);
   // ChatLayout's own right sider is only for no-project (legacy tree), so it does
