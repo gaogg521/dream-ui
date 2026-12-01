@@ -861,6 +861,8 @@
     "loginChannelsNeedServerHint": "Os métodos de SSO corporativo vêm do servidor corporativo ao qual você se conecta. Nada está conectado ainda, então abaixo só há \"Conta local\" — volte à etapa um e conecte o endereço do servidor corporativo.",
     "loginChannelsNoneConfiguredHint": "Conectado ao servidor corporativo, mas um administrador ainda não ativou nenhum método de SSO no console de administração. Por enquanto você pode entrar com \"Conta local\".",
     "wizardEditingContext": "Conectado atualmente a {{url}}. A troca só acontece depois que o novo endereço conectar com sucesso; ao cancelar, a conexão existente permanece intacta.",
+    "memberSyncStartedTitle": "Conhecimento e memória sincronizados com a empresa",
+    "serverSyncNotice": "Enquanto estiver conectado, os administradores podem ver as perguntas enviadas, os documentos e a memória do assistente neste computador e seus documentos pessoais no servidor da empresa; as respostas não são enviadas automaticamente. O que foi sincronizado permanece no servidor após desconectar.",
     "serverCardTitle": "Servidor corporativo",
     "serverNotConnected": "Não conectado",
     "serverAwaiting": "Aguardando o servidor",

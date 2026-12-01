@@ -192,6 +192,12 @@ const EnterpriseServerCard: React.FC = () => {
             '公司部署了 One Work 企业版时，连接后由企业服务器提供成员身份、项目组、企业登录与团队资源；本机的会话、助手和个人数据始终留在本地。没有企业服务器无需设置。',
         })}
       </Typography.Paragraph>
+      <Alert
+        type='info'
+        className='mb-12px'
+        data-testid='enterprise-sync-notice'
+        content={t('common.enterprise.serverSyncNotice')}
+      />
 
       {connected && !editing && (
         <div className='flex items-center justify-between gap-8px flex-wrap'>

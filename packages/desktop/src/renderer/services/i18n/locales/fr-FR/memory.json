@@ -135,7 +135,7 @@
     "toLibrary": "Enregistrer dans la bibliothèque",
     "toLibraryTitle": "Enregistrer ce souvenir dans la bibliothèque ?",
     "toLibraryBody": "Un nouveau document est créé dans Mes fichiers (visible de vous seul) avec le texte de ce souvenir. Le souvenir ne change pas ; ensuite, chacun est modifié séparément.",
-    "toLibraryEnterprise": "Crée une copie du document à portée personnelle dans Mes documents sur le serveur de l’entreprise. La mémoire d’origine est conservée ; chaque copie est modifiée séparément.",
+    "toLibraryEnterprise": "Crée une copie du document à portée personnelle dans Mes documents sur le serveur de l’entreprise. La mémoire d’origine est conservée ; chaque copie est modifiée séparément. Les administrateurs de l’entreprise peuvent le consulter.",
     "toLibraryDone": "Enregistré dans la bibliothèque",
     "toLibraryFailed": "Échec de l'enregistrement",
     "openManager": "Ouvrir Mémoire",

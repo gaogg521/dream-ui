@@ -378,6 +378,8 @@
     "loginChannelsNeedServerHint": "Enterprise SSO methods come from the enterprise server you connect to. Nothing is connected yet, so only \"Local account\" is available below — go back to step one and connect the enterprise server address.",
     "loginChannelsNoneConfiguredHint": "Connected to the enterprise server, but an administrator has not enabled any SSO method in the admin console yet. You can sign in with \"Local account\" for now.",
     "wizardEditingContext": "Currently connected to {{url}}. The switch happens only after the new address connects successfully; cancelling leaves the existing connection untouched.",
+    "memberSyncStartedTitle": "Knowledge and memory now sync to your company",
+    "serverSyncNotice": "While connected to your company, administrators can view the questions you send, the knowledge documents and assistant memory on this computer, and your personal documents on the company server; replies are not uploaded automatically. What was synced stays on the server after you disconnect.",
     "serverCardTitle": "Enterprise server",
     "serverNotConnected": "Not connected",
     "serverAwaiting": "Waiting for server",

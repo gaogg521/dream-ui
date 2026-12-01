@@ -135,7 +135,7 @@
     "toLibrary": "存入資料庫",
     "toLibraryTitle": "把這則記憶存入資料庫？",
     "toLibraryBody": "會在「我的資料」裡新增一份文件（只有你看得到），內容是這則記憶的內文。原記憶不變，之後兩邊各改各的。",
-    "toLibraryEnterprise": "會在公司伺服器的「我的資料」中新建個人範圍的文件副本。原記憶保留，之後兩邊獨立編輯。",
+    "toLibraryEnterprise": "會在公司伺服器的「我的資料」中新建個人範圍的文件副本。原記憶保留，之後兩邊獨立編輯。企業管理員可以查看。",
     "toLibraryDone": "已存入資料庫",
     "toLibraryFailed": "存入失敗",
     "openManager": "開啟記憶管理",

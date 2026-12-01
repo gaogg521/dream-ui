@@ -3338,6 +3338,22 @@ export const oneBilling = {
     { questions: Array<{ conversationId: string; messageId: string; content: string; askedAt: number }> }
   >('/api/one/billing/audit/questions'),
   /**
+   * What the company server already holds of this device's personal knowledge
+   * and assistant memory (governance-routed), and the changes to apply.
+   */
+  memberContentState: httpGet<
+    { member: boolean; items: Array<{ kind: string; sourceId: string; contentHash: string }> },
+    { deviceId: string }
+  >((p) => `/api/one/billing/member-content/state?deviceId=${encodeURIComponent(p.deviceId)}`),
+  syncMemberContent: httpPost<
+    { stored: number; removed: number; skipped: number },
+    {
+      deviceId: string;
+      upsert: Array<Record<string, unknown>>;
+      remove: Array<{ kind: string; sourceId: string }>;
+    }
+  >('/api/one/billing/member-content'),
+  /**
    * The company's plan, read by the member for one field: `allowedModels`.
    *
    * The allowlist is enforced by a gate the desktop client's own backend does
@@ -3497,6 +3513,13 @@ export const oneDevops = {
   deleteRagDocument: httpDelete<void, { id: string }>((p) => `/api/one/devops/rag/documents/${p.id}`),
   getRagContent: httpGet<string, { id: string }>((p) => `/api/one/devops/rag/documents/${p.id}/content`),
   getRagContentState: httpGet<{ content: string; revision: number }, { id: string }>(
+    (p) => `/api/one/devops/rag/documents/${p.id}/content-state`
+  ),
+  // The documents kept by the backend on this machine, also while connected to a
+  // company: what the member-content sync mirrors.
+  listLocalRagDocuments: httpGetLocal<RagDocumentEntry[], void>('/api/one/devops/rag/documents'),
+  listLocalRagLibraries: httpGetLocal<RagLibraryEntry[], void>('/api/one/devops/rag/libraries'),
+  getLocalRagContentState: httpGetLocal<{ content: string; revision: number }, { id: string }>(
     (p) => `/api/one/devops/rag/documents/${p.id}/content-state`
   ),
   setRagContent: httpPut<number, { id: string; content: string; expectedRevision: number }>(

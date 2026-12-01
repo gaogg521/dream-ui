@@ -861,6 +861,8 @@
     "loginChannelsNeedServerHint": "Kurumsal SSO yöntemleri bağlandığınız kurumsal sunucudan gelir. Henüz hiçbir şey bağlı değil, bu yüzden aşağıda yalnızca \"Yerel hesap\" kullanılabilir — birinci adıma dönüp kurumsal sunucu adresini bağlayın.",
     "loginChannelsNoneConfiguredHint": "Kurumsal sunucuya bağlandı, ancak bir yönetici yönetim konsolunda henüz hiçbir SSO yöntemini etkinleştirmedi. Şimdilik \"Yerel hesap\" ile oturum açabilirsiniz.",
     "wizardEditingContext": "Şu anda {{url}} adresine bağlı. Geçiş yalnızca yeni adrese bağlantı başarılı olduktan sonra yapılır; iptal ederseniz mevcut bağlantıya dokunulmaz.",
+    "memberSyncStartedTitle": "Bilgi ve bellek şirketle eşitleniyor",
+    "serverSyncNotice": "Şirkete bağlıyken yöneticiler gönderdiğiniz soruları, bu bilgisayardaki bilgi belgelerini ve asistan belleğini ve şirket sunucusundaki kişisel belgelerinizi görebilir; yanıtlar otomatik yüklenmez. Eşitlenen içerik bağlantı kesildikten sonra da sunucuda kalır.",
     "serverCardTitle": "Kurumsal sunucu",
     "serverNotConnected": "Bağlı değil",
     "serverAwaiting": "Sunucu bekleniyor",

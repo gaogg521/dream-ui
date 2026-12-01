@@ -135,7 +135,7 @@
     "toLibrary": "Guardar en la biblioteca",
     "toLibraryTitle": "¿Guardar esta memoria en la biblioteca?",
     "toLibraryBody": "Se crea un documento nuevo en Mis archivos (solo tú lo ves) con el texto de esta memoria. La memoria no cambia; después, cada una se edita por separado.",
-    "toLibraryEnterprise": "Crea una copia del documento de ámbito personal en Mis documentos del servidor de la empresa. La memoria original se conserva; cada copia se edita por separado.",
+    "toLibraryEnterprise": "Crea una copia del documento de ámbito personal en Mis documentos del servidor de la empresa. La memoria original se conserva; cada copia se edita por separado. Los administradores de la empresa pueden verlo.",
     "toLibraryDone": "Guardado en la biblioteca",
     "toLibraryFailed": "No se pudo guardar",
     "openManager": "Abrir Memoria",

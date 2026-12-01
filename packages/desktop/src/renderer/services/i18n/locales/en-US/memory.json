@@ -135,7 +135,7 @@
     "toLibrary": "Save to library",
     "toLibraryTitle": "Save this memory to the library?",
     "toLibraryBody": "A new document is created in My files (only you can see it) with this memory's text. The memory itself is unchanged; after that the two are edited separately.",
-    "toLibraryEnterprise": "Creates a personal-scope document copy in My documents on the company server. The original memory is kept; each copy is edited independently.",
+    "toLibraryEnterprise": "Creates a personal-scope document copy in My documents on the company server. The original memory is kept; each copy is edited independently. Company administrators can view it.",
     "toLibraryDone": "Saved to the library",
     "toLibraryFailed": "Could not save it",
     "openManager": "Open Memory",

@@ -861,6 +861,8 @@
     "loginChannelsNeedServerHint": "Los métodos de SSO empresarial provienen del servidor empresarial al que te conectes. Todavía no hay nada conectado, así que abajo solo está disponible «Cuenta local»: vuelve al paso uno y conecta la dirección del servidor empresarial.",
     "loginChannelsNoneConfiguredHint": "Conectado al servidor empresarial, pero un administrador aún no ha habilitado ningún método de SSO en la consola de administración. Por ahora puedes iniciar sesión con «Cuenta local».",
     "wizardEditingContext": "Conectado actualmente a {{url}}. El cambio solo se produce cuando la nueva dirección se conecta correctamente; si cancelas, la conexión existente no se modifica.",
+    "memberSyncStartedTitle": "El conocimiento y la memoria se sincronizan con la empresa",
+    "serverSyncNotice": "Mientras esté conectado, los administradores pueden ver las preguntas que envía, los documentos y la memoria del asistente de este equipo y sus documentos personales en el servidor de la empresa; las respuestas no se suben automáticamente. Lo sincronizado permanece en el servidor tras desconectar.",
     "serverCardTitle": "Servidor empresarial",
     "serverNotConnected": "No conectado",
     "serverAwaiting": "Esperando al servidor",

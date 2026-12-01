@@ -378,6 +378,8 @@
     "loginChannelsNeedServerHint": "企业 SSO 登录方式来自你所连接的企业服务器。当前尚未连接，因此下方仅「本地账户」可用——请回到第一步填写并连接企业服务器地址。",
     "loginChannelsNoneConfiguredHint": "已连接企业服务器，但管理员尚未在企业管理后台启用任何 SSO 登录方式。可先用「本地账户」登录。",
     "wizardEditingContext": "当前已连接：{{url}}。只有新地址连接成功后才会切换，取消不会改动现有连接。",
+    "memberSyncStartedTitle": "知识库与记忆开始同步到企业",
+    "serverSyncNotice": "连接企业期间，管理员可以查看你发送的提问、本机的知识库文档与助手记忆，以及你保存在企业服务器上的个人资料；对话回复不会自动上传。断开后，已同步的内容仍保留在企业服务器上。",
     "serverCardTitle": "企业服务器",
     "serverNotConnected": "未连接",
     "serverAwaiting": "等待服务器恢复",

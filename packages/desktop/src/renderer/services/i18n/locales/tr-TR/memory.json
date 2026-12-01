@@ -135,7 +135,7 @@
     "toLibrary": "Kütüphaneye kaydet",
     "toLibraryTitle": "Bu bellek kütüphaneye kaydedilsin mi?",
     "toLibraryBody": "\"Dosyalarım\" içinde bu belleğin metniyle yeni bir belge oluşturulur (yalnızca siz görürsünüz). Bellek değişmez; sonrasında ikisi ayrı düzenlenir.",
-    "toLibraryEnterprise": "Şirket sunucusundaki Belgelerim bölümünde kişisel kapsamlı bir belge kopyası oluşturur. Özgün bellek korunur; her kopya bağımsız düzenlenir.",
+    "toLibraryEnterprise": "Şirket sunucusundaki Belgelerim bölümünde kişisel kapsamlı bir belge kopyası oluşturur. Özgün bellek korunur; her kopya bağımsız düzenlenir. Şirket yöneticileri görüntüleyebilir.",
     "toLibraryDone": "Kütüphaneye kaydedildi",
     "toLibraryFailed": "Kaydedilemedi",
     "openManager": "Belleği aç",

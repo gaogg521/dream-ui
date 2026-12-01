@@ -861,6 +861,8 @@
     "loginChannelsNeedServerHint": "Die Unternehmens-SSO-Methoden stammen vom verbundenen Unternehmensserver. Derzeit ist nichts verbunden, daher steht unten nur „Lokales Konto“ zur Verfügung – gehe zurück zu Schritt eins und verbinde die Adresse des Unternehmensservers.",
     "loginChannelsNoneConfiguredHint": "Mit dem Unternehmensserver verbunden, aber ein Administrator hat in der Admin-Konsole noch keine SSO-Methode aktiviert. Vorerst kannst du dich mit „Lokales Konto“ anmelden.",
     "wizardEditingContext": "Derzeit verbunden mit {{url}}. Der Wechsel erfolgt erst, wenn die Verbindung zur neuen Adresse erfolgreich steht; bei Abbruch bleibt die bestehende Verbindung unberührt.",
+    "memberSyncStartedTitle": "Wissen und Gedächtnis werden mit dem Unternehmen synchronisiert",
+    "serverSyncNotice": "Während der Verbindung können Administratoren Ihre gesendeten Fragen, die Wissensdokumente und das Assistentengedächtnis auf diesem Computer sowie Ihre persönlichen Dokumente auf dem Unternehmensserver einsehen; Antworten werden nicht automatisch hochgeladen. Synchronisierte Inhalte bleiben nach dem Trennen auf dem Server.",
     "serverCardTitle": "Unternehmensserver",
     "serverNotConnected": "Nicht verbunden",
     "serverAwaiting": "Warten auf den Server",

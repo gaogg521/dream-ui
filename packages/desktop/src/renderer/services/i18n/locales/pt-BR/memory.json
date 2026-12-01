@@ -135,7 +135,7 @@
     "toLibrary": "Salvar na biblioteca",
     "toLibraryTitle": "Salvar esta memória na biblioteca?",
     "toLibraryBody": "Um novo documento é criado em Meus arquivos (só você vê) com o texto desta memória. A memória não muda; depois disso, cada um é editado separadamente.",
-    "toLibraryEnterprise": "Cria uma cópia do documento de escopo pessoal em Meus documentos no servidor da empresa. A memória original é mantida; cada cópia é editada separadamente.",
+    "toLibraryEnterprise": "Cria uma cópia do documento de escopo pessoal em Meus documentos no servidor da empresa. A memória original é mantida; cada cópia é editada separadamente. Os administradores da empresa podem vê-lo.",
     "toLibraryDone": "Salvo na biblioteca",
     "toLibraryFailed": "Não foi possível salvar",
     "openManager": "Abrir Memória",
