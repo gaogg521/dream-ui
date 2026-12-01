@@ -371,6 +371,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "Mostrar árbol de archivos",
+    "hideFileTree": "Ocultar árbol de archivos",
     "title": "Proyecto",
     "pasteConfirm_title": "Pegar archivos",
     "pasteConfirm_message": "¿Estás seguro de que deseas pegar '{{name}}' en la carpeta seleccionada ({{target}})?",

@@ -371,6 +371,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "파일 트리 표시",
+    "hideFileTree": "파일 트리 숨기기",
     "title": "프로젝트",
     "pasteConfirm_title": "파일 붙여넣기",
     "pasteConfirm_message": "'{{name}}'을(를) 선택된 폴더({{target}})에 붙여넣으시겠습니까?",

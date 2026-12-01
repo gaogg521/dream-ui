@@ -354,6 +354,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "Dosya ağacını göster",
+    "hideFileTree": "Dosya ağacını gizle",
     "title": "Proje",
     "pasteConfirm_title": "Dosyaları yapıştır",
     "pasteConfirm_message": "'{{name}}' dosyasını seçili klasöre ({{target}}) yapıştırmak istediğinizden emin misiniz?",

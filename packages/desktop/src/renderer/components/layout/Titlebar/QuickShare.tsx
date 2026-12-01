@@ -1,5 +1,6 @@
 import { Button, Modal } from '@arco-design/web-react';
 import { ArrowRightUp, Copy, ShareOne } from '@icon-park/react';
+import { toolbarIconColors } from '@/renderer/styles/colors';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import oneWorkLogo from '@renderer/assets/icons/onework-logo.png';
@@ -38,7 +39,13 @@ export default function QuickShare({ iconSize, strokeWidth }: { iconSize: number
           setVisible(true);
         }}
       >
-        <ShareOne theme='outline' size={iconSize} fill='currentColor' strokeWidth={strokeWidth} aria-hidden='true' />
+        <ShareOne
+          theme='two-tone'
+          size={iconSize}
+          fill={[toolbarIconColors.green, toolbarIconColors.blue]}
+          strokeWidth={strokeWidth}
+          aria-hidden='true'
+        />
       </button>
       <Modal
         className='quick-share-dialog'

@@ -381,6 +381,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "Show file tree",
+    "hideFileTree": "Hide file tree",
     "title": "Project",
     "pasteConfirm_title": "Paste files",
     "pasteConfirm_message": "Are you sure you want to paste '{{name}}' into the selected folder ({{target}})?",

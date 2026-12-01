@@ -371,6 +371,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "ファイルツリーを表示",
+    "hideFileTree": "ファイルツリーを隠す",
     "title": "プロジェクト",
     "pasteConfirm_title": "ファイルを貼り付け",
     "pasteConfirm_message": "'{{name}}' を選択したフォルダー ({{target}}) に貼り付けてもよろしいですか？",

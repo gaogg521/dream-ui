@@ -12,9 +12,15 @@
  * - TypeScript: use this file for type safety and constants
  */
 
-/**
- * CSS variable names for all theme colors
- */
+/** Shared fixed palette for the colorful browser and titlebar glyphs. */
+export const toolbarIconColors = {
+  red: '#EA4335',
+  amber: '#FBBC05',
+  green: '#34A853',
+  blue: '#4285F4',
+} as const;
+
+/** CSS variable names for all theme colors. */
 export const cssVars = {
   // AOU colors
   aou: {

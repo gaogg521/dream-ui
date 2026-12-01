@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -83,19 +83,6 @@ vi.mock('@/renderer/utils/workspace/workspaceEvents', () => ({
   dispatchWorkspaceToggleEvent: vi.fn(),
 }));
 
-vi.mock('@icon-park/react', () => ({
-  ArrowCircleLeft: () => <span>ArrowCircleLeft</span>,
-  ArrowLeft: () => <span>ArrowLeft</span>,
-  ArrowRight: () => <span>ArrowRight</span>,
-  ExpandLeft: () => <span>ExpandLeft</span>,
-  ExpandRight: () => <span>ExpandRight</span>,
-  Peoples: () => <span>Peoples</span>,
-  Search: () => <span>Search</span>,
-  ShareOne: () => <span>ShareOne</span>,
-  Copy: () => <span aria-hidden='true' />,
-  ArrowRightUp: () => <span aria-hidden='true' />,
-}));
-
 vi.mock('@/renderer/components/layout/WindowControls', () => ({
   default: () => null,
 }));
@@ -110,6 +97,23 @@ describe('Titlebar', () => {
     layoutContextMock.setSiderCollapsed.mockReset();
     navigationHistoryMock.back.mockReset();
     navigationHistoryMock.forward.mockReset();
+  });
+
+  it('shows the file tree action and its current state on the toolbar button', () => {
+    render(<Titlebar workspaceAvailable={true} />);
+
+    const button = screen.getByRole('button', { name: 'conversation.workspace.showFileTree' });
+    expect(button).toHaveAttribute('title', 'conversation.workspace.showFileTree');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.querySelector('svg [stroke="#4285F4"]')).toBeInTheDocument();
+    expect(button.querySelector('svg [stroke="#34A853"]')).toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('workspace-state', { detail: { collapsed: false } }));
+    });
+
+    expect(button).toHaveAttribute('title', 'conversation.workspace.hideFileTree');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('renders the feedback action button in the toolbar', () => {

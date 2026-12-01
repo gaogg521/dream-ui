@@ -5,9 +5,15 @@
  */
 
 import React from 'react';
+import { toolbarIconColors } from '@/renderer/styles/colors';
 
 // Four-colour ring: the colours people associate with "a browser" at a glance.
-const SEGMENT_COLORS = ['#EA4335', '#FBBC05', '#34A853', '#4285F4'];
+const SEGMENT_COLORS = [
+  toolbarIconColors.red,
+  toolbarIconColors.amber,
+  toolbarIconColors.green,
+  toolbarIconColors.blue,
+];
 const RING_RADIUS = 8.4;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 const SEGMENT_LENGTH = RING_LENGTH / SEGMENT_COLORS.length;
@@ -44,7 +50,7 @@ const BrowserIcon: React.FC<{ size?: number; className?: string }> = ({ size = 1
         transform='rotate(-90 12 12)'
       />
     ))}
-    <circle cx='12' cy='12' r='3.4' fill='#4285F4' stroke='#FFFFFF' strokeWidth='1.4' />
+    <circle cx='12' cy='12' r='3.4' fill={toolbarIconColors.blue} stroke='#FFFFFF' strokeWidth='1.4' />
   </svg>
 );
 

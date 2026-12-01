@@ -6,6 +6,7 @@ import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Dropdown, Menu } from '@arco-design/web-react';
 import { Translate } from '@icon-park/react';
+import { toolbarIconColors } from '@/renderer/styles/colors';
 import { changeLanguage } from '@/renderer/services/i18n';
 
 /** Language options mirror the settings LanguageSwitcher list. */
@@ -63,9 +64,11 @@ const LanguageQuickSwitch: React.FC<{ iconSize: number; strokeWidth: number }> =
         <Translate
           theme='outline'
           size={iconSize}
-          fill='currentColor'
+          fill={toolbarIconColors.blue}
           strokeWidth={strokeWidth}
-          className='block leading-none'
+          className='app-titlebar__language-icon block leading-none'
+          style={{ '--titlebar-language-accent': toolbarIconColors.green } as React.CSSProperties}
+          aria-hidden='true'
         />
       </button>
     </Dropdown>

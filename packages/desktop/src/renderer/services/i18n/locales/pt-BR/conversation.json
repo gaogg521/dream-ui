@@ -377,6 +377,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "Mostrar árvore de arquivos",
+    "hideFileTree": "Ocultar árvore de arquivos",
     "title": "Projeto",
     "pasteConfirm_title": "Colar arquivos",
     "pasteConfirm_message": "Tem certeza de que deseja colar '{{name}}' na pasta selecionada ({{target}})?",

@@ -371,6 +371,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "نمایش درخت فایل‌ها",
+    "hideFileTree": "پنهان کردن درخت فایل‌ها",
     "title": "پروژه",
     "pasteConfirm_title": "جای‌گذاری فایل‌ها",
     "pasteConfirm_message": "آیا مطمئن هستید که می‌خواهید «{{name}}» را در پوشه انتخاب‌شده ({{target}}) جای‌گذاری کنید؟",

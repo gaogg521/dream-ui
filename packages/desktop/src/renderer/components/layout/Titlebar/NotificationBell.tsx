@@ -10,6 +10,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Remind } from '@icon-park/react';
+import { toolbarIconColors } from '@/renderer/styles/colors';
 import classNames from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { useEnterpriseNotifications } from '@renderer/hooks/enterprise/useEnterpriseNotifications';
@@ -90,7 +91,13 @@ const NotificationBell: React.FC<{ iconSize?: number; strokeWidth?: number }> = 
         data-notification-bell=''
         data-unread={unreadCount > 0 ? String(unreadCount) : '0'}
       >
-        <Remind theme='outline' size={iconSize} fill='currentColor' strokeWidth={strokeWidth} />
+        <Remind
+          theme='two-tone'
+          size={iconSize}
+          fill={[toolbarIconColors.red, toolbarIconColors.amber]}
+          strokeWidth={strokeWidth}
+          aria-hidden='true'
+        />
         {unreadCount > 0 && (
           <span className='app-titlebar__bell-badge' aria-hidden='true'>
             {badgeLabel}

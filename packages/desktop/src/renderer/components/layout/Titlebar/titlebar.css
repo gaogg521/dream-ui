@@ -159,6 +159,10 @@
   transition: background-color 0.2s ease;
 }
 
+.app-titlebar__language-icon svg > path:first-child {
+  stroke: var(--titlebar-language-accent);
+}
+
 .app-titlebar__button:hover {
   background-color: rgba(0, 0, 0, 0.08);
 }

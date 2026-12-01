@@ -377,6 +377,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "Показать дерево файлов",
+    "hideFileTree": "Скрыть дерево файлов",
     "title": "Проект",
     "pasteConfirm_title": "Вставка файлов",
     "pasteConfirm_message": "Вы уверены, что хотите вставить «{{name}}» в выбранную папку ({{target}})?",

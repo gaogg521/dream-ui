@@ -381,6 +381,8 @@
     }
   },
   "workspace": {
+    "showFileTree": "展开文件树",
+    "hideFileTree": "收起文件树",
     "title": "项目",
     "pasteConfirm_title": "粘贴文件",
     "pasteConfirm_message": "确定要将 '{{name}}' 粘贴到选中的文件夹 ({{target}}) 吗？",

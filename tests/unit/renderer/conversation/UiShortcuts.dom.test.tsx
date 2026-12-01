@@ -57,7 +57,10 @@ import ConversationSearchPopover from '@/renderer/pages/conversation/GroupedHist
 import { useMinimapPanel } from '@/renderer/pages/conversation/components/ConversationTitleMinimap/useMinimapPanel';
 import { useWorkspaceCollapse } from '@/renderer/pages/conversation/hooks/useWorkspaceCollapse';
 import { isShortcutBlockedByTarget } from '@/renderer/utils/ui/keyboardShortcuts';
-import { dispatchWorkspaceToggleEvent } from '@/renderer/utils/workspace/workspaceEvents';
+import {
+  dispatchWorkspaceHasFilesEvent,
+  dispatchWorkspaceToggleEvent,
+} from '@/renderer/utils/workspace/workspaceEvents';
 
 const dispatchShortcut = (target: EventTarget, init: KeyboardEventInit): KeyboardEvent => {
   const event = new KeyboardEvent('keydown', {
@@ -164,6 +167,23 @@ describe('common desktop UI shortcuts', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it('keeps the workspace closed when existing files load or new files appear', () => {
+    const { result } = renderHook(() =>
+      useWorkspaceCollapse({ workspaceEnabled: true, isMobile: false, conversation_id: 'conversation-1' })
+    );
+
+    expect(result.current.rightSiderCollapsed).toBe(true);
+    for (const isInitial of [true, false]) {
+      act(() => dispatchWorkspaceHasFilesEvent(true, 'conversation-1', isInitial));
+      expect(result.current.rightSiderCollapsed).toBe(true);
+    }
+
+    act(() => dispatchWorkspaceToggleEvent());
+    expect(result.current.rightSiderCollapsed).toBe(false);
+    act(() => dispatchWorkspaceHasFilesEvent(false, 'conversation-1', false));
+    expect(result.current.rightSiderCollapsed).toBe(false);
+  });
+
   it('uses the enabled workspace consumer and preserves its collapse state owner', () => {
     const { result } = renderHook(() => {
       const workspace = useWorkspaceCollapse({
@@ -214,7 +234,6 @@ describe('common desktop UI shortcuts', () => {
         workspaceEnabled: true,
         isMobile: false,
         conversation_id: 'temporary-conversation',
-        isTemporaryWorkspace: true,
       });
       useConversationShortcuts({
         navigate: vi.fn() as unknown as NavigateFunction,
