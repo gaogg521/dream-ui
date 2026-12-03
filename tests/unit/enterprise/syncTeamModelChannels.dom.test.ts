@@ -251,6 +251,21 @@ describe('channel tokens across repeated syncs', () => {
     expect(hooks.syncModelChannels.mock.calls.at(-1)?.[0].channels[0].token).toBe('onech-already-issued');
   });
 
+  it('preserves the current channel when the local provider read fails temporarily', async () => {
+    const id = 'ochan_read_failure';
+    hooks.listModelChannels.mockResolvedValue([channel(id, 'corp-gateway')]);
+    hooks.listProviders
+      .mockRejectedValueOnce(new Error('local provider store unavailable'))
+      .mockResolvedValueOnce([{ id: `prov_chan_${id}`, api_key: 'onech-existing' }]);
+
+    await syncTeamModelChannels();
+    expect(hooks.syncModelChannels).toHaveBeenLastCalledWith({ channels: [], authoritative: false });
+
+    await syncTeamModelChannels();
+    expect(hooks.issueChannelToken).not.toHaveBeenCalled();
+    expect(hooks.syncModelChannels.mock.calls.at(-1)?.[0].channels[0].token).toBe('onech-existing');
+  });
+
   it('drops the cached token when the member is revoked', async () => {
     CACHE_ID = 'ochan_cache_b';
     hooks.listModelChannels.mockResolvedValue([channel(CACHE_ID, 'corp-gateway')]);

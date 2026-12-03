@@ -280,17 +280,11 @@ const mintedChannelTokens = new Map<string, string>();
  * reload.
  */
 async function storedChannelToken(channelId: string): Promise<string | null> {
-  try {
-    const providers = await ipcBridge.mode.listProviders.invoke();
-    const stored = providers?.find((provider) => provider.id === `prov_chan_${channelId}`)?.api_key?.trim();
-    return stored ? stored : null;
-  } catch {
-    // Unreadable local providers is not "there is no token" — minting here
-    // would be the rotation this whole function exists to avoid. Fall through
-    // to minting only because a channel with no usable token is worse than a
-    // rotated one, and this path also covers the genuine first sync.
-    return null;
-  }
+  // Let read failures make this sync non-authoritative. The stored token may
+  // still be in use, and minting a replacement would invalidate it.
+  const providers = await ipcBridge.mode.listProviders.invoke();
+  const stored = providers?.find((provider) => provider.id === `prov_chan_${channelId}`)?.api_key?.trim();
+  return stored || null;
 }
 
 /**
