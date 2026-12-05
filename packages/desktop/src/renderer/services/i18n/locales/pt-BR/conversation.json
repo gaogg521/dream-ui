@@ -193,8 +193,8 @@
         "body": "A conexão com o agente foi encerrada enquanto esta mensagem era processada. Reinicie ou reconecte o agente e tente novamente."
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "O agente selecionado precisa de autenticação",
-        "body": "Entre no agente selecionado ou atualize as credenciais dele e envie a mensagem novamente."
+        "title": "O agente selecionado não está conectado",
+        "body": "Faça login na CLI do agente ou ative um modelo de ponte nas configurações de ponte e envie a mensagem novamente."
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "A sessão do agente foi perdida",
@@ -374,7 +374,8 @@
         "title": "O agente falhou repetidamente nas chamadas de ferramentas",
         "body": "O agente chamou ferramentas repetidamente com parâmetros inválidos e foi interrompido para evitar um loop. Reenvie a mensagem; se continuar acontecendo, troque de modelo ou envie feedback."
       }
-    }
+    },
+    "connectAction": "Conectar"
   },
   "workspace": {
     "showFileTree": "Mostrar árvore de arquivos",

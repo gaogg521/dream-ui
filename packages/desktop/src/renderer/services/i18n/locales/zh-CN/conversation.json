@@ -202,8 +202,8 @@
         "body": "Agent 在处理本次消息时断开了连接。请重启或重新连接 Agent 后重试。"
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "所选 Agent 需要登录",
-        "body": "请先登录该 Agent 或刷新凭证，然后重新发送消息。"
+        "title": "所选 Agent 尚未登录",
+        "body": "请在该 Agent 的 CLI 中完成登录，或在桥接设置里启用一个可用模型，然后重新发送消息。"
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "Agent 会话已丢失",
@@ -378,7 +378,8 @@
         "title": "该会话使用的模型已被删除",
         "body": "这条历史会话原本使用的模型配置已被删除或替换。请在发送前重新选择一个当前可用的模型。"
       }
-    }
+    },
+    "connectAction": "去连接"
   },
   "workspace": {
     "showFileTree": "展开文件树",

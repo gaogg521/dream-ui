@@ -202,8 +202,8 @@
         "body": "Agent 在處理本次訊息時中斷了連線。請重新啟動或重新連線 Agent 後重試。"
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "所選 Agent 需要登入",
-        "body": "請先登入該 Agent 或更新憑證，然後重新傳送訊息。"
+        "title": "所選 Agent 尚未登入",
+        "body": "請在該 Agent 的 CLI 中完成登入，或在橋接設定中啟用一個可用模型，然後重新發送訊息。"
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "Agent 會話已遺失",
@@ -378,7 +378,8 @@
         "title": "Agent 連續多次工具呼叫失敗",
         "body": "Agent 反覆以無效引數呼叫工具，已自動停止以避免死迴圈。請重試本條訊息；若持續出現，請更換模型或反饋問題。"
       }
-    }
+    },
+    "connectAction": "前往連接"
   },
   "workspace": {
     "showFileTree": "展開檔案樹",

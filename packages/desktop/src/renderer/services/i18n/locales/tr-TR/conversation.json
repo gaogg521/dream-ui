@@ -175,8 +175,8 @@
         "body": "Bu mesaj işlenirken ajan bağlantısı kapandı. Ajanı yeniden başlatın veya yeniden bağlayın, ardından tekrar deneyin."
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "Seçili ajan kimlik doğrulaması istiyor",
-        "body": "Seçili ajanda oturum açın veya kimlik bilgilerini yenileyin, ardından mesajı tekrar gönderin."
+        "title": "Seçilen ajan oturum açmamış",
+        "body": "Ajanın CLI'sinde oturum açın ya da köprü ayarlarından bir köprü modeli etkinleştirin, ardından mesajı yeniden gönderin."
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "Ajan oturumu kayboldu",
@@ -351,7 +351,8 @@
         "title": "Ajan araç çağrılarında sürekli başarısız oldu",
         "body": "Ajan araçları art arda geçersiz parametrelerle çağırdı ve döngüyü önlemek için durduruldu. Mesajı yeniden gönderin; tekrar ederse modeli değiştirin veya geri bildirim gönderin."
       }
-    }
+    },
+    "connectAction": "Bağlan"
   },
   "workspace": {
     "showFileTree": "Dosya ağacını göster",

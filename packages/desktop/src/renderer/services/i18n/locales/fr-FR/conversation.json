@@ -192,8 +192,8 @@
         "body": "La connexion de l'agent s'est fermée lors du traitement de ce message. Redémarrez ou reconnectez l'agent, puis réessayez."
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "L'agent sélectionné a besoin d'une authentification",
-        "body": "Connectez-vous à l'agent sélectionné ou actualisez ses informations d'identification, puis renvoyez le message."
+        "title": "L'agent sélectionné n'est pas connecté",
+        "body": "Connectez-vous dans la CLI de l'agent ou activez un modèle relais dans ses paramètres de pont, puis renvoyez le message."
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "La session de l'agent a été perdue",
@@ -368,7 +368,8 @@
         "title": "L’agent a enchaîné les échecs d’appels d’outils",
         "body": "L’agent a appelé à plusieurs reprises des outils avec des paramètres invalides et a été arrêté pour éviter une boucle. Renvoyez le message ; si cela se reproduit, changez de modèle ou envoyez un retour."
       }
-    }
+    },
+    "connectAction": "Connecter"
   },
   "workspace": {
     "showFileTree": "Afficher l’arborescence des fichiers",

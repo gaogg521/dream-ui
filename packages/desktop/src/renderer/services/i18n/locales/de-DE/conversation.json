@@ -192,8 +192,8 @@
         "body": "Die Agentverbindung wurde während der Bearbeitung dieser Nachricht geschlossen. Starten oder verbinde den Agenten neu und versuche es erneut."
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "Der ausgewählte Agent benötigt Authentifizierung",
-        "body": "Melde dich beim ausgewählten Agenten an oder aktualisiere dessen Anmeldedaten und sende die Nachricht erneut."
+        "title": "Der ausgewählte Agent ist nicht angemeldet",
+        "body": "Melde dich in der CLI des Agenten an oder aktiviere in den Brückeneinstellungen ein Brückenmodell und sende die Nachricht erneut."
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "Die Agent-Sitzung ging verloren",
@@ -368,7 +368,8 @@
         "title": "Der Agent hat bei Tool-Aufrufen wiederholt versagt",
         "body": "Der Agent hat Tools wiederholt mit ungültigen Parametern aufgerufen und wurde gestoppt, um eine Endlosschleife zu vermeiden. Sende die Nachricht erneut; falls das wieder passiert, wechsle das Modell oder sende Feedback."
       }
-    }
+    },
+    "connectAction": "Verbinden"
   },
   "workspace": {
     "showFileTree": "Dateibaum anzeigen",

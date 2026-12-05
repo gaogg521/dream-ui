@@ -1235,6 +1235,7 @@ export type I18nKey =
   | 'conversation.agentError.codes.WORKSPACE_PATH_RUNTIME_UNAVAILABLE.body'
   | 'conversation.agentError.codes.WORKSPACE_PATH_RUNTIME_UNAVAILABLE.bodyWithPath'
   | 'conversation.agentError.codes.WORKSPACE_PATH_RUNTIME_UNAVAILABLE.title'
+  | 'conversation.agentError.connectAction'
   | 'conversation.agentError.errorCode'
   | 'conversation.agentError.fallbackTitle'
   | 'conversation.agentError.notRetryable'

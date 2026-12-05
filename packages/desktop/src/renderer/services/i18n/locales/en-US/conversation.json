@@ -202,8 +202,8 @@
         "body": "The agent connection closed while handling this message. Restart or reconnect the agent, then retry."
       },
       "USER_AGENT_AUTH_REQUIRED": {
-        "title": "The selected agent needs authentication",
-        "body": "Log in to the selected agent or refresh its credentials, then send the message again."
+        "title": "The selected agent is not signed in",
+        "body": "Sign in to the agent's CLI, or enable a bridge model in its bridge settings, then send the message again."
       },
       "USER_AGENT_SESSION_NOT_FOUND": {
         "title": "The agent session was lost",
@@ -378,7 +378,8 @@
         "title": "The model configured for this conversation no longer exists",
         "body": "This conversation was created with a model provider that has since been deleted or replaced. Please choose an available model before sending."
       }
-    }
+    },
+    "connectAction": "Connect"
   },
   "workspace": {
     "showFileTree": "Show file tree",

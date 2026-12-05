@@ -12,6 +12,7 @@ import MarkdownView from '@renderer/components/Markdown';
 import ButlerDiagnoseButton from '@renderer/components/base/ButlerDiagnoseButton';
 import FeedbackButton from '@renderer/components/base/FeedbackButton';
 import CollapsibleContent from '@renderer/components/chat/CollapsibleContent';
+import AgentConnectCta from './AgentConnectCta';
 import TrialTopUpCta from './TrialTopUpCta';
 import { iconColors } from '@/renderer/styles/colors';
 
@@ -166,6 +167,11 @@ const MessageTips: React.FC<{ message: IMessageTips }> = ({ message }) => {
               {errorCode === 'USER_LLM_PROVIDER_QUOTA_EXHAUSTED' && (
                 <div className='mt-2px'>
                   <TrialTopUpCta />
+                </div>
+              )}
+              {errorCode === 'USER_AGENT_AUTH_REQUIRED' && (
+                <div className='mt-2px'>
+                  <AgentConnectCta />
                 </div>
               )}
               {detailParts.length > 0 && (
