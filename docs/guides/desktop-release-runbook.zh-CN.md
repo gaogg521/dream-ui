@@ -41,7 +41,7 @@ GitHub 使用 `ONEWORK_STATIC_SSH_PRIVATE_KEY` secret，本地默认使用 `~/.s
 3. 改过 dream-core（含第 2 步）：发 dreamcore 新版本
    1. 等 dream-core main 的 CI 全绿；
    2. 合并 release-please 自动开的 `chore(main): release 0.1.x` PR（它分支上的 CI 显示 `action_required`/`failure` 是正常的——机器人开的 PR 需要人工批准才跑，从没真正跑过代码；以 main 上的 CI 为准）；
-   3. **手动触发 Release 工作流**：`gh workflow run release.yml -f tag_name=v0.1.x`（release-please 用默认 token 打的 tag **不会**触发它，历次发版都是手动）；
+   3. **先检查 Release 工作流是否已自动派发**：当前 release-please 已主动派发 Release，v0.1.109 的构建为 `47462952718`。已有对应 tag 的运行时等待它完成，不要重复触发；仅在确认没有运行时手动执行 `gh workflow run release.yml -f tag_name=v0.1.x`；
    4. 等 5 个平台产物都上传（Windows x64 zip、macOS arm64/x64、Linux x64/arm64）。macOS 托管 runner 偶尔没容量，任务会在「not acquired by Runner」后被取消、上传步骤跳过——`gh run rerun <id> --failed` 重跑即可。
 4. dream-ui 把 `dreamcoreVersion` 改成新 tag。改之前**下载一次并在二进制里查本次改动独有的字符串**（日志文案、提示词片段），不要只信版本号。
 5. 打包：`bun run build-win:x64` / `bun run build-mac` 等。预检会先跑。
@@ -65,11 +65,13 @@ GitHub 使用 `ONEWORK_STATIC_SSH_PRIVATE_KEY` secret，本地默认使用 `~/.s
 
 ## 4. 踩过的坑
 
+- **2026-12-05 3.0.21 正式构建核验**。Core v0.1.109 五平台产物已发布，`dreamcoreVersion` 与 `dreamcoreMinimumVersion` 均固定 v0.1.109；引擎固定 95b51a5b。客户端构建 `47466427871` 使用源码 `347381a1`，不使用本地 Core 覆盖。Windows、两个 macOS 和两个 Linux 包均已核对实际内置 Core；签名差异按编译内容对照，不仅查看 manifest。Windows Core 独立回归 10,882 项通过，客户端全量 6,925 项通过，三组此前超时专项共 13 项独立复跑全部通过；没有增加忽略或放宽超时。DEV 默认 debug Core 已重新编译为 0.1.109。用户要求优先完成发布，本次未补做真实模型 UI 回归。完整发布证据与范围见 [3.0.21 发布记录](https://github.com/gaogg521/Dream-En/blob/main/docs/release-record-2026-12-05-3.0.21.zh-CN.md)。
+
 - **2026-11-26 DEV 误加载旧 Core**。启动日志确认 DEV 使用 `resources/bundled-dreamcore/win32-x64/dreamcore.exe`（11 月 23 日构建），因此交付测试再次带入面试记忆。DEV 的本地 `.env` 已持久设置 `DREAM_BACKEND_BIN=../dream-core/target/debug/dreamcore.exe`。后续重启必须核对日志中的实际启动路径。Core 同时补齐中文「不需要记忆／不要召回记忆」等显式退出召回的指令与回归测试。
-- **下一版打包门禁**。`package.json` 的 `dreamcoreMinimumVersion` 已设为 `v0.1.107`，版本解析会拒绝继续使用 `v0.1.106` 打包。正式发布需发布包含 `a6c57dc`、`3f19dd5`、`ff242bf`、`6a5cf54` 的 Core，再升级 `dreamcoreVersion` 和客户端版本。明确传入 `DREAM_BACKEND_LOCAL_PATH` 或 `DREAM_BACKEND_LOCAL_BUNDLE_DIR` 可用于本地包验证。公开发布仍遵循此前「仅验证本地包，保留正式发布待办」的授权范围。
+- **下一版打包门禁**。`package.json` 的 `dreamcoreVersion` 与 `dreamcoreMinimumVersion` 当前均为 `v0.1.109`，版本解析会拒绝继续使用 `v0.1.106` 打包。正式发布需发布包含 `a6c57dc`、`3f19dd5`、`ff242bf`、`6a5cf54` 的 Core，再升级 `dreamcoreVersion` 和客户端版本。明确传入 `DREAM_BACKEND_LOCAL_PATH` 或 `DREAM_BACKEND_LOCAL_BUNDLE_DIR` 可用于本地包验证。该条的本地验证限制已被用户 2026-12-05 明确要求发布新版 Core 和客户端的指令取代。v0.1.109 已包含上述全部修复和本轮依赖安全修复。
 - **2026-11-26 真实模型验收**。DEV 新会话 `305cd30c`，模型 `deepseek-flash-vision-latest`。未禁用记忆的普通 Write 交付任务正常生成文件，未出现记忆召回提示；包含 RO3、面试关键词但明确「不需要记忆」的请求也未召回；主动请求「招聘-信息安全岗位面试」记忆时正常召回并回复名称。启动证据 `D:/logs/dev-memory-recall-20261126.log` 确认实际执行 `D:/dream/dream-core/target/debug/dreamcore.exe`。安装包验收仍需在正式 Core 发布和版本固定升级之后进行。
 
-- **2026-11-25 记忆召回修复待随包交付**。Core 修复 `a6c57dc` 和回归测试 `3f19dd5` 已进入 Core main。本地新版 Core 仅用于开发和本地包验证。正式客户端当前固定 `v0.1.106`。安排正式发布时，先发布包含这两个提交的 Core 构建产物，同时确认该 Core 包含 ff242bf，限定资料范围时跳过召回，协作说明不参与匹配，再更新 `dreamcoreVersion`，并从 Windows 和 macOS 安装包核对内置 Core 版本，验证浏览或只读工具任务不会带入无关记忆。
+- **2026-11-25 记忆召回修复待随包交付**。Core 修复 `a6c57dc` 和回归测试 `3f19dd5` 已进入 Core main。本地新版 Core 仅用于开发和本地包验证。当时正式客户端固定 `v0.1.106`（现已升级为 `v0.1.109`）。安排正式发布时，先发布包含这两个提交的 Core 构建产物，同时确认该 Core 包含 ff242bf，限定资料范围时跳过召回，协作说明不参与匹配，再更新 `dreamcoreVersion`，并从 Windows 和 macOS 安装包核对内置 Core 版本，验证浏览或只读工具任务不会带入无关记忆。
 
 - **2026-10-08**：提问弹窗的后端转发、侧边栏等待标记修复都在 dream-core main 上，`dreamcoreVersion` 还停在 v0.1.79。dev 里一切正常（dev 用的是本地编的 dreamcore），直接打包会得到「前端有弹窗、后端不发问题」的安装包。预检当场报出 16 个提交。
 - **同日**：合并 release PR 后 Release 工作流没自己跑（tag 不触发）；手动触发后两个 macOS 任务没抢到 runner 被取消，Release 页面只有 Windows/Linux 产物。Mac 包若此时打，`prepareDreamcore` 会在中途下载失败。
