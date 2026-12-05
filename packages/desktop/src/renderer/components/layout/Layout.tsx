@@ -35,6 +35,7 @@ import { useGovernanceEndpointSync } from '@renderer/hooks/enterprise/useGoverna
 import { useTeamResourceSync } from '@renderer/hooks/enterprise/useTeamResourceSync';
 import { useEnterpriseAutoReconnect } from '@renderer/hooks/enterprise/useEnterpriseAutoReconnect';
 import { useMemoryTidyPrompt } from '@renderer/hooks/system/useMemoryTidyPrompt';
+import { useTrialBridgeDefault } from '@renderer/hooks/agent/useTrialBridgeDefault';
 import { useEnterpriseNotificationsSync } from '@renderer/hooks/enterprise/useEnterpriseNotifications';
 import { useRuntimeNodeHeartbeat } from '@renderer/hooks/enterprise/useRuntimeNodeHeartbeat';
 import { useDesktopTurnNotification } from '@renderer/hooks/system/notification/useDesktopTurnNotification';
@@ -169,6 +170,7 @@ const Layout: React.FC<{
   useEnterpriseAutoReconnect();
   // Offer to tidy the assistant's memory when it has grown long (asks first; "later" is honoured).
   useMemoryTidyPrompt();
+  useTrialBridgeDefault();
   // §4.2 notification bell: poll the member inbox + tray-toast arrivals. No-op
   // in standalone mode (same tenant gate as the resource sync).
   useEnterpriseNotificationsSync();
