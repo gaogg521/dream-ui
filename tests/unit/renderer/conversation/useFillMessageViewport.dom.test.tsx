@@ -1,7 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TMessage } from '@/common/chat/chatLib';
-import { MAX_AUTO_PAGES, useFillMessageViewport } from '@/renderer/pages/conversation/hooks/useFillMessageViewport';
+import {
+  AUTO_PAGE_LIMIT,
+  MAX_AUTO_PAGES,
+  useFillMessageViewport,
+} from '@/renderer/pages/conversation/hooks/useFillMessageViewport';
 
 const element = (sizes: { clientHeight?: number; scrollHeight?: number }) => {
   const node = document.createElement('div');
@@ -42,6 +46,11 @@ describe('useFillMessageViewport', () => {
   it('loads older messages when a folded long task does not fill the view', () => {
     const { load } = setup({ list: [message('a', 'left')], contentHeight: 80 });
     expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for big pages: the list is not virtualized, so every page costs a full render', () => {
+    const { load } = setup({ list: [message('a', 'left')], contentHeight: 80 });
+    expect(load).toHaveBeenCalledWith({ limit: AUTO_PAGE_LIMIT });
   });
 
   it('keeps loading while the question is not on the page, even if it overflows', () => {

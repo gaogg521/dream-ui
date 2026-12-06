@@ -17,14 +17,21 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { TMessage } from '@/common/chat/chatLib';
 import type { MessagePaginationState } from '../Messages/hooks';
 
-/** Bounds the walk back through a conversation that never satisfies the rule. */
-export const MAX_AUTO_PAGES = 20;
+/**
+ * Bounds the walk back through a conversation that never satisfies the rule.
+ *
+ * The list is not virtualized, so every page walked back is rows in the DOM and a
+ * full re-render. Pages are therefore large (few round trips, few renders) and the
+ * cap keeps the same reach as the earlier 20 pages of 50 messages.
+ */
+export const MAX_AUTO_PAGES = 5;
+export const AUTO_PAGE_LIMIT = 200;
 
 type Params = {
   conversationId: string | undefined;
   list: TMessage[];
   pagination: MessagePaginationState;
-  loadPreviousPage: () => Promise<boolean>;
+  loadPreviousPage: (options?: { limit?: number }) => Promise<boolean>;
   scrollerRef: RefObject<HTMLElement | null>;
   contentRef: RefObject<HTMLElement | null>;
 };
@@ -63,7 +70,7 @@ export function useFillMessageViewport({
   const loadOlder = useCallback(async () => {
     const scroller = scrollerRef.current;
     const before = contentRef.current?.scrollHeight ?? 0;
-    if (!(await loadPreviousPage())) {
+    if (!(await loadPreviousPage({ limit: AUTO_PAGE_LIMIT }))) {
       // A failed read must not turn into a retry loop.
       progress.current.pages = MAX_AUTO_PAGES;
       return;

@@ -97,18 +97,37 @@ export async function loadNewerConversationMessagesPaged(
   };
 }
 
+/** Thrown by {@link loadAllConversationMessagesPaged} once its caller has aborted. */
+export class MessageWalkAbortedError extends Error {
+  constructor() {
+    super('Message history walk aborted');
+    this.name = 'MessageWalkAbortedError';
+  }
+}
+
+/**
+ * Walk a conversation's whole history, one page at a time.
+ *
+ * A heavy conversation is hundreds of requests, so a caller that stops caring
+ * (the reader switched conversations, a component unmounted) must be able to
+ * stop the walk: pass `signal`, and the walk throws {@link MessageWalkAbortedError}
+ * before its next request instead of finishing a crawl nobody will read.
+ */
 export async function loadAllConversationMessagesPaged(
   conversationId: string,
-  options: Pick<LoadConversationMessagePageOptions, 'limit' | 'contentMode'> = {}
+  options: Pick<LoadConversationMessagePageOptions, 'limit' | 'contentMode'> & { signal?: AbortSignal } = {}
 ): Promise<TMessage[]> {
   const limit = options.limit ?? MAX_MESSAGE_PAGE_LIMIT;
   const contentMode = options.contentMode ?? 'full';
+  const { signal } = options;
+  if (signal?.aborted) throw new MessageWalkAbortedError();
   const latest = await loadConversationMessagePage(conversationId, { limit, contentMode });
   const pages: TMessage[][] = [latest.items];
   let before = latest.oldest_cursor ?? undefined;
   let hasMoreBefore = latest.has_more_before;
 
   while (hasMoreBefore && before) {
+    if (signal?.aborted) throw new MessageWalkAbortedError();
     const page = await loadConversationMessagePage(conversationId, {
       limit,
       before,

@@ -7,6 +7,9 @@ import { loadAllConversationMessagesPaged } from '@/renderer/utils/chat/messageP
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildMessageAnchors, type MessageAnchorItem } from './anchors';
 
+/** How long the reader must stay on a conversation before its history is walked. */
+export const HISTORY_WALK_DELAY_MS = 1500;
+
 /**
  * Anchors for a conversation's *whole* history, not just the pages currently held
  * in memory.
@@ -38,26 +41,34 @@ export const useConversationAnchors = (
     }
 
     let cancelled = false;
+    const walk = new AbortController();
     // Drop the previous conversation's ticks immediately, so the rail never shows
     // one conversation's anchors while another is open.
     setHistoryAnchors([]);
 
-    // `compact` is enough: ticks only need the preview text, not whole message
-    // bodies, and a long history would otherwise pull a lot of unused content.
-    loadAllConversationMessagesPaged(conversationId, { contentMode: 'compact' })
-      .then((messages) => {
-        if (cancelled || requestedIdRef.current !== conversationId) return;
-        setHistoryAnchors(buildMessageAnchors(messages));
-      })
-      .catch(() => {
-        // Best-effort: the rail still works off the in-memory list, it just starts
-        // at whatever the chat area has paged in.
-        if (cancelled || requestedIdRef.current !== conversationId) return;
-        setHistoryAnchors([]);
-      });
+    // Reading the whole history is hundreds of requests for a heavy conversation,
+    // so it starts only once the reader has stayed put, and it stops the moment
+    // they leave: flicking through old conversations must not queue up a walk for
+    // each. `compact` is enough: ticks only need the preview text, not whole
+    // message bodies.
+    const timer = setTimeout(() => {
+      loadAllConversationMessagesPaged(conversationId, { contentMode: 'compact', signal: walk.signal })
+        .then((messages) => {
+          if (cancelled || requestedIdRef.current !== conversationId) return;
+          setHistoryAnchors(buildMessageAnchors(messages));
+        })
+        .catch(() => {
+          // Best-effort: the rail still works off the in-memory list, it just starts
+          // at whatever the chat area has paged in.
+          if (cancelled || requestedIdRef.current !== conversationId) return;
+          setHistoryAnchors([]);
+        });
+    }, HISTORY_WALK_DELAY_MS);
 
     return () => {
       cancelled = true;
+      clearTimeout(timer);
+      walk.abort();
     };
   }, [conversationId]);
 

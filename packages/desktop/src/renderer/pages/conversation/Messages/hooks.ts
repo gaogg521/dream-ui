@@ -880,42 +880,45 @@ export const useLoadPreviousMessagePage = (conversationId?: string) => {
   const setPagination = useUpdateMessagePaginationState();
   const prependHistoryPage = usePrependHistoryPage();
 
-  return useCallback(async () => {
-    if (!conversationId || !pagination.oldestCursor || !pagination.hasMoreBefore || pagination.isLoadingBefore) {
-      return false;
-    }
+  return useCallback(
+    async (options?: { limit?: number }) => {
+      if (!conversationId || !pagination.oldestCursor || !pagination.hasMoreBefore || pagination.isLoadingBefore) {
+        return false;
+      }
 
-    setPagination((current) => ({ ...current, isLoadingBefore: true }));
-    try {
-      const page = await loadConversationMessagePage(conversationId, {
-        limit: DEFAULT_MESSAGE_PAGE_LIMIT,
-        before: pagination.oldestCursor,
-        contentMode: 'compact',
-      });
-      const messages = page.items.map(normalizeDbMessage);
-      prependHistoryPage(messages);
-      setPagination((current) => ({
-        ...current,
-        oldestCursor: page.oldest_cursor ?? current.oldestCursor,
-        newestCursor: current.newestCursor ?? page.newest_cursor ?? undefined,
-        hasMoreBefore: page.has_more_before,
-        hasMoreAfter: current.hasMoreAfter || page.has_more_after,
-        isLoadingBefore: false,
-      }));
-      return true;
-    } catch (error) {
-      console.error('[useLoadPreviousMessagePage] Failed to load previous messages:', error);
-      setPagination((current) => ({ ...current, isLoadingBefore: false }));
-      return false;
-    }
-  }, [
-    conversationId,
-    pagination.hasMoreBefore,
-    pagination.isLoadingBefore,
-    pagination.oldestCursor,
-    prependHistoryPage,
-    setPagination,
-  ]);
+      setPagination((current) => ({ ...current, isLoadingBefore: true }));
+      try {
+        const page = await loadConversationMessagePage(conversationId, {
+          limit: options?.limit ?? DEFAULT_MESSAGE_PAGE_LIMIT,
+          before: pagination.oldestCursor,
+          contentMode: 'compact',
+        });
+        const messages = page.items.map(normalizeDbMessage);
+        prependHistoryPage(messages);
+        setPagination((current) => ({
+          ...current,
+          oldestCursor: page.oldest_cursor ?? current.oldestCursor,
+          newestCursor: current.newestCursor ?? page.newest_cursor ?? undefined,
+          hasMoreBefore: page.has_more_before,
+          hasMoreAfter: current.hasMoreAfter || page.has_more_after,
+          isLoadingBefore: false,
+        }));
+        return true;
+      } catch (error) {
+        console.error('[useLoadPreviousMessagePage] Failed to load previous messages:', error);
+        setPagination((current) => ({ ...current, isLoadingBefore: false }));
+        return false;
+      }
+    },
+    [
+      conversationId,
+      pagination.hasMoreBefore,
+      pagination.isLoadingBefore,
+      pagination.oldestCursor,
+      prependHistoryPage,
+      setPagination,
+    ]
+  );
 };
 
 export const useLoadAnchorMessageWindow = (conversationId?: string) => {

@@ -9,6 +9,7 @@ import { ipcBridge } from '@/common';
 import {
   loadAllConversationMessagesPaged,
   loadConversationAnchorWindow,
+  MessageWalkAbortedError,
   loadLatestConversationMessages,
   loadNewerConversationMessagesPaged,
 } from '@/renderer/utils/chat/messagePagination';
@@ -79,6 +80,36 @@ describe('message pagination helpers', () => {
       before: 'c3',
       content_mode: 'full',
     });
+  });
+
+  it('stops walking history once the caller aborts, instead of finishing the crawl', async () => {
+    const controller = new AbortController();
+    invoke.mockImplementation(async () => {
+      controller.abort();
+      return {
+        items: [{ id: 'm' }],
+        oldest_cursor: 'c',
+        newest_cursor: 'c',
+        has_more_before: true,
+        has_more_after: false,
+      } as never;
+    });
+
+    await expect(
+      loadAllConversationMessagesPaged('conversation-1', { limit: 1, signal: controller.signal })
+    ).rejects.toBeInstanceOf(MessageWalkAbortedError);
+    // The first page was already in flight; no page after the abort is requested.
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not start walking when already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(
+      loadAllConversationMessagesPaged('conversation-1', { signal: controller.signal })
+    ).rejects.toBeInstanceOf(MessageWalkAbortedError);
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('loads an anchor window by message id', async () => {

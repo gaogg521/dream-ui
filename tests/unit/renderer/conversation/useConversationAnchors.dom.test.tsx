@@ -5,8 +5,8 @@
  */
 
 import type { TMessage } from '@/common/chat/chatLib';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const loadAllConversationMessagesPaged = vi.fn();
 
@@ -14,8 +14,20 @@ vi.mock('@/renderer/utils/chat/messagePagination', () => ({
   loadAllConversationMessagesPaged: (...args: unknown[]) => loadAllConversationMessagesPaged(...args),
 }));
 
-const { useConversationAnchors } =
+const { HISTORY_WALK_DELAY_MS, useConversationAnchors } =
   await import('@/renderer/pages/conversation/Messages/anchorRail/useConversationAnchors');
+
+/** The history walk starts only after the reader has stayed put for a moment. */
+const startWalk = () =>
+  act(async () => {
+    vi.advanceTimersByTime(HISTORY_WALK_DELAY_MS);
+  });
+
+/** Settles pending promise callbacks. (`waitFor` and fake timers deadlock, so no polling.) */
+const flush = () =>
+  act(async () => {
+    for (let i = 0; i < 5; i += 1) await Promise.resolve();
+  });
 
 /** Builds one user/assistant turn pair. */
 const turn = (n: number): TMessage[] =>
@@ -45,6 +57,11 @@ const history = (count: number) => Array.from({ length: count }, (_, i) => turn(
 describe('useConversationAnchors', () => {
   beforeEach(() => {
     loadAllConversationMessagesPaged.mockReset();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('covers the whole history even when the chat area has only paged in the tail', async () => {
@@ -54,8 +71,10 @@ describe('useConversationAnchors', () => {
     const paged = history(40).slice(-4); // chat area holds the last 2 turns
 
     const { result } = renderHook(() => useConversationAnchors('c1', paged));
+    await startWalk();
 
-    await waitFor(() => expect(result.current).toHaveLength(40));
+    await flush();
+    expect(result.current).toHaveLength(40);
     expect(result.current[0]?.question).toContain('question 1');
     expect(result.current[39]?.question).toContain('question 40');
   });
@@ -63,9 +82,14 @@ describe('useConversationAnchors', () => {
   it('reads previews rather than whole message bodies', async () => {
     loadAllConversationMessagesPaged.mockResolvedValue(history(3));
     renderHook(() => useConversationAnchors('c1', []));
+    await startWalk();
 
-    await waitFor(() => expect(loadAllConversationMessagesPaged).toHaveBeenCalled());
-    expect(loadAllConversationMessagesPaged).toHaveBeenCalledWith('c1', { contentMode: 'compact' });
+    await flush();
+    expect(loadAllConversationMessagesPaged).toHaveBeenCalled();
+    expect(loadAllConversationMessagesPaged).toHaveBeenCalledWith('c1', {
+      contentMode: 'compact',
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it('lets newly sent messages extend the rail without re-reading history', async () => {
@@ -73,12 +97,15 @@ describe('useConversationAnchors', () => {
     const { result, rerender } = renderHook(({ live }) => useConversationAnchors('c1', live), {
       initialProps: { live: history(5) },
     });
+    await startWalk();
 
-    await waitFor(() => expect(result.current).toHaveLength(5));
+    await flush();
+    expect(result.current).toHaveLength(5);
 
     // A new turn arrives in memory; the rail must grow immediately.
     rerender({ live: history(6) });
-    await waitFor(() => expect(result.current).toHaveLength(6));
+    await flush();
+    expect(result.current).toHaveLength(6);
     expect(loadAllConversationMessagesPaged).toHaveBeenCalledTimes(1);
   });
 
@@ -90,11 +117,15 @@ describe('useConversationAnchors', () => {
     const { result, rerender } = renderHook(({ id }) => useConversationAnchors(id, []), {
       initialProps: { id: 'c1' },
     });
-    await waitFor(() => expect(result.current).toHaveLength(30));
+    await startWalk();
+    await flush();
+    expect(result.current).toHaveLength(30);
 
     rerender({ id: 'c2' });
+    await startWalk();
     // Must not keep showing c1's 30 ticks while c2 is open.
-    await waitFor(() => expect(result.current).toHaveLength(2));
+    await flush();
+    expect(result.current).toHaveLength(2);
   });
 
   it('ignores a slow response that lands after the conversation changed', async () => {
@@ -107,8 +138,11 @@ describe('useConversationAnchors', () => {
     const { result, rerender } = renderHook(({ id }) => useConversationAnchors(id, []), {
       initialProps: { id: 'c1' },
     });
+    await startWalk();
     rerender({ id: 'c2' });
-    await waitFor(() => expect(result.current).toHaveLength(3));
+    await startWalk();
+    await flush();
+    expect(result.current).toHaveLength(3);
 
     // c1's request finally resolves — it must not overwrite c2's ticks.
     await act(async () => {
@@ -121,9 +155,49 @@ describe('useConversationAnchors', () => {
     loadAllConversationMessagesPaged.mockRejectedValue(new Error('offline'));
 
     const { result } = renderHook(() => useConversationAnchors('c1', history(2)));
+    await startWalk();
 
     // Degrades to whatever the chat area has, rather than rendering nothing.
-    await waitFor(() => expect(result.current).toHaveLength(2));
+    await flush();
+    expect(result.current).toHaveLength(2);
+  });
+
+  it('does not read history until the reader has stayed on the conversation', async () => {
+    loadAllConversationMessagesPaged.mockResolvedValue(history(3));
+    renderHook(() => useConversationAnchors('c1', []));
+
+    await act(async () => {
+      vi.advanceTimersByTime(HISTORY_WALK_DELAY_MS - 1);
+    });
+    expect(loadAllConversationMessagesPaged).not.toHaveBeenCalled();
+
+    await startWalk();
+    expect(loadAllConversationMessagesPaged).toHaveBeenCalledTimes(1);
+  });
+
+  it('never reads the history of a conversation that was left straight away', async () => {
+    loadAllConversationMessagesPaged.mockResolvedValue(history(3));
+    const { rerender } = renderHook(({ id }) => useConversationAnchors(id, []), { initialProps: { id: 'c1' } });
+    rerender({ id: 'c2' });
+    rerender({ id: 'c3' });
+    await startWalk();
+
+    expect(loadAllConversationMessagesPaged).toHaveBeenCalledTimes(1);
+    expect(loadAllConversationMessagesPaged).toHaveBeenCalledWith('c3', expect.anything());
+  });
+
+  it('stops a walk in progress when the reader leaves', async () => {
+    let signal: AbortSignal | undefined;
+    loadAllConversationMessagesPaged.mockImplementation((_id: string, options: { signal: AbortSignal }) => {
+      signal = options.signal;
+      return new Promise<TMessage[]>(() => {});
+    });
+    const { unmount } = renderHook(() => useConversationAnchors('c1', []));
+    await startWalk();
+    expect(signal?.aborted).toBe(false);
+
+    unmount();
+    expect(signal?.aborted).toBe(true);
   });
 
   it('renders no ticks without a conversation', () => {
