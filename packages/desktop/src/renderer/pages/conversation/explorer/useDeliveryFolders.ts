@@ -3,7 +3,15 @@ import { useEffect, useRef } from 'react';
 import { useSWRConfig } from 'swr';
 import { useMessageList } from '../Messages/hooks';
 import { toLocalFileHref } from '@/renderer/components/Markdown/markdownUtils';
-import { deliveryParent, deliveryPaths, folderContains } from './deliveryFolders';
+import {
+  DELIVERY_MAX_PROBES_PER_PASS,
+  canProbeDelivery,
+  deliveryParent,
+  deliveryPaths,
+  folderContains,
+  recordDeliveryFailure,
+  type DeliveryAttempts,
+} from './deliveryFolders';
 import { getCurrentProject } from './currentProjectStore';
 import { reveal } from './explorerStore';
 
@@ -12,6 +20,7 @@ export function useDeliveryFolders(conversationId: string) {
   const messages = useMessageList();
   const { mutate } = useSWRConfig();
   const processed = useRef(new Set<string>());
+  const attempts = useRef<DeliveryAttempts>(new Map());
   const queue = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -27,7 +36,10 @@ export function useDeliveryFolders(conversationId: string) {
           if (!projectId || cancelled) return;
           const detail = await ipcBridge.project.get.invoke({ project_id: projectId });
           const roots = detail.explorer.entries.map((entry) => entry.display_path);
-          for (const path of candidates) {
+          let probes = 0;
+          // Newest replies first: they are the deliveries the user is looking at, and the
+          // per-pass budget below is spent on them before any old history.
+          for (const path of candidates.toReversed()) {
             if (cancelled) return;
             const key = `${projectId}:${path}`;
             if (processed.current.has(key)) continue;
@@ -35,9 +47,15 @@ export function useDeliveryFolders(conversationId: string) {
               processed.current.add(key);
               continue;
             }
+            if (!canProbeDelivery(attempts.current, key, Date.now())) continue;
+            if (probes >= DELIVERY_MAX_PROBES_PER_PASS) break;
+            probes += 1;
             try {
               const metadata = await ipcBridge.fs.getFileMetadata.invoke({ path });
-              if (!metadata) continue;
+              if (!metadata) {
+                recordDeliveryFailure(attempts.current, key, Date.now());
+                continue;
+              }
               const folder = metadata.isDirectory ? path : deliveryParent(path);
               // A delivery must not turn an entire drive or filesystem into a project root.
               if (!folder || /^(?:[A-Za-z]:\/?|\/)$/u.test(folder)) continue;
@@ -52,8 +70,14 @@ export function useDeliveryFolders(conversationId: string) {
               }
               processed.current.add(key);
             } catch (error) {
-              // Incomplete streamed paths and files removed since an older reply are retryable.
-              console.debug('[delivery-folders] Could not associate delivery', error);
+              // Incomplete streamed paths and files removed since an older reply are retried a
+              // few times, spaced out (see `canProbeDelivery`). Log the message, not the error
+              // object: console arguments are deep-copied by the error reporter on this thread.
+              recordDeliveryFailure(attempts.current, key, Date.now());
+              console.debug(
+                '[delivery-folders] Could not associate delivery:',
+                error instanceof Error ? error.message : error
+              );
             }
           }
         })

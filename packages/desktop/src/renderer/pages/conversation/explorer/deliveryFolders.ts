@@ -32,6 +32,33 @@ export function deliveryPaths(messages: TMessage[]): string[] {
   return [...paths].filter((path) => !/(?:^|[\\/])(?:memory|memories|\.dream|\.claude|\.codex)(?:[\\/]|$)/i.test(path));
 }
 
+/**
+ * Probe budget for delivery paths.
+ *
+ * A path that cannot be verified (the file was moved or deleted since an old reply, or the
+ * reply was still streaming) must not be probed again on every message-list change: each
+ * page of older history changes the list, so an old conversation re-probed every path it
+ * had ever failed on after every page, which grows with the square of the pages read and
+ * left the main thread (and the request queue the conversation switch waits in) saturated.
+ */
+export const DELIVERY_MAX_ATTEMPTS = 3;
+export const DELIVERY_RETRY_AFTER_MS = 30_000;
+/** Real probes per pass; older history gets its turn on later passes instead of all at once. */
+export const DELIVERY_MAX_PROBES_PER_PASS = 8;
+
+export type DeliveryAttempts = Map<string, { count: number; at: number }>;
+
+/** A failed path is retried a few times, spaced out, so a file written just after the reply is still found. */
+export function canProbeDelivery(attempts: DeliveryAttempts, key: string, now: number): boolean {
+  const previous = attempts.get(key);
+  if (!previous) return true;
+  return previous.count < DELIVERY_MAX_ATTEMPTS && now - previous.at >= DELIVERY_RETRY_AFTER_MS;
+}
+
+export function recordDeliveryFailure(attempts: DeliveryAttempts, key: string, now: number): void {
+  attempts.set(key, { count: (attempts.get(key)?.count ?? 0) + 1, at: now });
+}
+
 export const deliveryParent = (path: string): string =>
   path
     .replace(/\\/g, '/')

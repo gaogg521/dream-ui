@@ -1,6 +1,15 @@
 import { expect, it } from 'vitest';
 import type { TMessage } from '@/common/chat/chatLib';
-import { deliveryPaths, deliveryParent, folderContains } from '@/renderer/pages/conversation/explorer/deliveryFolders';
+import {
+  DELIVERY_MAX_ATTEMPTS,
+  DELIVERY_RETRY_AFTER_MS,
+  canProbeDelivery,
+  deliveryPaths,
+  deliveryParent,
+  folderContains,
+  recordDeliveryFailure,
+  type DeliveryAttempts,
+} from '@/renderer/pages/conversation/explorer/deliveryFolders';
 
 it('collects assistant delivery references and successful writes, excluding user requests and reads', () => {
   const messages = [
@@ -36,4 +45,23 @@ it('does not associate internal memory or agent configuration directories', () =
       } as TMessage,
     ])
   ).toEqual([]);
+});
+
+it('probes a path never tried, waits out the retry window, and stops after the attempt cap', () => {
+  const attempts: DeliveryAttempts = new Map();
+  expect(canProbeDelivery(attempts, 'p:/a', 0)).toBe(true);
+
+  recordDeliveryFailure(attempts, 'p:/a', 0);
+  expect(canProbeDelivery(attempts, 'p:/a', DELIVERY_RETRY_AFTER_MS - 1)).toBe(false);
+  expect(canProbeDelivery(attempts, 'p:/a', DELIVERY_RETRY_AFTER_MS)).toBe(true);
+  // Another path is unaffected by this one's history.
+  expect(canProbeDelivery(attempts, 'p:/b', 1)).toBe(true);
+
+  let now = DELIVERY_RETRY_AFTER_MS;
+  for (let attempt = 1; attempt < DELIVERY_MAX_ATTEMPTS; attempt++) {
+    recordDeliveryFailure(attempts, 'p:/a', now);
+    now += DELIVERY_RETRY_AFTER_MS;
+  }
+  expect(attempts.get('p:/a')?.count).toBe(DELIVERY_MAX_ATTEMPTS);
+  expect(canProbeDelivery(attempts, 'p:/a', now + DELIVERY_RETRY_AFTER_MS * 10)).toBe(false);
 });
