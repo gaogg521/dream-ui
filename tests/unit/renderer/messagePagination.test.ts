@@ -49,6 +49,40 @@ describe('message pagination helpers', () => {
     });
   });
 
+  it('sends the type filter on every page of a walk, and omits it when not asked for', async () => {
+    invoke
+      .mockResolvedValueOnce({
+        items: [{ id: 'm2' }],
+        oldest_cursor: 'c2',
+        newest_cursor: 'c2',
+        has_more_before: true,
+        has_more_after: false,
+      })
+      .mockResolvedValueOnce({
+        items: [{ id: 'm1' }],
+        oldest_cursor: 'c1',
+        newest_cursor: 'c1',
+        has_more_before: false,
+        has_more_after: true,
+      });
+
+    await loadAllConversationMessagesPaged('conversation-1', { limit: 1, types: ['text'] });
+
+    expect(invoke).toHaveBeenNthCalledWith(1, expect.objectContaining({ types: ['text'] }));
+    expect(invoke).toHaveBeenNthCalledWith(2, expect.objectContaining({ types: ['text'], before: 'c2' }));
+
+    invoke.mockReset();
+    invoke.mockResolvedValue({
+      items: [],
+      oldest_cursor: null,
+      newest_cursor: null,
+      has_more_before: false,
+      has_more_after: false,
+    });
+    await loadAllConversationMessagesPaged('conversation-1', { limit: 1 });
+    expect(invoke.mock.calls[0][0]).not.toHaveProperty('types');
+  });
+
   it('walks older pages and returns all messages in display order', async () => {
     invoke
       .mockResolvedValueOnce({

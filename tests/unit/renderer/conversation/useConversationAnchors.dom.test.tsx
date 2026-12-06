@@ -88,6 +88,7 @@ describe('useConversationAnchors', () => {
     expect(loadAllConversationMessagesPaged).toHaveBeenCalled();
     expect(loadAllConversationMessagesPaged).toHaveBeenCalledWith('c1', {
       contentMode: 'compact',
+      types: ['text'],
       signal: expect.any(AbortSignal),
     });
   });

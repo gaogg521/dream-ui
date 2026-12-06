@@ -14,6 +14,13 @@ export type LoadConversationMessagePageOptions = {
   after?: string;
   anchorMessageId?: string;
   contentMode?: MessageContentMode;
+  /**
+   * Only messages of these `type`s. A history walk that needs just the text turns
+   * (the anchor rail) should say so: tool calls and thinking are most of a long
+   * conversation's bytes. A backend that predates the filter ignores it and sends
+   * every type, so callers must still tolerate other types in the result.
+   */
+  types?: string[];
 };
 
 export const DEFAULT_MESSAGE_PAGE_LIMIT = 50;
@@ -30,6 +37,7 @@ export async function loadConversationMessagePage(
     ...(options.after ? { after: options.after } : {}),
     ...(options.anchorMessageId ? { anchor_message_id: options.anchorMessageId } : {}),
     content_mode: options.contentMode ?? 'compact',
+    ...(options.types?.length ? { types: options.types } : {}),
   });
 }
 
@@ -115,13 +123,15 @@ export class MessageWalkAbortedError extends Error {
  */
 export async function loadAllConversationMessagesPaged(
   conversationId: string,
-  options: Pick<LoadConversationMessagePageOptions, 'limit' | 'contentMode'> & { signal?: AbortSignal } = {}
+  options: Pick<LoadConversationMessagePageOptions, 'limit' | 'contentMode' | 'types'> & {
+    signal?: AbortSignal;
+  } = {}
 ): Promise<TMessage[]> {
   const limit = options.limit ?? MAX_MESSAGE_PAGE_LIMIT;
   const contentMode = options.contentMode ?? 'full';
-  const { signal } = options;
+  const { signal, types } = options;
   if (signal?.aborted) throw new MessageWalkAbortedError();
-  const latest = await loadConversationMessagePage(conversationId, { limit, contentMode });
+  const latest = await loadConversationMessagePage(conversationId, { limit, contentMode, types });
   const pages: TMessage[][] = [latest.items];
   let before = latest.oldest_cursor ?? undefined;
   let hasMoreBefore = latest.has_more_before;
@@ -132,6 +142,7 @@ export async function loadAllConversationMessagesPaged(
       limit,
       before,
       contentMode,
+      types,
     });
     pages.unshift(page.items);
     before = page.oldest_cursor ?? undefined;

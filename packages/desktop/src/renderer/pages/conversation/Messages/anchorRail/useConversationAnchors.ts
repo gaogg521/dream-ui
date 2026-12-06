@@ -10,6 +10,9 @@ import { buildMessageAnchors, type MessageAnchorItem } from './anchors';
 /** How long the reader must stay on a conversation before its history is walked. */
 export const HISTORY_WALK_DELAY_MS = 1500;
 
+/** The only message types an anchor is built from (see `buildMessageAnchors`). */
+export const ANCHOR_MESSAGE_TYPES = ['text'];
+
 /**
  * Anchors for a conversation's *whole* history, not just the pages currently held
  * in memory.
@@ -49,10 +52,15 @@ export const useConversationAnchors = (
     // Reading the whole history is hundreds of requests for a heavy conversation,
     // so it starts only once the reader has stayed put, and it stops the moment
     // they leave: flicking through old conversations must not queue up a walk for
-    // each. `compact` is enough: ticks only need the preview text, not whole
-    // message bodies.
+    // each. Ticks only need the text turns (question and first answer), so only
+    // those are requested: tool calls and thinking are most of a long conversation
+    // and are never drawn. `compact` keeps the text previews small too.
     const timer = setTimeout(() => {
-      loadAllConversationMessagesPaged(conversationId, { contentMode: 'compact', signal: walk.signal })
+      loadAllConversationMessagesPaged(conversationId, {
+        contentMode: 'compact',
+        types: ANCHOR_MESSAGE_TYPES,
+        signal: walk.signal,
+      })
         .then((messages) => {
           if (cancelled || requestedIdRef.current !== conversationId) return;
           setHistoryAnchors(buildMessageAnchors(messages));

@@ -1932,6 +1932,8 @@ export type GetConversationMessagesParams = {
   after?: string;
   anchor_message_id?: string;
   content_mode?: 'compact' | 'full';
+  /** Only messages of these `type`s (for example `['text']`); omitted means every type. */
+  types?: string[];
 };
 
 export const database = {
@@ -1945,6 +1947,7 @@ export const database = {
     if (p.after) params.set('after', p.after);
     if (p.anchor_message_id) params.set('anchor_message_id', p.anchor_message_id);
     if (p.content_mode) params.set('content_mode', p.content_mode);
+    if (p.types?.length) params.set('types', p.types.join(','));
     const qs = params.toString();
     return `/api/conversations/${p.conversation_id}/messages${qs ? `?${qs}` : ''}`;
   }),
