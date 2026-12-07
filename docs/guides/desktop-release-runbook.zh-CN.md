@@ -65,6 +65,15 @@ GitHub 使用 `ONEWORK_STATIC_SSH_PRIVATE_KEY` secret，本地默认使用 `~/.s
 
 ## 4. 踩过的坑
 
+- **2026-12-07 内置 ACP 适配器升级（发版前必看）**。内置 `claude-agent-acp` 升到 0.115.0、`codex-acp` 升到 2.13.0（dream-core `54ff3b5`，修复 `04b74a9`，记录 `ab5de52`）。这三个提交**尚未进入任何 Core 发布**，所以在新 Core 发布、`dreamcoreVersion` 升级之前，安装包里仍是旧适配器，预检会按 pin 落后拦截。要点：
+  - 适配器版本钉在 dream-core `crates/dream-core-runtime/src/acp_tool_runtime/types.rs` 的 `ManagedAcpToolId::version()`，不在 `package.json`。升级时先用 `npm view <包>@<版本> dist.unpackedSize` 估算体积，再改钉、再跑单测 `managed_acp_tool_versions_match_current_pins`。
+  - 新适配器要求 Claude Code ≥ 2.1.328。`native_cli` 只在用户版本**严格更高**时替换内置，但用户手填的命令路径指向老 claude 会启动失败，目前无前置检查，只能靠报错。
+  - 体积：`managed-resources` 约 1.1G，比 3.0.21 增加约 340MB（`claude.exe` 约 416MB、`codex.exe` 约 417MB，都是上游本体增长，旧版本无残留）。**二进制必须直接内置，不做按需下载**——无翻墙网络的用户会装不上（用户 2026-12-07 明确决定）。可以做的只有包内压缩存储或去掉冗余文件。
+  - 真机验证前确认后端路径：`bun run start:multi` 跑的是 `dream-core/target/debug/dreamcore.exe`，不是 bundled 目录。先看进程路径和修改时间，并 `grep -c` 一个新增的独有字符串，否则测的是旧代码。
+  - Codex 桥接的 provider `base_url` 必须带 `/v1`，否则请求 `{base}/responses` 上游 404；Claude 桥接带不带都行（带 `/v1` 会被剥离）。启动时的桥接默认逻辑会把指向试用 provider 的配置改回用户自己的 provider，验证时用非试用 provider。
+  - dream-ui 的 pre-push 钩子会跑 `oxfmt --check`，它也检查 CLAUDE.md 里的 markdown 表格对齐。往表格里加长行后要先 `npx oxfmt CLAUDE.md`，否则推送失败。
+  - 此仓库工作区常有其他会话未提交的改动（例如本手册顶部的"统一发布入口"章节）。提交前先 `git status`，只提交自己的文件或 hunk，别把别人的改动一起推上去。
+
 - **2026-12-05 3.0.21 正式构建核验**。Core v0.1.109 五平台产物已发布，`dreamcoreVersion` 与 `dreamcoreMinimumVersion` 均固定 v0.1.109；引擎固定 95b51a5b。客户端构建 `47466427871` 使用源码 `347381a1`，不使用本地 Core 覆盖。Windows、两个 macOS 和两个 Linux 包均已核对实际内置 Core；签名差异按编译内容对照，不仅查看 manifest。Windows Core 独立回归 10,882 项通过，客户端全量 6,925 项通过，三组此前超时专项共 13 项独立复跑全部通过；没有增加忽略或放宽超时。DEV 默认 debug Core 已重新编译为 0.1.109。用户要求优先完成发布，本次未补做真实模型 UI 回归。完整发布证据与范围见 [3.0.21 发布记录](https://github.com/gaogg521/Dream-En/blob/main/docs/release-record-2026-12-05-3.0.21.zh-CN.md)。
 
 - **2026-11-26 DEV 误加载旧 Core**。启动日志确认 DEV 使用 `resources/bundled-dreamcore/win32-x64/dreamcore.exe`（11 月 23 日构建），因此交付测试再次带入面试记忆。DEV 的本地 `.env` 已持久设置 `DREAM_BACKEND_BIN=../dream-core/target/debug/dreamcore.exe`。后续重启必须核对日志中的实际启动路径。Core 同时补齐中文「不需要记忆／不要召回记忆」等显式退出召回的指令与回归测试。
