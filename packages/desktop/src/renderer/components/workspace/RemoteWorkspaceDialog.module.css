@@ -1,0 +1,383 @@
+.dialog {
+  --workspace-paper: var(--dialog-fill-0);
+  --workspace-muted: color-mix(in srgb, var(--text-primary) 72%, var(--text-secondary));
+  --workspace-line: color-mix(in srgb, var(--text-primary) 22%, var(--workspace-paper));
+  --workspace-focus: color-mix(in srgb, var(--primary) 64%, var(--text-primary));
+  --workspace-error: color-mix(in srgb, var(--danger) 48%, var(--text-primary));
+  color: var(--text-primary);
+  font-family: var(--app-font-family, inherit);
+  font-size: var(--app-font-size, 14px);
+  font-weight: var(--app-font-weight, 400);
+  line-height: 1.45;
+}
+
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  font-size: calc(var(--app-font-size, 14px) + 4px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.heading > :global(.i-icon) {
+  color: var(--workspace-focus);
+  flex: none;
+}
+
+.layout,
+.layoutWithSaved {
+  min-inline-size: 0;
+}
+
+.layout {
+  max-inline-size: 31em;
+  margin-inline: auto;
+}
+
+.layoutWithSaved {
+  display: grid;
+  grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.saved {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 10px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--workspace-paper) 96%, var(--text-primary));
+}
+
+.savedHeader,
+.savedActions,
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.savedHeader {
+  justify-content: space-between;
+  padding-inline: 3px;
+}
+
+.savedList {
+  display: grid;
+  gap: 4px;
+  max-block-size: 13em;
+  padding: 2px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.dialog .savedItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 44px;
+  block-size: auto;
+  padding: 7px 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+}
+
+.dialog .savedItem[aria-pressed='true'] {
+  border-color: var(--workspace-focus);
+  background: color-mix(in srgb, var(--workspace-paper) 92%, var(--primary)) !important;
+}
+
+.savedItem > :global(.i-icon) {
+  flex: none;
+  color: var(--workspace-muted);
+}
+
+.savedDetails {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.savedDetails > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dialog .savedDetails > span {
+  color: var(--text-primary) !important;
+}
+
+.dialog .savedDetails > small {
+  color: var(--workspace-muted) !important;
+  font-size: 0.84em;
+}
+
+.connectedDot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  flex: none;
+}
+
+.form,
+.auth {
+  display: grid;
+  min-inline-size: 0;
+  gap: 15px;
+}
+
+.form,
+.saved,
+.footer {
+  font-family: var(--app-font-family, inherit);
+  font-size: var(--app-font-size, 14px);
+  font-weight: var(--app-font-weight, 400);
+  line-height: 1.45;
+}
+
+.auth {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--workspace-line);
+}
+
+.sectionLabel {
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font-size: 0.92em;
+  font-weight: 600;
+}
+
+.fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.fieldset > legend {
+  margin-block-end: 7px;
+}
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  max-inline-size: 100%;
+  padding: 3px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--workspace-paper) 96%, var(--text-primary)) !important;
+}
+
+.dialog .segments :global(.arco-radio-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 32px;
+  block-size: auto;
+  padding: 3px 11px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent !important;
+  color: var(--workspace-muted);
+  font: inherit;
+}
+
+.dialog .segments :global(.arco-radio-button)::before {
+  display: none;
+}
+
+.dialog .segments :global(.arco-radio-checked) {
+  box-shadow: inset 0 0 0 1px var(--workspace-focus);
+  background: color-mix(in srgb, var(--workspace-paper) 91%, var(--primary)) !important;
+  color: var(--text-primary);
+}
+
+.targetFields,
+.keyFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+.targetFields:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.targetFields > :nth-child(2) {
+  inline-size: 5.5em;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--text-primary);
+}
+
+.field > span:first-child {
+  font-size: 0.92em;
+  font-weight: 500;
+}
+
+.dialog .field :global(.arco-input),
+.dialog .field :global(.arco-input-inner-wrapper) {
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--workspace-paper) 97%, var(--text-primary)) !important;
+  color: var(--text-primary) !important;
+  font: inherit;
+}
+
+.dialog .field > :global(.arco-input),
+.dialog .field :global(.arco-input-inner-wrapper) {
+  min-block-size: 38px;
+  border: 1px solid var(--workspace-line) !important;
+}
+
+.dialog .field :global(.arco-input-inner-wrapper) :global(.arco-input) {
+  min-block-size: 0;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.dialog .field :global(.arco-input)::placeholder {
+  color: var(--workspace-muted);
+  opacity: 1;
+}
+
+.dialog .field :global(.arco-input-inner-wrapper) :global(.arco-input-group-suffix) {
+  color: var(--workspace-muted);
+}
+
+.help {
+  margin: 0;
+  color: var(--workspace-muted);
+  font-size: 0.88em;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.status,
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-inline-size: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--workspace-line);
+  border-inline-start: 3px solid var(--workspace-focus);
+  border-radius: 7px;
+  color: var(--text-primary);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  border-inline-start-color: var(--workspace-error);
+}
+
+.error > :global(.i-icon) {
+  color: var(--workspace-error);
+  flex: none;
+}
+
+.footer {
+  justify-content: flex-end;
+}
+
+.dialog :is(.primaryButton, .secondaryButton, .textButton, .iconButton) {
+  min-block-size: 36px;
+  block-size: auto;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.dialog .iconButton {
+  inline-size: 34px;
+  padding: 0;
+  color: var(--text-primary);
+}
+
+.dialog :is(.secondaryButton, .textButton) {
+  color: var(--text-primary);
+}
+
+.dialog .secondaryButton {
+  border: 1px solid var(--workspace-line);
+  background: color-mix(in srgb, var(--workspace-paper) 96%, var(--text-primary));
+}
+
+.dialog .primaryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--text-primary);
+  background: var(--text-primary) !important;
+  color: var(--workspace-paper) !important;
+  font-weight: 600;
+}
+
+.dialog :is(.savedItem, .primaryButton, .secondaryButton, .textButton, .iconButton):hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--workspace-focus);
+}
+
+.dialog :is(button, input):focus-visible,
+.dialog .segments :global(.arco-radio-button):has(:focus-visible),
+.dialog .field :global(.arco-input-inner-wrapper):focus-within {
+  outline: 2px solid var(--workspace-focus) !important;
+  outline-offset: 2px;
+}
+
+.dialog .field :global(.arco-input-inner-wrapper) input:focus-visible {
+  outline: none !important;
+}
+
+.dialog :is(button, input):disabled,
+.dialog .segments :global(.arco-radio-disabled) {
+  opacity: 0.6;
+}
+
+@media (max-width: 590px) {
+  .layoutWithSaved {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .savedList {
+    max-block-size: 8em;
+  }
+}
+
+@media (forced-colors: active) {
+  .dialog {
+    --workspace-paper: Canvas;
+    --workspace-muted: CanvasText;
+    --workspace-line: ButtonText;
+    --workspace-focus: Highlight;
+    --workspace-error: CanvasText;
+  }
+
+  .dialog .segments :global(.arco-radio-checked),
+  .dialog .savedItem[aria-pressed='true'] {
+    outline: 1px solid Highlight;
+    outline-offset: -2px;
+  }
+}
