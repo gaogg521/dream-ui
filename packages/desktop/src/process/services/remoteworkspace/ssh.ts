@@ -216,6 +216,60 @@ async function openLocalTargetForward(
 }
 
 const releaseBase = 'https://github.com/gaogg521/dream-core/releases/download/';
+const archivePartSize = 8 * 1024 * 1024;
+const maxArchiveSize = 256 * 1024 * 1024;
+const archiveConcurrency = 3;
+
+function archiveRange(url: string, start: number, end: number, signal: AbortSignal): Promise<Response> {
+  return fetch(url, { signal, headers: { Range: 'bytes=' + start + '-' + end } });
+}
+
+function verifyRange(response: Response, start: number, end: number, size: number): void {
+  if (response.status !== 206 || response.headers.get('content-range') !== 'bytes ' + start + '-' + end + '/' + size) {
+    throw new Error('Invalid Dream Core release range');
+  }
+}
+
+async function downloadArchive(url: string, signal: AbortSignal): Promise<Buffer> {
+  const first = await archiveRange(url, 0, archivePartSize - 1, signal);
+  if (first.status === 200) {
+    if (Number(first.headers.get('content-length')) > maxArchiveSize)
+      throw new Error('Dream Core release is too large');
+    const bytes = Buffer.from(await first.arrayBuffer());
+    if (bytes.length > maxArchiveSize) throw new Error('Dream Core release is too large');
+    return bytes;
+  }
+
+  const range = /^bytes 0-\d+\/(\d+)$/.exec(first.headers.get('content-range') ?? '');
+  const size = Number(range?.[1]);
+  if (!Number.isSafeInteger(size) || size < 1 || size > maxArchiveSize) {
+    throw new Error('Invalid Dream Core release size');
+  }
+
+  const bytes = Buffer.allocUnsafe(size);
+  const firstEnd = Math.min(archivePartSize, size) - 1;
+  verifyRange(first, 0, firstEnd, size);
+  const firstPart = Buffer.from(await first.arrayBuffer());
+  if (firstPart.length !== firstEnd + 1) throw new Error('Incomplete Dream Core release range');
+  firstPart.copy(bytes);
+
+  for (let position = archivePartSize; position < size; position += archivePartSize * archiveConcurrency) {
+    const starts = Array.from({ length: archiveConcurrency }, (_, index) => position + index * archivePartSize).filter(
+      (start) => start < size
+    );
+    await Promise.all(
+      starts.map(async (start) => {
+        const end = Math.min(start + archivePartSize, size) - 1;
+        const response = await archiveRange(url, start, end, signal);
+        verifyRange(response, start, end, size);
+        const part = Buffer.from(await response.arrayBuffer());
+        if (part.length !== end - start + 1) throw new Error('Incomplete Dream Core release range');
+        part.copy(bytes, start);
+      })
+    );
+  }
+  return bytes;
+}
 
 export async function downloadCore(version: string, target: string, signal: AbortSignal): Promise<Buffer> {
   if (!/^v\d+\.\d+\.\d+$/.test(version) || !/^(x86_64|aarch64)-unknown-linux-gnu$/.test(target)) {
@@ -223,16 +277,15 @@ export async function downloadCore(version: string, target: string, signal: Abor
   }
   const asset = 'dreamcore-' + version + '-' + target + '.tar.gz';
   const base = releaseBase + version + '/';
-  const [archiveResponse, checksumResponse] = await Promise.all([
-    fetch(base + asset, { signal }),
+  const [archive, checksumResponse] = await Promise.all([
+    downloadArchive(base + asset, signal),
     fetch(base + 'dreamcore-checksums.txt', { signal }),
   ]);
-  if (!archiveResponse.ok || !checksumResponse.ok) throw new Error('Dream Core release download failed');
+  if (!checksumResponse.ok) throw new Error('Dream Core release download failed');
   const checksum = (await checksumResponse.text())
     .split(/\r?\n/)
     .map((line) => line.trim().split(/\s+/))
     .find(([, name]) => name === asset)?.[0];
-  const archive = Buffer.from(await archiveResponse.arrayBuffer());
   if (!checksum || createHash('sha256').update(archive).digest('hex') !== checksum) {
     throw new Error('Dream Core release checksum mismatch');
   }

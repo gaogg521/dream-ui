@@ -71,6 +71,32 @@ describe('remote workspace release verification', () => {
     await expect(downloadCore(version, target, new AbortController().signal)).rejects.toThrow('checksum mismatch');
   });
 
+  it('verifies and reassembles a release served in byte ranges', async () => {
+    const partSize = 8 * 1024 * 1024;
+    const payload = Buffer.alloc(partSize + 19, 17);
+    payload.fill(42, partSize);
+    const requests: string[] = [];
+    const digest = createHash('sha256').update(payload).digest('hex');
+    vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+      if (url.endsWith('dreamcore-checksums.txt')) {
+        return new Response(digest + '  dreamcore-v0.1.109-x86_64-unknown-linux-gnu.tar.gz\n');
+      }
+      const range = new Headers(options.headers).get('range') ?? '';
+      requests.push(range);
+      const [, rawStart, rawEnd] = /^bytes=(\d+)-(\d+)$/.exec(range) ?? [];
+      const start = Number(rawStart);
+      const end = Math.min(Number(rawEnd), payload.length - 1);
+      return new Response(new Uint8Array(payload.subarray(start, end + 1)), {
+        status: 206,
+        headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/' + payload.length },
+      });
+    });
+
+    const downloaded = await downloadCore(version, target, new AbortController().signal);
+    expect(downloaded.equals(payload)).toBe(true);
+    expect(requests).toEqual(['bytes=0-8388607', 'bytes=8388608-8388626']);
+  });
+
   it('rejects an unrecognized release target before any network request', async () => {
     const fetcher = vi.fn();
     vi.stubGlobal('fetch', fetcher);
