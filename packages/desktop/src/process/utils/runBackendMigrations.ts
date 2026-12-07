@@ -4,6 +4,7 @@
 
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { app } from 'electron';
 import { resolveTrialBrokerUrl } from '@dream/web-host';
 import { migrateConfigStorage, migrateLegacyMcpConfigToDb, migrateProviders } from '@/common/config/configMigration';
@@ -33,6 +34,7 @@ import { startExportPdfMcpServer } from '@process/services/exportPdfMcpServer';
 import { startTeamKnowledgeMcpServer } from '@process/services/teamKnowledgeMcpServer';
 import { startMediaMcpServer } from '@process/services/mediaJob';
 import { getBuiltinMcpScriptPath, type ProcessConfig as ProcessConfigType } from './initStorage';
+import { planBuiltinScriptRepairs } from './builtinMcpScriptRepair';
 import { getOrCreateAnalyticsId } from './analyticsId';
 import { migrateAssistantsToBackend } from './migrateAssistants';
 import { migrateOneCustomAgents } from '@process/services/oneMigration/importOneCustomAgents';
@@ -721,6 +723,45 @@ async function renameLegacyBuiltinMcpServers(servers: IMcpServer[]): Promise<IMc
   return next;
 }
 
+/**
+ * 内置 MCP 启动脚本路径自愈：每次启动把记录对齐到本安装的真实脚本。
+ *
+ * 从不抛出。这里一旦抛错会中断整个 MCP 引导，所有内置工具一起注册失败。
+ *
+ * Realign built-in MCP script paths on every launch. Never throws: an escape here
+ * aborts the whole bootstrap and every built-in tool stays unregistered.
+ */
+async function repairBuiltinMcpScriptPaths(): Promise<void> {
+  try {
+    const servers = (await mcpService.listServers.invoke()) ?? [];
+    const plans = planBuiltinScriptRepairs(servers, {
+      resolveScriptPath: (fileName) => getBuiltinMcpScriptPath(fileName.replace(/\.js$/, '')),
+      fileExists: (absolutePath) => existsSync(absolutePath),
+      onSkip: (name, reason) =>
+        console.warn('[Migration] builtin MCP script repair skipped, name: %s, reason: %s', name, reason),
+    });
+    for (const plan of plans) {
+      const row = servers.find((server) => server.id === plan.id);
+      if (!row || row.transport.type !== 'stdio') continue;
+      console.info(
+        '[Migration] builtin MCP script path drifted, name: %s, from: %s, to: %s',
+        plan.name,
+        plan.fromPath,
+        plan.toPath
+      );
+      await mcpService.updateServer.invoke({
+        id: plan.id,
+        data: {
+          transport: { ...row.transport, args: plan.args },
+          original_json: plan.originalJson,
+        },
+      });
+    }
+  } catch (error) {
+    console.warn('[Migration] builtin MCP script path repair failed', error);
+  }
+}
+
 async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<void> {
   const [backendPrefs, fileImageConfig, providers] = await Promise.all([
     fetchBackendClientPreferences(),
@@ -994,6 +1035,8 @@ async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<vo
       browserServerUpdated = true;
     }
   }
+
+  await repairBuiltinMcpScriptPaths();
 
   console.info(
     '[Migration] MCP bootstrap completed, imported %d missing defaults, updated image server: %s, updated browser server: %s, image config source: %s, image enabled: %s, updated export-pdf server: %s, updated team-knowledge server: %s',

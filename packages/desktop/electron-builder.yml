@@ -364,6 +364,9 @@ asarUnpack:
   - 'out/main/builtin-mcp-export-pdf.js'
   - 'out/main/builtin-mcp-team-knowledge.js'
   - 'out/main/builtin-mcp-browser.js'
+  # Added without these two, both stayed inside app.asar and node could not spawn them
+  - 'out/main/builtin-mcp-web-search.js'
+  - 'out/main/builtin-mcp-page-reader.js'
   - 'out/main/browser-runtime/**/*'
   - 'out/main/team-mcp-stdio.js'
 
