@@ -34,10 +34,18 @@ import {
   parsePeRef,
   resolveTransferOp,
   serializePeRef,
+  treeContainsKey,
 } from './explorerModel';
 import { openProject, select, setExpandedKeys } from './explorerStore';
 import { initExplorerRuntime } from './monitorTransport';
 import { useExplorerView } from './useExplorerView';
+
+// arco's default-size Tree row height: `.arco-tree-node-switcher { height:
+// 32px }` combined with `.arco-tree-node-title`'s padding/line-height nets
+// the same ~32px, per the compiled Tree/style/index.css. Used as
+// virtualListProps.itemHeight below (`isStaticItemHeight` is left at arco's
+// default of false, so this is a hint rather than a hard assumption).
+const TREE_ROW_HEIGHT_PX = 32;
 
 export type ExplorerPanelProps = {
   projectId: string;
@@ -116,19 +124,44 @@ export const ExplorerPanel: React.FC<ExplorerPanelProps> = ({
   // once when a selection's node first appears, not on every tree delta).
   const containerRef = useRef<HTMLDivElement>(null);
   const scrolledSelectionRef = useRef<string | null>(null);
+  // Arco's Tree is a class component exposing a public `scrollIntoView`
+  // instance method — see the scroll-into-view effect below for why this is
+  // used instead of a DOM query.
+  const treeRef = useRef<InstanceType<typeof Tree>>(null);
+  // Measured pixel height of containerRef, fed to Tree's virtualListProps so
+  // it knows the viewport size. A large mounted directory (e.g. a user's
+  // Desktop or app-data folder) can expand to tens of thousands of nodes;
+  // without virtualization arco renders every one as a real DOM element,
+  // which has been observed to freeze the renderer's main thread. Stays 0
+  // until the first ResizeObserver callback lands, during which Tree renders
+  // unvirtualized for one frame (virtualListProps omitted below).
+  const [treeViewportHeight, setTreeViewportHeight] = useState(0);
 
   // Wire the WS runtime once.
   useEffect(() => {
     initExplorerRuntime();
   }, []);
 
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver((entries) => {
+      const height = entries[0]?.contentRect.height;
+      if (height) setTreeViewportHeight(height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   // Bring the selected node into view — e.g. after a search reveal expands a
   // deep path, the newly-selected file may be off-screen. Runs when the
-  // selection changes and again as treeData fills in (reveal subscribes async),
-  // scrolling once the selected node is actually in the DOM.
-  // NOTE: the tree is not virtualized, so every node is a real DOM element and
-  // scrollIntoView works. If virtual scrolling is enabled later, switch to
-  // arco's scrollTo API (the off-screen node won't be in the DOM).
+  // selection changes and again as treeData fills in (reveal subscribes async).
+  // Uses arco's own Tree.scrollIntoView (an instance method, not a DOM API)
+  // rather than querySelector('.arco-tree-node-selected') + Element.scrollIntoView:
+  // once virtualized, an off-screen node isn't rendered as a DOM element at
+  // all, so a DOM query would silently find nothing. Tree.scrollIntoView
+  // handles both the virtualized (VirtualList.scrollTo) and non-virtualized
+  // case internally.
   useEffect(() => {
     const key = view.selected;
     if (!key) {
@@ -136,11 +169,12 @@ export const ExplorerPanel: React.FC<ExplorerPanelProps> = ({
       return;
     }
     if (scrolledSelectionRef.current === key) return;
-    const node = containerRef.current?.querySelector('.arco-tree-node-selected');
-    if (node) {
-      node.scrollIntoView({ block: 'nearest' });
-      scrolledSelectionRef.current = key;
-    }
+    // Only "consume" the pending scroll once the node has actually arrived in
+    // treeData — otherwise (deep search reveal still expanding ancestors) we'd
+    // give up on the first tick and never retry as later ticks fill it in.
+    if (!treeContainsKey(view.treeData, key)) return;
+    treeRef.current?.scrollIntoView(key);
+    scrolledSelectionRef.current = key;
   }, [view.selected, view.treeData]);
 
   // (Re)open the project when it changes. openProject is guarded: same
@@ -148,27 +182,6 @@ export const ExplorerPanel: React.FC<ExplorerPanelProps> = ({
   useEffect(() => {
     openProject(projectId, roots);
   }, [projectId, roots]);
-
-  // Bring the selected node into view — e.g. after a search reveal expands a
-  // deep path, the newly-selected file may be off-screen. Runs when the
-  // selection changes and again as treeData fills in (reveal subscribes async),
-  // scrolling once the selected node is actually in the DOM.
-  // NOTE: the tree is not virtualized, so every node is a real DOM element and
-  // scrollIntoView works. If virtual scrolling is enabled later, switch to
-  // arco's scrollTo API (the off-screen node won't be in the DOM).
-  useEffect(() => {
-    const key = view.selected;
-    if (!key) {
-      scrolledSelectionRef.current = null;
-      return;
-    }
-    if (scrolledSelectionRef.current === key) return;
-    const node = containerRef.current?.querySelector('.arco-tree-node-selected');
-    if (node) {
-      node.scrollIntoView({ block: 'nearest' });
-      scrolledSelectionRef.current = key;
-    }
-  }, [view.selected, view.treeData]);
 
   const handleExpand: TreeProps['onExpand'] = (expandedKeys) => {
     setExpandedKeys(expandedKeys.map(String));
@@ -535,10 +548,28 @@ export const ExplorerPanel: React.FC<ExplorerPanelProps> = ({
           backgrounds in arco-override.css (selected = --color-fill-3), so a
           revealed/selected node has a clearly visible highlight. */}
       <Tree
+        ref={treeRef}
         className='workspace-tree'
         treeData={view.treeData as TreeProps['treeData']}
         expandedKeys={view.expanded}
         selectedKeys={view.selected ? [view.selected] : []}
+        /* 挂载大目录（数万节点）时，不开虚拟化会把每个节点都渲染成真实 DOM
+           元素，导致主线程长时间卡死（曾实测 13 万 DOM 节点、4 秒长任务）。
+           itemHeight 取自 arco 默认尺寸 Tree 行的实际渲染高度（switcher 32px
+           +标题 padding/line-height，参见 node_modules 内编译后的
+           Tree/style/index.css），height 来自 ResizeObserver 实测的容器像素
+           高度，首次测量完成前为 0 时不传 virtualListProps（该帧退化为非虚拟
+           化渲染，和过去行为一致）。
+           Without virtualization, mounting a large directory (tens of
+           thousands of nodes) renders every node as a real DOM element,
+           which has been observed to freeze the main thread for seconds.
+           itemHeight matches arco's default-size Tree row height; height
+           comes from the ResizeObserver measurement above and is omitted
+           (falling back to non-virtualized rendering, as before) until the
+           first measurement lands. */
+        virtualListProps={
+          treeViewportHeight > 0 ? { height: treeViewportHeight, itemHeight: TREE_ROW_HEIGHT_PX } : undefined
+        }
         /* 让节点标题块（arco 的点击目标 .arco-tree-node-title）铺满整行剩余宽度：
            blockNode 给它加 .arco-tree-node-title-block { flex: 1 }，于是箭头右侧
            那片空白也成为有效点击区域，而不是只有图标+文字那一小段。行的

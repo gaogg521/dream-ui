@@ -27,6 +27,7 @@ import {
   resolveTransferOp,
   serializePeRef,
   subtreeKeys,
+  treeContainsKey,
 } from '@/renderer/pages/conversation/explorer/explorerModel';
 import type { DragPeRef, ExplorerMenuCaps } from '@/renderer/pages/conversation/explorer/explorerModel';
 
@@ -337,6 +338,40 @@ describe('buildTreeData', () => {
     ]);
     // roots stay as given (not alphabetized) — only children are sorted.
     expect(tree.map((n) => n.title)).toEqual(['zzz', 'aaa']);
+  });
+});
+
+describe('treeContainsKey', () => {
+  it('finds a top-level key', () => {
+    const tree = buildTreeData(new Map([[peKey('pe1', ''), [file('a.ts')]]]), set(peKey('pe1', '')), [
+      { pe_id: 'pe1', title: 'app' },
+    ]);
+    expect(treeContainsKey(tree, peKey('pe1', 'a.ts'))).toBe(true);
+  });
+
+  it('finds a key nested under an expanded directory', () => {
+    const cache: FactCache = new Map([
+      [peKey('pe1', ''), [dir('src')]],
+      [peKey('pe1', 'src'), [file('main.ts')]],
+    ]);
+    const tree = buildTreeData(cache, set(peKey('pe1', ''), peKey('pe1', 'src')), [{ pe_id: 'pe1', title: 'app' }]);
+    expect(treeContainsKey(tree, peKey('pe1', 'src/main.ts'))).toBe(true);
+  });
+
+  it('returns false for a key under a directory that has not been expanded yet', () => {
+    // Lazy loading: 'src' is in the tree but collapsed, so its children
+    // (including the target file) haven't arrived from the backend at all --
+    // this is the "keep retrying" case the scroll-into-view effect relies on.
+    const cache: FactCache = new Map([
+      [peKey('pe1', ''), [dir('src')]],
+      [peKey('pe1', 'src'), [file('main.ts')]],
+    ]);
+    const tree = buildTreeData(cache, set(peKey('pe1', '')), [{ pe_id: 'pe1', title: 'app' }]);
+    expect(treeContainsKey(tree, peKey('pe1', 'src/main.ts'))).toBe(false);
+  });
+
+  it('returns false for an empty tree', () => {
+    expect(treeContainsKey([], peKey('pe1', 'a.ts'))).toBe(false);
   });
 });
 

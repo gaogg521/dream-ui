@@ -366,6 +366,20 @@ export function buildTreeData(cache: FactCache, expanded: ReadonlySet<PeKey>, ro
   });
 }
 
+/**
+ * Whether `key` is present anywhere in `nodes` (lazily-loaded tree data).
+ * Used to tell a "node not loaded yet" miss apart from a "node loaded but
+ * off-screen" hit — e.g. deciding whether a pending scroll-to-selection
+ * should retry on the next tree update or has done all it can.
+ */
+export function treeContainsKey(nodes: TreeNode[], key: PeKey): boolean {
+  for (const node of nodes) {
+    if (node.key === key) return true;
+    if (node.children && treeContainsKey(node.children, key)) return true;
+  }
+  return false;
+}
+
 // ── File operations (A): pure request builders ──────────────────────────────
 // The tree only knows `{pe_id, relative_path}`, so file ops map to WS fs/*
 // commands over that identity (never absolute paths). Scope: rename + delete,
