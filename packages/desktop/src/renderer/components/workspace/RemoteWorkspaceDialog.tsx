@@ -1,5 +1,4 @@
 import { ipcBridge } from '@/common';
-import DreamSelect from '@/renderer/components/base/DreamSelect';
 import type {
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
@@ -149,49 +148,68 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
     >
       <Space direction='vertical' className='w-full' size={14}>
         {profiles.length > 0 && (
-          <div className='flex items-end gap-8px'>
-            <label className='min-w-0 flex-1'>
-              <span className='block mb-4px'>{t('guid.remoteWorkspace.saved')}</span>
-              <DreamSelect
-                value={selected}
-                disabled={Boolean(stage)}
-                aria-label={t('guid.remoteWorkspace.saved')}
-                onChange={select}
-                options={[
-                  { value: '', label: t('guid.remoteWorkspace.newConnection') },
-                  ...profiles.map((item) => ({ value: item.id, label: item.target + ' · ' + item.directory })),
-                ]}
-              />
-            </label>
-            {openWindows.includes(selected) && (
-              <Button disabled={Boolean(stage)} onClick={() => void disconnect()}>
-                {t('guid.remoteWorkspace.disconnect')}
+          <div>
+            <span id='remote-workspace-saved-label' className='block mb-4px'>
+              {t('guid.remoteWorkspace.saved')}
+            </span>
+            <div
+              role='group'
+              aria-labelledby='remote-workspace-saved-label'
+              className='flex flex-col gap-4px max-h-120px overflow-y-auto'
+            >
+              {profiles.map((item) => {
+                const label = item.target + ' · ' + item.directory;
+                return (
+                  <Button
+                    key={item.id}
+                    type={selected === item.id ? 'secondary' : 'text'}
+                    aria-pressed={selected === item.id}
+                    disabled={Boolean(stage)}
+                    className='w-full text-left'
+                    title={label}
+                    onClick={() => select(item.id)}
+                  >
+                    <span className='block truncate'>{label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+            <div className='flex flex-wrap gap-8px mt-4px'>
+              <Button size='small' type='text' disabled={!selected || Boolean(stage)} onClick={() => select('')}>
+                {t('guid.remoteWorkspace.newConnection')}
               </Button>
-            )}
-            <Button disabled={!selected || Boolean(stage)} onClick={remove}>
-              {t('guid.remoteWorkspace.forget')}
-            </Button>
+              {openWindows.includes(selected) && (
+                <Button size='small' disabled={Boolean(stage)} onClick={() => void disconnect()}>
+                  {t('guid.remoteWorkspace.disconnect')}
+                </Button>
+              )}
+              <Button size='small' disabled={!selected || Boolean(stage)} onClick={remove}>
+                {t('guid.remoteWorkspace.forget')}
+              </Button>
+            </div>
           </div>
         )}
-        <label className='block'>
-          <span className='block mb-4px'>{t('guid.remoteWorkspace.environment')}</span>
-          <DreamSelect
+        <div>
+          <span id='remote-workspace-kind-label' className='block mb-4px'>
+            {t('guid.remoteWorkspace.environment')}
+          </span>
+          <Radio.Group
+            type='button'
             value={kind}
             disabled={Boolean(stage)}
-            aria-label={t('guid.remoteWorkspace.environment')}
+            aria-labelledby='remote-workspace-kind-label'
             onChange={(value: NonNullable<RemoteWorkspaceProfile['kind']>) => {
               setKind(value);
               setTarget('');
               setPassword('');
               setError(undefined);
             }}
-            options={[
-              { value: 'ssh', label: 'SSH' },
-              ...(navigator.platform.startsWith('Win') ? [{ value: 'wsl', label: 'WSL' }] : []),
-              { value: 'docker', label: 'Docker' },
-            ]}
-          />
-        </label>
+          >
+            <Radio value='ssh'>SSH</Radio>
+            {navigator.platform.startsWith('Win') && <Radio value='wsl'>WSL</Radio>}
+            <Radio value='docker'>Docker</Radio>
+          </Radio.Group>
+        </div>
         <div className='flex items-start gap-8px'>
           <label className='min-w-0 flex-1'>
             <span className='block mb-4px'>
