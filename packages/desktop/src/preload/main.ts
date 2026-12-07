@@ -11,6 +11,28 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { ADAPTER_BRIDGE_EVENT_KEY } from '../common/adapter/constant';
 import type { OfflineOfficeApi, OfficeEvent } from '../common/types/offlineOffice';
 import type { FeedbackSubmission } from '../common/types/feedbackDiagnostics';
+import {
+  REMOTE_WORKSPACE_CANCEL,
+  REMOTE_WORKSPACE_CHANNEL,
+  REMOTE_WORKSPACE_DISCONNECT,
+  REMOTE_WORKSPACE_OPEN_WINDOWS,
+  REMOTE_WORKSPACE_PROGRESS,
+  type RemoteWorkspaceProfile,
+  type RemoteWorkspaceStage,
+} from '../common/types/remoteWorkspace';
+
+contextBridge.exposeInMainWorld('remoteWorkspace', {
+  connect: (profile: RemoteWorkspaceProfile, password?: string) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password),
+  cancel: () => ipcRenderer.send(REMOTE_WORKSPACE_CANCEL),
+  disconnect: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_DISCONNECT, id),
+  openWindows: () => ipcRenderer.invoke(REMOTE_WORKSPACE_OPEN_WINDOWS),
+  onProgress: (callback: (stage: RemoteWorkspaceStage) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, stage: RemoteWorkspaceStage) => callback(stage);
+    ipcRenderer.on(REMOTE_WORKSPACE_PROGRESS, listener);
+    return () => ipcRenderer.removeListener(REMOTE_WORKSPACE_PROGRESS, listener);
+  },
+});
 const offlineOffice: OfflineOfficeApi = {
   open: (request) => ipcRenderer.invoke('offline-office:open', request),
   unlock: (id) => ipcRenderer.invoke('offline-office:unlock', id),

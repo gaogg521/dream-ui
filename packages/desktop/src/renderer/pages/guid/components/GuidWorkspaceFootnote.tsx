@@ -5,8 +5,9 @@
 import { ipcBridge } from '@/common';
 import { addRecentWorkspace, getRecentWorkspaces } from '@/renderer/components/workspace';
 import { DreamInlineSearchInput } from '@/renderer/components/base';
-import { Tooltip } from '@arco-design/web-react';
-import { Close, Down } from '@icon-park/react';
+import { Button, Tooltip } from '@arco-design/web-react';
+import { Close, Down, Server } from '@icon-park/react';
+import RemoteWorkspaceDialog from '@renderer/components/workspace/RemoteWorkspaceDialog';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -54,6 +55,8 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
   const { t } = useTranslation();
   const recentWorkspaces = getRecentWorkspaces();
   const [open, setOpen] = useState(false);
+  const [remoteOpen, setRemoteOpen] = useState(false);
+  const canConnectRemote = Boolean(window.remoteWorkspace);
   const [searchQuery, setSearchQuery] = useState('');
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
   const triggerRef = useRef<HTMLButtonElement | HTMLDivElement>(null);
@@ -188,6 +191,19 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
             <PlusIcon />
             <span>{t('team.create.chooseDifferentFolder')}</span>
           </div>
+          {canConnectRemote && (
+            <Button
+              type='text'
+              className={styles.wsDropdownItem}
+              icon={<Server theme='outline' size={14} />}
+              onClick={() => {
+                closeDropdown();
+                setRemoteOpen(true);
+              }}
+            >
+              {t('guid.remoteWorkspace.title')}
+            </Button>
+          )}
 
           <>
             <div className={styles.wsDropdownSep} />
@@ -220,6 +236,7 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
 
   return (
     <div className={styles.workspaceFootnote}>
+      {remoteOpen && <RemoteWorkspaceDialog onClose={() => setRemoteOpen(false)} />}
       {workspaceDir ? (
         <>
           <Tooltip content={workspaceDir} position='top'>
@@ -264,11 +281,11 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
             ref={triggerRef as React.RefObject<HTMLButtonElement>}
             className={styles.workspaceEmptyBtn}
             data-testid='workspace-selector-btn'
-            onClick={recentWorkspaces.length > 0 ? toggleOpen : handleBrowseWorkspace}
+            onClick={recentWorkspaces.length > 0 || canConnectRemote ? toggleOpen : handleBrowseWorkspace}
           >
             <FolderIcon size={14} />
             <span>{t('guid.workspace.workInProject')}</span>
-            {recentWorkspaces.length > 0 && (
+            {(recentWorkspaces.length > 0 || canConnectRemote) && (
               <Down
                 theme='outline'
                 size='12'

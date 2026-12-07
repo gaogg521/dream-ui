@@ -1,0 +1,267 @@
+import { spawn, type ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createServer, type Socket } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import type { RemoteWorkspaceProfile } from '@/common/types/remoteWorkspace';
+import type { PasswordTarget } from './password';
+
+// All remote arguments are transported as a single POSIX shell command.
+function quote(value: string): string {
+  return "'" + value.replaceAll("'", "'\\''") + "'";
+}
+
+function hasControlCharacters(value: string): boolean {
+  for (const character of value) {
+    const code = character.charCodeAt(0);
+    if (code < 32 || code === 127) return true;
+  }
+  return false;
+}
+
+export function validateProfile(value: RemoteWorkspaceProfile): void {
+  if (
+    !value ||
+    typeof value.id !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) ||
+    typeof value.target !== 'string' ||
+    !validTarget(value) ||
+    value.target.length > 255 ||
+    typeof value.directory !== 'string' ||
+    !value.directory.startsWith('/') ||
+    hasControlCharacters(value.directory) ||
+    value.directory.length > 4096 ||
+    (value.identityFile !== undefined &&
+      (typeof value.identityFile !== 'string' ||
+        value.identityFile.length > 4096 ||
+        hasControlCharacters(value.identityFile))) ||
+    (value.authentication !== undefined &&
+      ((value.authentication !== 'key' && value.authentication !== 'password') ||
+        (value.kind !== undefined && value.kind !== 'ssh'))) ||
+    (value.authentication === 'password' && value.identityFile !== undefined) ||
+    (value.port !== undefined && (!Number.isInteger(value.port) || value.port < 1 || value.port > 65535))
+  ) {
+    throw new Error('Invalid SSH workspace profile');
+  }
+}
+
+function validTarget(value: RemoteWorkspaceProfile): boolean {
+  if (value.kind === undefined || value.kind === 'ssh') {
+    return /^(?:[a-z\d_.-]+@)?(?:[a-z\d][a-z\d_.-]*|\[[a-f\d:]+\])$/i.test(value.target);
+  }
+  if (value.port !== undefined || value.identityFile !== undefined) return false;
+  if (value.kind === 'wsl') return process.platform === 'win32' && /^[a-z\d][a-z\d_. -]*$/i.test(value.target);
+  return value.kind === 'docker' && /^[a-z\d][a-z\d_.-]*$/i.test(value.target);
+}
+
+function sshArguments(profile: RemoteWorkspaceProfile): string[] {
+  const options = [
+    '-T',
+    '-o',
+    'BatchMode=yes',
+    '-o',
+    'StrictHostKeyChecking=yes',
+    '-o',
+    'ForwardAgent=no',
+    '-o',
+    'ForwardX11=no',
+    '-o',
+    'PermitLocalCommand=no',
+    '-o',
+    'RequestTTY=no',
+    '-o',
+    'RemoteCommand=none',
+    '-o',
+    'ConnectTimeout=12',
+    '-o',
+    'ServerAliveInterval=10',
+    '-o',
+    'ServerAliveCountMax=2',
+  ];
+  if (profile.port !== undefined) options.push('-p', String(profile.port));
+  if (profile.identityFile) options.push('-o', 'IdentitiesOnly=yes', '-i', profile.identityFile);
+  return options;
+}
+
+function shellCommand(shell: 'sh' | 'bash', script: string, args: string[]): string[] {
+  return [shell, '-c', script.replaceAll('\r\n', '\n'), 'one-work', ...args];
+}
+
+function targetInvocation(profile: RemoteWorkspaceProfile, command: string[]): { file: string; args: string[] } {
+  if (profile.kind === 'wsl') {
+    return { file: 'wsl.exe', args: ['--distribution', profile.target, '--exec', ...command] };
+  }
+  if (profile.kind === 'docker') {
+    return { file: 'docker', args: ['exec', '-i', '--', profile.target, ...command] };
+  }
+  return { file: 'ssh', args: [...sshArguments(profile), '--', profile.target, command.map(quote).join(' ')] };
+}
+
+export function runTargetCommand(
+  profile: RemoteWorkspaceProfile,
+  script: string,
+  args: string[],
+  signal: AbortSignal,
+  input?: Buffer,
+  passwordTarget?: PasswordTarget
+): Promise<string> {
+  const command = shellCommand('sh', script, args);
+  if (passwordTarget) return passwordTarget.run(command.map(quote).join(' '), signal, input);
+
+  const invocation = targetInvocation(profile, command);
+  return new Promise((resolve, reject) => {
+    const child = spawn(invocation.file, invocation.args, {
+      stdio: ['pipe', 'pipe', 'ignore'],
+      windowsHide: true,
+      signal,
+    });
+    let output = '';
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', (chunk: string) => {
+      output += chunk;
+      if (output.length > 16_384) child.kill();
+    });
+    child.stdin.on('error', () => {
+      // Premature EOF is reflected in the SSH process exit status.
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0 && output.length <= 16_384) resolve(output.trim());
+      else reject(new Error('Remote workspace command failed'));
+    });
+    child.stdin.end(input);
+  });
+}
+
+export type WorkspaceForward = { stop: () => void; onClose: (callback: () => void) => void };
+
+export async function openForward(
+  profile: RemoteWorkspaceProfile,
+  local: number,
+  remote: number
+): Promise<WorkspaceForward> {
+  if (profile.kind === 'wsl' || profile.kind === 'docker') return openLocalTargetForward(profile, local, remote);
+  const child = spawn(
+    'ssh',
+    [
+      ...sshArguments(profile),
+      '-o',
+      'ExitOnForwardFailure=yes',
+      '-N',
+      '-L',
+      '127.0.0.1:' + local + ':127.0.0.1:' + remote,
+      '--',
+      profile.target,
+    ],
+    { stdio: 'ignore', windowsHide: true }
+  );
+  child.on('error', () => {
+    // awaitForward handles startup or exit failures.
+  });
+  return {
+    stop: () => {
+      child.kill();
+    },
+    onClose: (callback) => {
+      if (child.exitCode !== null || child.signalCode !== null) queueMicrotask(callback);
+      else child.once('close', callback);
+    },
+  };
+}
+
+// WSL and Docker transport TCP over their byte-preserving exec streams. The
+// Core port can stay on the target's loopback even with container isolation.
+async function openLocalTargetForward(
+  profile: RemoteWorkspaceProfile,
+  local: number,
+  remote: number
+): Promise<WorkspaceForward> {
+  const connections = new Map<Socket, ChildProcess>();
+  const bridge =
+    'exec 3<>"/dev/tcp/127.0.0.1/$1" || exit 1; cat <&3 & reader=$!; trap \'kill "$reader" 2>/dev/null || :\' EXIT; cat >&3';
+  const command = targetInvocation(profile, shellCommand('bash', bridge, [String(remote)]));
+  const server = createServer((socket) => {
+    const child = spawn(command.file, command.args, { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    connections.set(socket, child);
+    child.on('error', () => socket.destroy());
+    child.stdin.on('error', () => socket.destroy());
+    child.once('close', () => socket.destroy());
+    socket.on('error', () => socket.destroy());
+    socket.once('close', () => {
+      connections.delete(socket);
+      child.kill();
+    });
+    socket.pipe(child.stdin);
+    child.stdout.pipe(socket);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(local, '127.0.0.1', () => {
+      server.off('error', reject);
+      resolve();
+    });
+  });
+  server.on('error', () => server.close());
+  return {
+    stop: () => {
+      for (const [socket, child] of connections) {
+        socket.destroy();
+        child.kill();
+      }
+      server.close();
+    },
+    onClose: (callback) => {
+      server.once('close', callback);
+    },
+  };
+}
+
+const releaseBase = 'https://github.com/gaogg521/dream-core/releases/download/';
+
+export async function downloadCore(version: string, target: string, signal: AbortSignal): Promise<Buffer> {
+  if (!/^v\d+\.\d+\.\d+$/.test(version) || !/^(x86_64|aarch64)-unknown-linux-gnu$/.test(target)) {
+    throw new Error('Invalid Dream Core release');
+  }
+  const asset = 'dreamcore-' + version + '-' + target + '.tar.gz';
+  const base = releaseBase + version + '/';
+  const [archiveResponse, checksumResponse] = await Promise.all([
+    fetch(base + asset, { signal }),
+    fetch(base + 'dreamcore-checksums.txt', { signal }),
+  ]);
+  if (!archiveResponse.ok || !checksumResponse.ok) throw new Error('Dream Core release download failed');
+  const checksum = (await checksumResponse.text())
+    .split(/\r?\n/)
+    .map((line) => line.trim().split(/\s+/))
+    .find(([, name]) => name === asset)?.[0];
+  const archive = Buffer.from(await archiveResponse.arrayBuffer());
+  if (!checksum || createHash('sha256').update(archive).digest('hex') !== checksum) {
+    throw new Error('Dream Core release checksum mismatch');
+  }
+  return archive;
+}
+
+export async function awaitForward(
+  child: WorkspaceForward,
+  local: number,
+  version: string,
+  signal: AbortSignal
+): Promise<void> {
+  let exited = false;
+  child.onClose(() => {
+    exited = true;
+  });
+  for (let attempt = 0; attempt < 45; attempt++) {
+    if (exited) break;
+    signal.throwIfAborted();
+    try {
+      const response = await fetch('http://127.0.0.1:' + local + '/health', {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(1_000)]),
+      });
+      const status = (await response.json()) as { status?: string; version?: string };
+      if (response.ok && status.status === 'ok' && status.version === version.slice(1)) return;
+    } catch {
+      // Forwarding and the remote listener may not be ready yet.
+    }
+    await delay(300, undefined, { signal });
+  }
+  throw new Error('Dream Core forwarding is unavailable');
+}
