@@ -142,6 +142,7 @@
   "browser": {
     "newTab": "Nova aba",
     "addressPlaceholder": "Digite uma URL ou pesquise",
+    "openInExternalBrowser": "Abrir no navegador padrão",
     "agentActiveTooltip": "O agente está operando esta aba",
     "tabLimitReached": "Limite de abas atingido ({{count}}). A aba mais antiga foi reutilizada.",
     "agentFirstUseTitle": "O agente está usando o navegador interno",

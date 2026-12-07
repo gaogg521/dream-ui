@@ -2564,6 +2564,7 @@ export type I18nKey =
   | 'preview.browser.agentFirstUseContent'
   | 'preview.browser.agentFirstUseTitle'
   | 'preview.browser.newTab'
+  | 'preview.browser.openInExternalBrowser'
   | 'preview.browser.tabLimitReached'
   | 'preview.browser.tool.click'
   | 'preview.browser.tool.closePage'

@@ -86,13 +86,21 @@ export const maybeNotifyFirstAgentBrowserUse = (): void => {
  * 「面板自己冒出来」仍需要一句话解释为什么 —— 尤其是首次之后（一次性提示已用过）
  * 的场景。由调用方节流，这里不设去重。
  *
+ * 这条提示本身已经把"谁在控制面板"说清楚了，所以顺带消费掉一次性提示的标记：
+ * 否则两条提示会在面板第一次被自动打开时同时弹出，内容大半重复。
+ *
  * Notice shown when the panel is auto-opened on the agent's behalf. The agent's
  * browser tools used to fail outright with the panel closed; auto-opening replaces
  * that error with the panel appearing. But a panel appearing on its own still
  * needs one sentence of explanation — especially after the first time (the
  * one-time notice is spent). Throttling is the caller's job; no dedup here.
+ *
+ * This notice already explains who is driving the panel, so it also consumes the
+ * one-time-notice flag: otherwise both notices would fire together the first time
+ * the panel auto-opens, with largely overlapping content.
  */
 export const notifyAgentOpenedBrowserPanel = (): void => {
+  rememberNotified();
   Notification.info({
     title: i18next.t('preview.browser.agentAutoOpened'),
     content: i18next.t('preview.browser.agentFirstUseContent'),

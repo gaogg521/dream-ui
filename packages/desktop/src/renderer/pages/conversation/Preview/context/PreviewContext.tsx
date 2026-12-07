@@ -1609,8 +1609,14 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
         generating.size === 0 || (current && generating.has(current)) ? current : generating.values().next().value;
       if (!owner || owner === current) {
         openBrowserTab();
+        // notifyAgentOpenedBrowserPanel() 已经消费了一次性提示标记，这里不再
+        // 额外叫 maybeNotifyFirstAgentBrowserUse()，否则两条内容相近的提示
+        // 会在面板第一次被自动打开时同时弹出。
+        // notifyAgentOpenedBrowserPanel() already consumes the one-time-notice
+        // flag, so maybeNotifyFirstAgentBrowserUse() is deliberately not called
+        // here too — otherwise two overlapping notices would fire together the
+        // first time the panel auto-opens.
         notifyAgentOpenedBrowserPanel();
-        maybeNotifyFirstAgentBrowserUse();
         return;
       }
       const tabId = `browser-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;

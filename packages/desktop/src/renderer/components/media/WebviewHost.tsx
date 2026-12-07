@@ -559,6 +559,21 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     webviewRef.current?.reload();
   }, []);
 
+  /**
+   * 在系统默认浏览器中打开当前页面。用户登录态只存在于这个 webview 的持久化
+   * partition 里，系统浏览器不共享，但有些页面（需要摄像头/文件系统权限、
+   * 第三方登录跳转等）本来就更适合离开沙箱环境去外部浏览器完成。
+   *
+   * Open the current page in the system's default browser. Sign-in state lives
+   * only in this webview's persistent partition and is not shared with the
+   * system browser, but some pages (camera/filesystem permissions, third-party
+   * login redirects) are simply better finished outside the sandboxed webview.
+   */
+  const handleOpenExternal = useCallback(() => {
+    if (!currentUrl || currentUrl === 'about:blank') return;
+    void ipcBridge.shell.openExternal.invoke(currentUrl);
+  }, [currentUrl]);
+
   // URL bar submit
   const handleUrlSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -763,6 +778,18 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
               placeholder={t('preview.browser.addressPlaceholder')}
             />
           </form>
+          <button
+            onClick={handleOpenExternal}
+            disabled={!currentUrl || currentUrl === 'about:blank'}
+            className='toolbar-btn icon-btn'
+            title={t('preview.browser.openInExternalBrowser')}
+          >
+            <svg width={16} height={16} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2'>
+              <path d='M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6' />
+              <polyline points='15 3 21 3 21 9' />
+              <line x1='10' y1='14' x2='21' y2='3' />
+            </svg>
+          </button>
         </div>
       )}
 

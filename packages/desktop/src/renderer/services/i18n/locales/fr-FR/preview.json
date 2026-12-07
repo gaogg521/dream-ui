@@ -142,6 +142,7 @@
   "browser": {
     "newTab": "Nouvel onglet",
     "addressPlaceholder": "Saisissez une URL ou recherchez",
+    "openInExternalBrowser": "Ouvrir dans le navigateur par défaut",
     "agentActiveTooltip": "L'agent utilise cet onglet",
     "tabLimitReached": "Limite d'onglets atteinte ({{count}}). L'onglet le plus ancien a été réutilisé.",
     "agentFirstUseTitle": "L'agent utilise le navigateur intégré",
