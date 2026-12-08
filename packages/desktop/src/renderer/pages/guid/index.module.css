@@ -221,7 +221,7 @@
   border: none;
   border-radius: 6px;
   overflow: hidden;
-  max-width: 280px;
+  max-width: min(100%, 280px);
 }
 
 .workspacePillMain {
@@ -248,10 +248,20 @@
   background: var(--color-fill-3);
 }
 
+.workspacePillHost {
+  max-inline-size: 155px;
+}
+
+.workspacePillHost,
 .workspacePillName {
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.workspaceLocation {
+  overflow-wrap: anywhere;
 }
 
 .workspacePillClose {

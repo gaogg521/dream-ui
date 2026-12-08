@@ -42,7 +42,7 @@ type UseGuidInputOptions = {
 export const useGuidInput = ({ locationState }: UseGuidInputOptions): GuidInputResult => {
   const [input, setInput] = useState('');
   const [files, setFiles] = useState<ChatFileRef[]>([]);
-  const [dir, setDir] = useState<string>('');
+  const [dir, setDir] = useState(() => window.remoteWorkspaceIdentity?.directory ?? '');
   const [isInputFocused, setIsInputFocused] = useState(false);
   const [loading, setLoading] = useState(false);
 

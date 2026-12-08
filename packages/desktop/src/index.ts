@@ -52,6 +52,7 @@ import { setInitialLanguage } from '@process/services/i18n';
 import { createDevOverlayIcon, DEV_TAG, isDevBuild } from '@process/utils/devBadge';
 import { setupApplicationMenu } from './process/utils/appMenu';
 import { startWebHost } from '@dream/web-host';
+import { registerRemoteWorkspace } from '@process/services/remoteworkspace';
 import { initializeZoomFactor, setupZoomForWindow } from './process/utils/zoom';
 import { hydrateWindowsProcessPath } from './process/startup/windowsPath';
 import { registerWindowsAppUserModelId } from './process/startup/windowsAppUserModelId';
@@ -335,6 +336,11 @@ let isExplicitQuit = false;
 let appReadyDone = false;
 
 let mainWindow: BrowserWindow;
+registerRemoteWorkspace(
+  () => mainWindow ?? null,
+  path.join(__dirname, '../renderer'),
+  app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
+);
 const backendManager = new BackendLifecycleManager(
   {
     version: app.getVersion(),

@@ -473,6 +473,18 @@ describe('GuidPage', () => {
     expect(capturedGuidInputCardProps.at(-1)?.focusRequestKey).toBeUndefined();
   });
 
+  it('keeps the connected remote directory when a new chat resets the workspace', () => {
+    window.remoteWorkspaceIdentity = { target: 'dev@remote.example', directory: '/remote/project' };
+    guidInputMock.setDir.mockClear();
+    try {
+      render(<GuidPage />);
+      expect(guidInputMock.setDir).toHaveBeenCalledWith('/remote/project');
+      expect(guidInputMock.setDir).not.toHaveBeenCalledWith('');
+    } finally {
+      delete window.remoteWorkspaceIdentity;
+    }
+  });
+
   it('does not clear a newly entered draft when consuming the new-chat assistant reset flag', () => {
     locationMock.state = { resetAssistant: true };
     const { rerender } = render(<GuidPage />);

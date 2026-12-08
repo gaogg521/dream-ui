@@ -1,0 +1,206 @@
+import { createHash } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseKnownKeys } from '../../packages/desktop/src/process/services/remoteworkspace/password';
+import { dockerInvocation } from '../../packages/desktop/src/process/services/remoteworkspace/docker';
+import {
+  newestBaseline,
+  parseRuntime,
+  selectCompatibilityBuild,
+} from '../../packages/desktop/src/process/services/remoteworkspace/compatibility';
+import {
+  downloadCompatibilityCatalog,
+  downloadCore,
+  validateProfile,
+} from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
+import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
+import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
+
+const profile: RemoteWorkspaceProfile = {
+  id: '12345678-1234-4321-a323-123456789abc',
+  target: 'builder@host.example',
+  directory: "/home/builder/team's project",
+  port: 2222,
+  identityFile: 'C:\\Users\\builder\\.ssh\\id_ed25519',
+};
+
+describe('remote device connection status', () => {
+  it('uses live connectivity before a previously saved failure', () => {
+    expect(connectionStatus({ ...profile, lastResult: 'probe' }, true)).toBe('connected');
+  });
+
+  it('distinguishes old or incomplete records, failures, and completed connections that were closed', () => {
+    expect(connectionStatus(profile, false)).toBe('incomplete');
+    expect(connectionStatus({ ...profile, lastResult: 'incompatibleGlibc' }, false)).toBe('failed');
+    expect(connectionStatus({ ...profile, lastResult: 'success' }, false)).toBe('disconnected');
+  });
+});
+
+describe('remote workspace profile', () => {
+  it('accepts an SSH profile with a directory and key path containing ordinary punctuation', () => {
+    expect(() => validateProfile(profile)).not.toThrow();
+  });
+
+  it.each([
+    { target: '-oProxyCommand=touch' },
+    { target: 'user@host\nanother' },
+    { directory: 'relative/path' },
+    { directory: '/tmp/\u0000file' },
+    { id: '../../../escape' },
+    { port: 65536 },
+    { kind: 'docker', port: 22 },
+    { kind: 'docker', dockerEngine: { kind: 'context', name: '--host' } },
+    { dockerEngine: { kind: 'context', name: 'test' } },
+    { authentication: 'password', identityFile: 'another-key' },
+  ])('rejects an invalid connection input %j', (changes) => {
+    expect(() => validateProfile({ ...profile, ...changes } as RemoteWorkspaceProfile)).toThrow();
+  });
+});
+
+describe('Docker engine selection', () => {
+  it('routes commands to the selected context while preserving the legacy default', () => {
+    const args = ['exec', '-i', '--', 'project'];
+    expect(dockerInvocation(undefined, args)).toEqual({ file: 'docker', args });
+    expect(dockerInvocation({ kind: 'context', name: 'office-lab' }, args)).toEqual({
+      file: 'docker',
+      args: ['--context', 'office-lab', ...args],
+    });
+  });
+
+  it.skipIf(process.platform !== 'win32')('uses the selected WSL distribution as a single argument', () => {
+    const args = ['ps'];
+    expect(dockerInvocation({ kind: 'wsl', name: 'Work Ubuntu' }, args)).toEqual({
+      file: 'wsl.exe',
+      args: ['--distribution', 'Work Ubuntu', '--exec', 'docker', 'ps'],
+    });
+  });
+});
+
+describe('password authentication host trust', () => {
+  it('uses matching OpenSSH records without treating CA or revoked keys as trusted', () => {
+    const keys = parseKnownKeys([
+      '# Host match from ssh-keygen\n|1|hashed-host|salt ssh-ed25519 AQID',
+      '@revoked example.test ssh-ed25519 BAUG\n@cert-authority *.test ssh-ed25519 BwgJ',
+    ]);
+    expect(keys.trusted).toEqual([Buffer.from([1, 2, 3])]);
+    expect(keys.revoked).toEqual([Buffer.from([4, 5, 6])]);
+    expect([...keys.algorithms]).toEqual(['ssh-ed25519']);
+  });
+});
+
+describe('remote workspace runtime selection', () => {
+  const version = 'v0.1.109';
+  const target = 'x86_64-unknown-linux-gnu';
+  const checksum = 'a'.repeat(64);
+  const releases = [
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.31.tar.gz`,
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.28.tar.gz`,
+    `${checksum}  dreamcore-${version}-aarch64-unknown-linux-gnu-glibc-2.24.tar.gz`,
+    `${checksum}  dreamcore-v0.1.110-${target}-glibc-2.24.tar.gz`,
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.25/../unexpected.tar.gz`,
+  ].join('\n');
+
+  it('reads the actual libc version and preserves valid installed build names', () => {
+    expect(parseRuntime(target + '\r\nglibc 2.28.1\r\ncentos:8\r\nv0.1.109-glibc-2.28\r\n')).toEqual({
+      target,
+      glibc: '2.28',
+      distribution: 'centos:8',
+      installed: ['v0.1.109-glibc-2.28'],
+    });
+    expect(parseRuntime(target + '\nunknown').glibc).toBeUndefined();
+    expect(() => parseRuntime('armv7l-unknown-linux-gnu\nglibc 2.28')).toThrow('Unsupported remote target');
+  });
+
+  it('chooses the highest available compatible baseline for its architecture and Core release', () => {
+    expect(selectCompatibilityBuild(releases, version, target, '2.33')).toEqual({ glibc: '2.31', checksum });
+    expect(selectCompatibilityBuild(releases, version, target, '2.28')).toEqual({ glibc: '2.28', checksum });
+    expect(selectCompatibilityBuild(releases, version, target, '2.27')).toBeUndefined();
+    expect(newestBaseline(['2.9', '2.10', '2.30'], '2.28')).toBe('2.10');
+  });
+});
+
+describe('remote workspace release verification', () => {
+  const version = 'v0.1.109';
+  const target = 'x86_64-unknown-linux-gnu';
+  const archive = Buffer.from('release asset fixture');
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function mockRelease(checksum: string) {
+    const asset = 'dreamcore-v0.1.109-x86_64-unknown-linux-gnu.tar.gz';
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string) =>
+          new Response(url.endsWith(asset) ? new Uint8Array(archive) : checksum + '  ' + asset + '\n')
+      )
+    );
+  }
+
+  it('returns bytes only after matching the published digest', async () => {
+    mockRelease(createHash('sha256').update(archive).digest('hex'));
+    await expect(downloadCore(version, target, new AbortController().signal)).resolves.toEqual(archive);
+  });
+
+  it('downloads the selected compatibility asset and checks its published digest', async () => {
+    const checksum = createHash('sha256').update(archive).digest('hex');
+    const filename = 'dreamcore-v0.1.109-x86_64-unknown-linux-gnu-glibc-2.28.tar.gz';
+    const fetcher = vi.fn(
+      async (url: string) =>
+        new Response(url.endsWith(filename) ? new Uint8Array(archive) : checksum + '  ' + filename + '\n')
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const signal = new AbortController().signal;
+    const catalog = await downloadCompatibilityCatalog(version, signal);
+    const build = selectCompatibilityBuild(catalog, version, target, '2.28');
+    expect(build).toEqual({ glibc: '2.28', checksum });
+    await expect(downloadCore(version, target, signal, build)).resolves.toEqual(archive);
+    expect(fetcher.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+      'dreamcore-compatibility-checksums.txt',
+      filename,
+    ]);
+  });
+
+  it('accepts older releases that have no compatibility catalog', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+    await expect(downloadCompatibilityCatalog(version, new AbortController().signal)).resolves.toBe('');
+  });
+
+  it('rejects a corrupt archive', async () => {
+    mockRelease('0'.repeat(64));
+    await expect(downloadCore(version, target, new AbortController().signal)).rejects.toThrow('checksum mismatch');
+  });
+
+  it('retries an interrupted range and verifies the reassembled release', async () => {
+    const partSize = 8 * 1024 * 1024;
+    const payload = Buffer.alloc(partSize + 19, 17);
+    payload.fill(42, partSize);
+    const requests: string[] = [];
+    const digest = createHash('sha256').update(payload).digest('hex');
+    vi.stubGlobal('fetch', async (url: string, options: RequestInit) => {
+      if (url.endsWith('dreamcore-checksums.txt')) {
+        return new Response(digest + '  dreamcore-v0.1.109-x86_64-unknown-linux-gnu.tar.gz\n');
+      }
+      const range = new Headers(options.headers).get('range') ?? '';
+      requests.push(range);
+      if (requests.length === 2) throw new Error('Temporary download failure');
+      const [, rawStart, rawEnd] = /^bytes=(\d+)-(\d+)$/.exec(range) ?? [];
+      const start = Number(rawStart);
+      const end = Math.min(Number(rawEnd), payload.length - 1);
+      return new Response(new Uint8Array(payload.subarray(start, end + 1)), {
+        status: 206,
+        headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/' + payload.length },
+      });
+    });
+
+    const downloaded = await downloadCore(version, target, new AbortController().signal);
+    expect(downloaded.equals(payload)).toBe(true);
+    expect(requests).toEqual(['bytes=0-8388607', 'bytes=8388608-8388626', 'bytes=8388608-8388626']);
+  });
+
+  it('rejects an unrecognized release target before any network request', async () => {
+    const fetcher = vi.fn();
+    vi.stubGlobal('fetch', fetcher);
+    await expect(downloadCore(version, '../unexpected', new AbortController().signal)).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});

@@ -227,6 +227,17 @@ async function main() {
     try {
       const release = await github(`/repos/${CORE_REPO}/releases/tags/${tag}`);
       const names = new Set((release.assets || []).map((asset) => asset.name));
+      // Remote SSH installs its Core from this same pinned release on demand.
+      for (const asset of [
+        'dreamcore-compatibility-checksums.txt',
+        `dreamcore-${tag}-x86_64-unknown-linux-gnu-glibc-2.28.tar.gz`,
+      ]) {
+        if (!names.has(asset)) {
+          fail(
+            `release ${tag} is missing remote SSH asset ${asset} — publish the compatibility assets before packaging`
+          );
+        }
+      }
       for (const arch of archs) {
         const triple = TRIPLES[platform]?.[arch];
         if (!triple) continue;

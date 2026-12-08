@@ -2,6 +2,7 @@ import React, { Suspense, useEffect } from 'react';
 import { HashRouter, Navigate, Route, Routes, useParams, useSearchParams } from 'react-router-dom';
 import AppLoader from '@renderer/components/layout/AppLoader';
 import DocumentTitle from '@renderer/components/layout/DocumentTitle';
+import RemoteWorkspaceBar from '@renderer/components/workspace/RemoteWorkspaceBar';
 import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { resolveSafeRedirect } from '@renderer/utils/navigation';
 import { TEAM_MODE_ENABLED } from '@/common/config/constants';
@@ -126,6 +127,7 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
     <HashRouter>
       <RouteChunkPreloader />
       <DocumentTitle />
+      <RemoteWorkspaceBar />
       <Routes>
         <Route path='/login' element={<LoginRoute />} />
         <Route element={<ProtectedLayout layout={layout} />}>

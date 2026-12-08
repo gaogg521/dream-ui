@@ -1,0 +1,68 @@
+[
+  {
+    "theme": "default-dark",
+    "paper": "rgb(51, 51, 51)",
+    "help": 11.36,
+    "input": 11.55,
+    "saved": 7.69,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "dark"
+  },
+  {
+    "theme": "cyber-blue",
+    "paper": "rgb(12, 32, 64)",
+    "help": 12.76,
+    "input": 13.5,
+    "saved": 9.08,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "dark"
+  },
+  {
+    "theme": "volcanic",
+    "paper": "rgb(42, 24, 15)",
+    "help": 14.14,
+    "input": 14.37,
+    "saved": 9.57,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "dark"
+  },
+  {
+    "theme": "deep-forest",
+    "paper": "rgb(16, 42, 32)",
+    "help": 12.53,
+    "input": 13.01,
+    "saved": 8.64,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "dark"
+  },
+  {
+    "theme": "aurora",
+    "paper": "rgb(30, 19, 68)",
+    "help": 13.05,
+    "input": 13.73,
+    "saved": 9.28,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "dark"
+  },
+  {
+    "theme": "moonlight",
+    "paper": "rgb(255, 255, 255)",
+    "help": 14.61,
+    "input": 16.43,
+    "saved": 13.99,
+    "font": "14px",
+    "width": 720,
+    "footerVisible": true,
+    "appearance": "light"
+  }
+]

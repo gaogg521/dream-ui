@@ -8,6 +8,7 @@ import { isBackendHttpError } from '@/common/adapter/httpBridge';
 import { configService } from '@/common/config/configService';
 import DreamModal from '@/renderer/components/base/DreamModal';
 import DreamScrollArea from '@/renderer/components/base/DreamScrollArea';
+import RemoteDevicesPanel from '@/renderer/components/workspace/RemoteDevicesPanel';
 import { useTalkToButler } from '@/renderer/hooks/assistant/useTalkToButler';
 import ChannelDingTalkLogo from '@/renderer/assets/channel-logos/dingtalk.svg';
 import ChannelDiscordLogo from '@/renderer/assets/channel-logos/discord.svg';
@@ -19,7 +20,7 @@ import ChannelWeixinLogo from '@/renderer/assets/channel-logos/weixin.svg';
 import { isElectronDesktop } from '@/renderer/utils/platform';
 import '@/renderer/pages/settings/components/settings.css';
 import { Button, Form, Input, Message, Switch, Tabs, Tooltip } from '@arco-design/web-react';
-import { Communication, Computer, Copy, Earth, EditTwo, Lock, Wifi } from '@icon-park/react';
+import { Communication, Computer, Copy, Earth, EditTwo, Lock, Server, Wifi } from '@icon-park/react';
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatTime } from '@/renderer/services/i18n/format';
@@ -51,12 +52,14 @@ const DESKTOP_WEBUI_ALLOW_REMOTE_KEY = 'webui.desktop.allowRemote';
  * WebUI 设置内容组件
  * WebUI settings content component
  */
-const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ initialTab = 'webui' }) => {
+type RemoteSettingsTab = 'webui' | 'channels' | 'devices';
+
+const WebuiModalContent: React.FC<{ initialTab?: RemoteSettingsTab }> = ({ initialTab = 'webui' }) => {
   const { t, i18n } = useTranslation();
   const talkToButler = useTalkToButler();
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
-  const [activeTab, setActiveTab] = useState<'webui' | 'channels'>(initialTab);
+  const [activeTab, setActiveTab] = useState<RemoteSettingsTab>(initialTab);
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
@@ -774,7 +777,7 @@ const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ in
     <div className='flex flex-col h-full w-full'>
       <Tabs
         activeTab={activeTab}
-        onChange={(key) => setActiveTab((key as 'webui' | 'channels') || 'webui')}
+        onChange={(key) => setActiveTab(key as RemoteSettingsTab)}
         type='line'
         className='mb-12px settings-remote-tabs'
       >
@@ -786,7 +789,7 @@ const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ in
               className={`inline-flex items-center gap-6px transition-colors ${activeTab === 'webui' ? 'text-t-primary font-600' : 'text-t-secondary'}`}
             >
               <Earth theme='outline' size='15' />
-              <span>WebUI</span>
+              <span>{t('settings.webui')}</span>
             </span>
           }
         />
@@ -799,7 +802,7 @@ const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ in
             >
               <Communication theme='outline' size='15' />
               <span>{t('settings.channels', 'Channels')}</span>
-              <span className='inline-flex items-center gap-4px ms-2px'>
+              <span className='settings-remote-channel-logos inline-flex items-center gap-4px ms-2px'>
                 {CHANNEL_LOGOS.map((item) => (
                   <span
                     key={item.alt}
@@ -814,11 +817,25 @@ const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ in
             </span>
           }
         />
+        {window.remoteWorkspace && (
+          <Tabs.TabPane
+            key='devices'
+            title={
+              <span
+                data-webui-tab='devices'
+                className={`inline-flex items-center gap-6px transition-colors ${activeTab === 'devices' ? 'text-t-primary font-600' : 'text-t-secondary'}`}
+              >
+                <Server theme='outline' size='15' />
+                <span>{t('guid.remoteWorkspace.title')}</span>
+              </span>
+            }
+          />
+        )}
       </Tabs>
 
       {activeTab === 'webui' ? (
         webuiPanel
-      ) : (
+      ) : activeTab === 'channels' ? (
         <div className='flex-1 min-h-0'>
           <Suspense
             fallback={<div className='px-[12px] md:px-[28px] text-13px text-t-secondary'>{t('common.loading')}</div>}
@@ -826,6 +843,8 @@ const WebuiModalContent: React.FC<{ initialTab?: 'webui' | 'channels' }> = ({ in
             <ChannelModalContentLazy />
           </Suspense>
         </div>
+      ) : (
+        <RemoteDevicesPanel />
       )}
 
       <DreamModal

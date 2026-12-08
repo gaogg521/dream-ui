@@ -1,0 +1,312 @@
+import { Button, Dropdown, Input, Menu, Modal } from '@arco-design/web-react';
+import { Down, FolderOpen, MoreOne, Plus, Search, Server } from '@icon-park/react';
+import React, { useEffect, useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
+import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
+import {
+  readRemoteProfiles,
+  remoteFailureMessage,
+  remoteProfilesChanged,
+  remoteStageKeys,
+  saveRemoteProfiles,
+  type SavedRemoteWorkspaceProfile,
+} from './remoteWorkspaceProfiles';
+import styles from './RemoteDevicesPanel.module.css';
+
+const protocols = { ssh: 'SSH', wsl: 'WSL', docker: 'Docker' } as const;
+
+function groupByDevice(profiles: SavedRemoteWorkspaceProfile[]) {
+  const groups = new Map<string, SavedRemoteWorkspaceProfile[]>();
+  for (const profile of profiles) {
+    const key = JSON.stringify([
+      profile.kind ?? 'ssh',
+      profile.target,
+      profile.port ?? (profile.kind === undefined || profile.kind === 'ssh' ? 22 : null),
+      profile.dockerEngine?.kind,
+      profile.dockerEngine?.name,
+    ]);
+    const group = groups.get(key);
+    if (group) group.push(profile);
+    else groups.set(key, [profile]);
+  }
+  return [...groups].map(([key, projects]) => ({ key, projects }));
+}
+
+function RemoteDeviceRow({
+  projects,
+  openIds,
+  onConfigure,
+}: {
+  projects: SavedRemoteWorkspaceProfile[];
+  openIds: string[];
+  onConfigure: (profileId: string, editOnly?: boolean) => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const id = useId();
+  const [expanded, setExpanded] = useState(false);
+  const [showLogs, setShowLogs] = useState(false);
+  const [device] = projects;
+  const address = device.port ? `${device.target}:${device.port}` : device.target;
+  const connected = projects.some((profile) => openIds.includes(profile.id));
+  const lastAttempt = projects.reduce<SavedRemoteWorkspaceProfile | undefined>(
+    (latest, profile) =>
+      (profile.recentLog?.at(-1)?.at ?? 0) > (latest?.recentLog?.at(-1)?.at ?? 0) ? profile : latest,
+    undefined
+  );
+  const logs = lastAttempt?.recentLog ?? [];
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+  const clock = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' });
+  const header = (
+    <>
+      <Server theme='outline' size={17} aria-hidden />
+      <span className={styles.details}>
+        <span className={styles.address} title={address}>
+          {address}
+        </span>
+        <span className={styles.directory}>
+          {protocols[device.kind ?? 'ssh']}
+          {device.dockerEngine?.name ? ` · ${device.dockerEngine.name}` : ''}
+        </span>
+      </span>
+      <RemoteConnectionStatus status={connectionStatus(device, connected)} />
+    </>
+  );
+
+  return (
+    <li className={styles.device}>
+      <Button
+        type='text'
+        className={styles.deviceToggle}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => {
+          setExpanded(!expanded);
+          if (expanded) setShowLogs(false);
+        }}
+      >
+        {header}
+        <Down className={styles.chevron} theme='outline' size={13} aria-hidden />
+      </Button>
+      {expanded && (
+        <div className={styles.deviceContent} id={id}>
+          {connected && <h4 className={styles.subheading}>{t('guid.remoteWorkspace.recentProjects')}</h4>}
+          <ul className={styles.rows}>
+            {projects.map((profile) => {
+              const projectOpen = openIds.includes(profile.id);
+              const failure = profile.lastResult && profile.lastResult !== 'success' ? profile.lastResult : undefined;
+              return (
+                <li className={styles.project} key={profile.id}>
+                  <FolderOpen theme='outline' size={15} aria-hidden />
+                  <span className={styles.projectPath} title={profile.directory}>
+                    {profile.directory}
+                  </span>
+                  <div className={styles.projectActions}>
+                    {projects.length > 1 && <RemoteConnectionStatus status={connectionStatus(profile, projectOpen)} />}
+                    <Button
+                      size='small'
+                      type='primary'
+                      onClick={() => {
+                        if (projectOpen) void window.remoteWorkspace?.enter(profile.id);
+                        else onConfigure(profile.id);
+                      }}
+                    >
+                      {t(projectOpen ? 'guid.remoteWorkspace.enter' : 'guid.remoteWorkspace.connect')}
+                    </Button>
+                    <Dropdown
+                      trigger='click'
+                      position='br'
+                      droplist={
+                        <Menu>
+                          {projectOpen && (
+                            <Menu.Item
+                              key='disconnect'
+                              onClick={() => void window.remoteWorkspace?.disconnect(profile.id)}
+                            >
+                              {t('guid.remoteWorkspace.disconnect')}
+                            </Menu.Item>
+                          )}
+                          {!projectOpen && (
+                            <Menu.Item key='edit' onClick={() => onConfigure(profile.id, true)}>
+                              {t('common.edit')}
+                            </Menu.Item>
+                          )}
+                          {!projectOpen && (
+                            <Menu.Item
+                              key='remove'
+                              className={styles.removeAction}
+                              onClick={() =>
+                                Modal.confirm({
+                                  title: t('guid.remoteWorkspace.forget'),
+                                  content: profile.directory,
+                                  okButtonProps: { status: 'danger' },
+                                  onOk: () =>
+                                    saveRemoteProfiles(readRemoteProfiles().filter((item) => item.id !== profile.id)),
+                                })
+                              }
+                            >
+                              {t('common.remove')}
+                            </Menu.Item>
+                          )}
+                        </Menu>
+                      }
+                    >
+                      <Button
+                        type='text'
+                        className={styles.moreButton}
+                        icon={<MoreOne theme='outline' size={16} fill='currentColor' aria-hidden />}
+                        aria-label={t('common.more')}
+                        title={t('common.more')}
+                      />
+                    </Dropdown>
+                  </div>
+                  {failure && !projectOpen && <p className={styles.failure}>{remoteFailureMessage(t, failure)}</p>}
+                </li>
+              );
+            })}
+          </ul>
+          <Button
+            type='text'
+            className={styles.logToggle}
+            aria-expanded={showLogs}
+            aria-controls={id + '-logs'}
+            onClick={() => setShowLogs((current) => !current)}
+          >
+            <Down className={styles.chevron} theme='outline' size={12} aria-hidden />
+            {t('guid.remoteWorkspace.viewRecentLogs')}
+          </Button>
+          {showLogs && (
+            <div id={id + '-logs'} className={styles.log}>
+              {logs.length ? (
+                <>
+                  <div className={styles.logDate}>{date.format(logs[0].at)}</div>
+                  <ol className={styles.rows}>
+                    {logs.map((entry, index) => (
+                      <li key={index}>
+                        <time dateTime={new Date(entry.at).toISOString()} title={date.format(entry.at)}>
+                          {clock.format(entry.at)}
+                        </time>
+                        <span>
+                          {'stage' in entry
+                            ? t(remoteStageKeys[entry.stage])
+                            : entry.result === 'success'
+                              ? t('guid.remoteWorkspace.connectedDevices')
+                              : entry.result === 'cancelled'
+                                ? t('common.cancel')
+                                : remoteFailureMessage(t, entry.result)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <p className={styles.empty}>{t('guid.remoteWorkspace.noRecentLogs')}</p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+export default function RemoteDevicesPanel() {
+  const { t } = useTranslation();
+  const [profiles, setProfiles] = useState(readRemoteProfiles);
+  const [openIds, setOpenIds] = useState<string[]>();
+  const [query, setQuery] = useState('');
+  const [edit, setEdit] = useState<{ profileId?: string; editOnly?: boolean }>();
+
+  useEffect(() => {
+    const bridge = window.remoteWorkspace;
+    if (!bridge) return;
+    let active = true;
+    let receivedUpdate = false;
+    const unsubscribe = bridge.onWindowsChanged((ids) => {
+      receivedUpdate = true;
+      setOpenIds(ids);
+    });
+    void bridge.openWindows().then((ids) => {
+      if (active && !receivedUpdate) setOpenIds(ids);
+    });
+    const refreshProfiles = () => setProfiles(readRemoteProfiles());
+    window.addEventListener(remoteProfilesChanged, refreshProfiles);
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener(remoteProfilesChanged, refreshProfiles);
+    };
+  }, []);
+
+  const filter = query.trim().toLowerCase();
+  const matching = groupByDevice(profiles).filter(({ projects }) =>
+    projects.some((profile) =>
+      [profile.target, profile.directory, protocols[profile.kind ?? 'ssh'], profile.dockerEngine?.name].some((value) =>
+        value?.toLowerCase().includes(filter)
+      )
+    )
+  );
+
+  return (
+    <section className={styles.panel} aria-label={t('guid.remoteWorkspace.title')}>
+      <div className={styles.toolbar}>
+        <p className={styles.description}>{t('guid.remoteWorkspace.devicesDescription')}</p>
+        <Button
+          className={styles.addButton}
+          type='primary'
+          icon={<Plus theme='outline' size={14} fill='currentColor' aria-hidden />}
+          onClick={() => setEdit({})}
+        >
+          {t('guid.remoteWorkspace.newConnection')}
+        </Button>
+      </div>
+      <div className={styles.findRow}>
+        <Input
+          allowClear
+          className={styles.search}
+          prefix={<Search theme='outline' size={15} aria-hidden />}
+          aria-label={t('guid.remoteWorkspace.searchDevices')}
+          placeholder={t('guid.remoteWorkspace.searchDevices')}
+          value={query}
+          onChange={setQuery}
+        />
+      </div>
+      {openIds === undefined ? (
+        <p className={styles.empty}>{t('common.loading')}</p>
+      ) : (
+        ([true, false] as const).map((connected) => {
+          const devices = matching.filter(
+            ({ projects }) => projects.some((item) => openIds.includes(item.id)) === connected
+          );
+          const label = t(
+            connected ? 'guid.remoteWorkspace.connectedDevices' : 'guid.remoteWorkspace.disconnectedDevices'
+          );
+          return (
+            <section key={String(connected)} className={styles.group} aria-label={label}>
+              <h3 className={styles.heading}>
+                {label} <span>{devices.length}</span>
+              </h3>
+              {devices.length ? (
+                <ul className={styles.rows}>
+                  {devices.map(({ key, projects }) => (
+                    <RemoteDeviceRow
+                      key={key}
+                      projects={projects}
+                      openIds={openIds}
+                      onConfigure={(profileId, editOnly) => setEdit({ profileId, editOnly })}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.empty}>{t('guid.remoteWorkspace.noListedDevices')}</p>
+              )}
+            </section>
+          );
+        })
+      )}
+      {edit && (
+        <RemoteWorkspaceDialog profileId={edit.profileId} editOnly={edit.editOnly} onClose={() => setEdit(undefined)} />
+      )}
+    </section>
+  );
+}

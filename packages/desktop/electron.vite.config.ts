@@ -201,6 +201,7 @@ export default defineConfig(({ mode }) => {
           input: {
             index: resolve('packages/desktop/src/preload/main.ts'),
             office: resolve('packages/desktop/src/preload/office.ts'),
+            remoteWorkspace: resolve('packages/desktop/src/preload/remoteWorkspace.ts'),
           },
         },
       },

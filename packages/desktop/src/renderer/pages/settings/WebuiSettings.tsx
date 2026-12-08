@@ -9,7 +9,8 @@ import SettingsPageWrapper from './components/SettingsPageWrapper';
 
 const WebuiSettings: React.FC = () => {
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') === 'channels' ? 'channels' : 'webui';
+  const tab = searchParams.get('tab');
+  const initialTab = tab === 'channels' || (tab === 'devices' && window.remoteWorkspace) ? tab : 'webui';
   return (
     <SettingsPageWrapper>
       <WebuiModalContent initialTab={initialTab} />

@@ -65,6 +65,7 @@ GitHub 使用 `ONEWORK_STATIC_SSH_PRIVATE_KEY` secret，本地默认使用 `~/.s
 
 ## 4. 踩过的坑
 
+- **远程连接随桌面端打包**。桌面端与远程运行包共用 `dreamcoreVersion`。正式打包前，同一个 Core GitHub Release 必须具备各平台标准包、Linux x86_64 的 glibc 2.28 兼容包和 `dreamcore-compatibility-checksums.txt`。打包预检会检查兼容资产。兼容包在连接旧版 Linux 时按需下载。发版验收时，在桌面端打开远程设备并确认完成 SSH 连接、启动兼容 Core 和读取真实项目目录。
 - **2026-12-07 内置 ACP 适配器升级（发版前必看）**。内置 `claude-agent-acp` 升到 0.115.0、`codex-acp` 升到 2.13.0（dream-core `54ff3b5`，修复 `04b74a9`，记录 `ab5de52`）。这三个提交**尚未进入任何 Core 发布**，所以在新 Core 发布、`dreamcoreVersion` 升级之前，安装包里仍是旧适配器，预检会按 pin 落后拦截。要点：
   - 适配器版本钉在 dream-core `crates/dream-core-runtime/src/acp_tool_runtime/types.rs` 的 `ManagedAcpToolId::version()`，不在 `package.json`。升级时先用 `npm view <包>@<版本> dist.unpackedSize` 估算体积，再改钉、再跑单测 `managed_acp_tool_versions_match_current_pins`。
   - 新适配器要求 Claude Code ≥ 2.1.328。`native_cli` 只在用户版本**严格更高**时替换内置，但用户手填的命令路径指向老 claude 会启动失败，目前无前置检查，只能靠报错。

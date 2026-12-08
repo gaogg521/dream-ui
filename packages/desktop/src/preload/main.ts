@@ -11,6 +11,55 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron';
 import { ADAPTER_BRIDGE_EVENT_KEY } from '../common/adapter/constant';
 import type { OfflineOfficeApi, OfficeEvent } from '../common/types/offlineOffice';
 import type { FeedbackSubmission } from '../common/types/feedbackDiagnostics';
+import {
+  REMOTE_WORKSPACE_ACTIVE,
+  REMOTE_WORKSPACE_ACTIVE_CHANGED,
+  REMOTE_WORKSPACE_ENTER,
+  REMOTE_WORKSPACE_LEAVE,
+  REMOTE_WORKSPACE_CANCEL,
+  REMOTE_WORKSPACE_CHANNEL,
+  REMOTE_WORKSPACE_DISCONNECT,
+  REMOTE_WORKSPACE_DOCKER_CONTAINERS,
+  REMOTE_WORKSPACE_DOCKER_ENGINES,
+  REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
+  REMOTE_WORKSPACE_WINDOWS_CHANGED,
+  REMOTE_WORKSPACE_OPEN_WINDOWS,
+  REMOTE_WORKSPACE_PROGRESS,
+  type RemoteDockerEngine,
+  type RemoteWorkspaceIdentity,
+  type RemoteWorkspaceProfile,
+  type RemoteWorkspaceStage,
+} from '../common/types/remoteWorkspace';
+
+contextBridge.exposeInMainWorld('remoteWorkspace', {
+  connect: (profile: RemoteWorkspaceProfile, password?: string) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password),
+  cancel: () => ipcRenderer.send(REMOTE_WORKSPACE_CANCEL),
+  enter: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_ENTER, id),
+  leave: () => ipcRenderer.invoke(REMOTE_WORKSPACE_LEAVE),
+  active: () => ipcRenderer.invoke(REMOTE_WORKSPACE_ACTIVE),
+  onActiveChanged: (callback: (identity: RemoteWorkspaceIdentity | null) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, identity: RemoteWorkspaceIdentity | null) =>
+      callback(identity);
+    ipcRenderer.on(REMOTE_WORKSPACE_ACTIVE_CHANGED, listener);
+    return () => ipcRenderer.removeListener(REMOTE_WORKSPACE_ACTIVE_CHANGED, listener);
+  },
+  disconnect: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_DISCONNECT, id),
+  openWindows: () => ipcRenderer.invoke(REMOTE_WORKSPACE_OPEN_WINDOWS),
+  dockerEngines: () => ipcRenderer.invoke(REMOTE_WORKSPACE_DOCKER_ENGINES),
+  wslDistributions: () => ipcRenderer.invoke(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS),
+  onWindowsChanged: (callback: (ids: string[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, ids: string[]) => callback(ids);
+    ipcRenderer.on(REMOTE_WORKSPACE_WINDOWS_CHANGED, listener);
+    return () => ipcRenderer.removeListener(REMOTE_WORKSPACE_WINDOWS_CHANGED, listener);
+  },
+  dockerContainers: (engine: RemoteDockerEngine) => ipcRenderer.invoke(REMOTE_WORKSPACE_DOCKER_CONTAINERS, engine),
+  onProgress: (callback: (stage: RemoteWorkspaceStage) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, stage: RemoteWorkspaceStage) => callback(stage);
+    ipcRenderer.on(REMOTE_WORKSPACE_PROGRESS, listener);
+    return () => ipcRenderer.removeListener(REMOTE_WORKSPACE_PROGRESS, listener);
+  },
+});
 const offlineOffice: OfflineOfficeApi = {
   open: (request) => ipcRenderer.invoke('offline-office:open', request),
   unlock: (id) => ipcRenderer.invoke('offline-office:unlock', id),
