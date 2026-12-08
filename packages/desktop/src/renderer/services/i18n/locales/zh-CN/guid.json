@@ -1,5 +1,9 @@
 {
   "remoteWorkspace": {
+    "searchDevices": "搜索设备、地址或项目",
+    "connectedDevices": "已连接",
+    "disconnectedDevices": "未连接",
+    "noListedDevices": "暂无设备",
     "incompatibleGlibc": "当前 Linux x86-64 版 Dream Core 要求 glibc 2.35 或更新版本。请选择兼容的 Linux 主机或容器。",
     "dockerEngine": "Docker 引擎",
     "dockerWslEngine": "WSL · {{name}}",
@@ -12,7 +16,8 @@
     "passwordHelp": "输入 SSH 账号的密码以直连已信任的主机。断开后重新连接时需要再次输入。",
     "passwordRejected": "SSH 服务器拒绝了密码。请核对账号和密码，并确认服务器已启用密码认证。",
     "untrustedHost": "SSH 主机公钥校验失败。请核对指纹，并将验证后的公钥加入 OpenSSH 信任库。",
-    "title": "连接远程工作区",
+    "title": "远程设备",
+    "wslEmpty": "未发现 WSL 发行版。安装发行版后点击刷新。",
     "connect": "连接并打开",
     "disconnect": "断开连接",
     "saved": "已保存的工作区",

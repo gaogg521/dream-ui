@@ -1,5 +1,9 @@
 {
   "remoteWorkspace": {
+    "searchDevices": "デバイス、アドレス、プロジェクトを検索",
+    "connectedDevices": "接続済み",
+    "disconnectedDevices": "未接続",
+    "noListedDevices": "表示するデバイスはありません",
     "incompatibleGlibc": "Linux x86-64 版 Dream Core には glibc 2.35 以降が必要です。対応する Linux ホストまたはコンテナを選択してください。",
     "dockerEngine": "Docker エンジン",
     "dockerWslEngine": "WSL · {{name}}",
@@ -12,7 +16,8 @@
     "passwordHelp": "信頼済みホストに直接接続するには SSH アカウントのパスワードを入力します。切断後は再入力が必要です。",
     "passwordRejected": "SSH サーバーがパスワードを拒否しました。認証情報とパスワード認証の設定を確認してください。",
     "untrustedHost": "SSH ホスト鍵を検証できません。指紋を確認し、検証した鍵を OpenSSH の既知のホストに追加してください。",
-    "title": "リモートワークスペースに接続",
+    "title": "リモートデバイス",
+    "wslEmpty": "WSL ディストリビューションが見つかりません。ディストリビューションをインストールしてから更新してください。",
     "connect": "接続して開く",
     "disconnect": "切断",
     "saved": "保存済みのワークスペース",

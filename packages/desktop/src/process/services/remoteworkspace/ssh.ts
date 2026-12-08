@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RemoteWorkspaceProfile } from '@/common/types/remoteWorkspace';
-import { dockerInvocation, isDockerEngine } from './docker';
+import { dockerInvocation, isDockerEngine, isWslDistributionName } from './docker';
 import type { PasswordTarget } from './password';
 
 // All remote arguments are transported as a single POSIX shell command.
@@ -51,7 +51,7 @@ function validTarget(value: RemoteWorkspaceProfile): boolean {
     return /^(?:[a-z\d_.-]+@)?(?:[a-z\d][a-z\d_.-]*|\[[a-f\d:]+\])$/i.test(value.target);
   }
   if (value.port !== undefined || value.identityFile !== undefined) return false;
-  if (value.kind === 'wsl') return process.platform === 'win32' && /^[a-z\d][a-z\d_. -]*$/i.test(value.target);
+  if (value.kind === 'wsl') return isWslDistributionName(value.target);
   return value.kind === 'docker' && /^[a-z\d][a-z\d_.-]*$/i.test(value.target);
 }
 

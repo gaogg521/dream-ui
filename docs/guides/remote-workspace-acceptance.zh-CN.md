@@ -25,6 +25,13 @@
 
 四个相关 Vitest 文件共 67 项通过，包括下载中断重试、Docker 引擎参数和远端项目默认目录回归用例。
 
+### 远程设备及本机发现
+
+- Windows DEV 的设置页显示「远程连接」「频道」「远程设备」三个并列标签。切换频道后，远程设备标签内可以搜索已有连接或新建连接。新会话的项目菜单也显示「远程设备」。
+- 本机 WSL 自动列出并选中唯一可用的用户发行版 `Ubuntu-22.04`。刷新后仍可以选择；Docker Desktop 内部发行版不出现在 WSL 项目列表。[WSL 截图](remote-workspace-evidence/18-local-wsl.png)
+- 本机 Docker Desktop context 不可达时，DEV 自动选择实际可用的 Ubuntu WSL Docker Engine。验证能选择本机容器，已配置的企业版远端 context 仍在引擎选项内。[本机 Docker 截图](remote-workspace-evidence/19-local-docker.png)
+- 打开本机隔离 Docker 测试项目后，设备出现在「已连接」，已有离线记录继续显示在「未连接」。用设备名搜索可筛选列表。点击断开后，该记录即时移到「未连接」，点击连接后能回填容器和项目路径。[设备列表截图](remote-workspace-evidence/17-remote-device-tabs.png)
+
 ## 测试环境
 
 - 客户端使用 Windows 上实际构建并启动的 ONE WORK 桌面端。功能验证从项目菜单或设置页进入；独立工作区窗口的文件和会话由目标端 Dream Core 处理。

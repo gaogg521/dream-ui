@@ -6,8 +6,10 @@ export const REMOTE_WORKSPACE_DISCONNECT = 'remote-workspace:disconnect';
 export const REMOTE_WORKSPACE_OPEN_WINDOWS = 'remote-workspace:open-windows';
 export const REMOTE_WORKSPACE_DOCKER_ENGINES = 'remote-workspace:docker-engines';
 export const REMOTE_WORKSPACE_DOCKER_CONTAINERS = 'remote-workspace:docker-containers';
+export const REMOTE_WORKSPACE_WSL_DISTRIBUTIONS = 'remote-workspace:wsl-distributions';
+export const REMOTE_WORKSPACE_WINDOWS_CHANGED = 'remote-workspace:windows-changed';
 
-export type RemoteDockerEngine = { kind: 'context' | 'wsl'; name: string };
+export type RemoteDockerEngine = { kind: 'context' | 'wsl'; name: string; local?: boolean };
 export type RemoteDockerContainer = { name: string; image: string };
 export type RemoteDockerContainersResult = { ok: true; containers: RemoteDockerContainer[] } | { ok: false };
 
@@ -36,6 +38,8 @@ declare global {
       openWindows: () => Promise<string[]>;
       dockerEngines: () => Promise<RemoteDockerEngine[]>;
       dockerContainers: (engine: RemoteDockerEngine) => Promise<RemoteDockerContainersResult>;
+      wslDistributions: () => Promise<string[]>;
+      onWindowsChanged: (callback: (ids: string[]) => void) => () => void;
       onProgress: (callback: (stage: RemoteWorkspaceStage) => void) => () => void;
     };
     remoteWorkspaceIdentity?: RemoteWorkspaceIdentity;

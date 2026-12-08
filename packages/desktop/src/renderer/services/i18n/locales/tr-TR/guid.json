@@ -1,5 +1,9 @@
 {
   "remoteWorkspace": {
+    "searchDevices": "Cihaz, adres veya proje ara",
+    "connectedDevices": "Bağlı",
+    "disconnectedDevices": "Bağlı değil",
+    "noListedDevices": "Gösterilecek cihaz yok",
     "incompatibleGlibc": "Linux x86-64 için Dream Core, glibc 2.35 veya üstünü gerektirir. Uyumlu bir Linux sunucusu ya da kapsayıcısı seçin.",
     "dockerEngine": "Docker motoru",
     "dockerWslEngine": "WSL · {{name}}",
@@ -12,7 +16,8 @@
     "passwordHelp": "Güvenilir bir sunucuya doğrudan bağlanmak için SSH hesabı parolasını girin. Bağlantıyı kestikten sonra yeniden girmeniz gerekir.",
     "passwordRejected": "SSH sunucusu parolayı reddetti. Kimlik bilgilerini ve parola doğrulamasının etkin olduğunu kontrol edin.",
     "untrustedHost": "SSH sunucu anahtarı doğrulanamadı. Parmak izini kontrol edin ve doğrulanmış anahtarı OpenSSH bilinen sunucularına ekleyin.",
-    "title": "Uzak çalışma alanına bağlan",
+    "title": "Uzak cihazlar",
+    "wslEmpty": "WSL dağıtımı bulunamadı. Bir WSL dağıtımı kurup listeyi yenileyin.",
     "connect": "Bağlan ve aç",
     "disconnect": "Bağlantıyı kes",
     "saved": "Kayıtlı çalışma alanları",

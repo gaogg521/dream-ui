@@ -9,6 +9,8 @@ import {
   REMOTE_WORKSPACE_DISCONNECT,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
+  REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
+  REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_IDENTITY,
   REMOTE_WORKSPACE_PROGRESS,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
@@ -19,7 +21,7 @@ import {
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
-import { listDockerContainers, listDockerEngines } from './docker';
+import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
 import { createPasswordTarget, PasswordSshError, type PasswordTarget } from './password';
 import {
   awaitForward,
@@ -169,6 +171,7 @@ async function openWorkspace(
     contents.on('will-redirect', keepLocal);
     remoteWindow.once('closed', () => {
       workspaces.delete(profile.id);
+      if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, [...workspaces.keys()]);
       cleanup();
     });
 
@@ -192,6 +195,7 @@ async function openWorkspace(
     await remoteWindow.loadURL(origin);
     signal.throwIfAborted();
     remoteWindow.show();
+    if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, [...workspaces.keys()]);
     return { ok: true };
   } catch (error) {
     win?.destroy();
@@ -260,6 +264,7 @@ export function registerRemoteWorkspace(
   });
   ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? [...workspaces.keys()] : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_ENGINES, (event) => (isMainFrame(event) ? listDockerEngines() : []));
+  ipcMain.handle(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS, (event) => (isMainFrame(event) ? listWslDistributions() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
     isMainFrame(event) ? listDockerContainers(engine) : { ok: false }
   );

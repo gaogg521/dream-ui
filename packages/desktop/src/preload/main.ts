@@ -17,6 +17,8 @@ import {
   REMOTE_WORKSPACE_DISCONNECT,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
+  REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
+  REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
   REMOTE_WORKSPACE_PROGRESS,
   type RemoteDockerEngine,
@@ -31,6 +33,12 @@ contextBridge.exposeInMainWorld('remoteWorkspace', {
   disconnect: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_DISCONNECT, id),
   openWindows: () => ipcRenderer.invoke(REMOTE_WORKSPACE_OPEN_WINDOWS),
   dockerEngines: () => ipcRenderer.invoke(REMOTE_WORKSPACE_DOCKER_ENGINES),
+  wslDistributions: () => ipcRenderer.invoke(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS),
+  onWindowsChanged: (callback: (ids: string[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, ids: string[]) => callback(ids);
+    ipcRenderer.on(REMOTE_WORKSPACE_WINDOWS_CHANGED, listener);
+    return () => ipcRenderer.removeListener(REMOTE_WORKSPACE_WINDOWS_CHANGED, listener);
+  },
   dockerContainers: (engine: RemoteDockerEngine) => ipcRenderer.invoke(REMOTE_WORKSPACE_DOCKER_CONTAINERS, engine),
   onProgress: (callback: (stage: RemoteWorkspaceStage) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, stage: RemoteWorkspaceStage) => callback(stage);

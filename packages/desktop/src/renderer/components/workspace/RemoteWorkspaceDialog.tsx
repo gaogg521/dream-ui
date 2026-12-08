@@ -13,32 +13,10 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './RemoteWorkspaceDialog.module.css';
 
-const storageKey = 'onework.remoteWorkspaces';
+import { readRemoteProfiles, saveRemoteProfiles } from './remoteWorkspaceProfiles';
 
 function engineKey(engine?: RemoteDockerEngine) {
   return engine ? engine.kind + ':' + engine.name : undefined;
-}
-
-function readProfiles(): RemoteWorkspaceProfile[] {
-  try {
-    const profiles: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    if (Array.isArray(profiles)) {
-      return profiles.filter(
-        (profile: RemoteWorkspaceProfile) =>
-          profile &&
-          typeof profile.id === 'string' &&
-          typeof profile.target === 'string' &&
-          typeof profile.directory === 'string'
-      );
-    }
-  } catch {
-    // The connection dialog can still be used with fresh settings.
-  }
-  return [];
-}
-
-function saveProfiles(profiles: RemoteWorkspaceProfile[]): void {
-  localStorage.setItem(storageKey, JSON.stringify(profiles));
 }
 
 const stageKeys = {
@@ -49,30 +27,35 @@ const stageKeys = {
   open: 'guid.remoteWorkspace.open',
 } as const satisfies Record<RemoteWorkspaceStage, string>;
 
-export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void }) {
+export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose: () => void; profileId?: string }) {
   const { t } = useTranslation();
   const headingId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
-  const [profiles, setProfiles] = useState(readProfiles);
-  const [selected, setSelected] = useState('');
-  const [kind, setKind] = useState<NonNullable<RemoteWorkspaceProfile['kind']>>('ssh');
-  const [target, setTarget] = useState('');
-  const [directory, setDirectory] = useState('');
-  const [port, setPort] = useState('');
-  const [identityFile, setIdentityFile] = useState('');
-  const [authentication, setAuthentication] = useState<NonNullable<RemoteWorkspaceProfile['authentication']>>('key');
+  const [profiles, setProfiles] = useState(readRemoteProfiles);
+  const initial = profiles.find((item) => item.id === profileId);
+  const [selected, setSelected] = useState(initial?.id ?? '');
+  const [kind, setKind] = useState<NonNullable<RemoteWorkspaceProfile['kind']>>(initial?.kind ?? 'ssh');
+  const [target, setTarget] = useState(initial?.target ?? '');
+  const [directory, setDirectory] = useState(initial?.directory ?? '');
+  const [port, setPort] = useState(String(initial?.port ?? ''));
+  const [identityFile, setIdentityFile] = useState(initial?.identityFile ?? '');
+  const [authentication, setAuthentication] = useState<NonNullable<RemoteWorkspaceProfile['authentication']>>(
+    initial?.authentication ?? 'key'
+  );
   const [password, setPassword] = useState('');
   const [stage, setStage] = useState<RemoteWorkspaceStage>();
   const [error, setError] = useState<RemoteWorkspaceFailure>();
   const [openWindows, setOpenWindows] = useState<string[]>([]);
   const [engines, setEngines] = useState<RemoteDockerEngine[]>();
-  const [engine, setEngine] = useState<RemoteDockerEngine>();
+  const [selectedEngine, setEngine] = useState(initial?.dockerEngine);
+  const [distributions, setDistributions] = useState<string[]>();
   const [discovery, setDiscovery] = useState(0);
   const [containerResult, setContainerResult] = useState<{
     engine: RemoteDockerEngine;
     discovery: number;
     result: RemoteDockerContainersResult;
   }>();
+  const engine = selectedEngine ?? engines?.find((item) => item.local);
 
   useEffect(() => window.remoteWorkspace?.onProgress(setStage), []);
   useEffect(() => {
@@ -87,9 +70,21 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
     const update = (available: RemoteDockerEngine[]) => {
       if (!active) return;
       setEngines(available);
-      setEngine((current) => current ?? available[0]);
     };
     void window.remoteWorkspace?.dockerEngines().then(update, () => update([]));
+    return () => {
+      active = false;
+    };
+  }, [kind, discovery]);
+  useEffect(() => {
+    if (kind !== 'wsl') return;
+    let active = true;
+    const update = (available: string[]) => {
+      if (!active) return;
+      setDistributions(available);
+      if (available.length === 1) setTarget((current) => current || available[0]);
+    };
+    void window.remoteWorkspace?.wslDistributions().then(update, () => update([]));
     return () => {
       active = false;
     };
@@ -118,7 +113,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
     const profile = profiles.find((item) => item.id === id);
     setSelected(id);
     setKind(profile?.kind ?? 'ssh');
-    setEngine(profile?.dockerEngine ?? engines?.[0]);
+    setEngine(profile?.dockerEngine);
     setTarget(profile?.target ?? '');
     setDirectory(profile?.directory ?? '');
     setPort(String(profile?.port ?? ''));
@@ -133,6 +128,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
   const numericPort = ssh && port !== '' ? Number(port) : undefined;
   const valid =
     target.trim().length > 0 &&
+    (kind !== 'wsl' || distributions?.includes(target)) &&
     (!docker || containerOptions.some((item) => item.name === target)) &&
     directory.startsWith('/') &&
     (!passwordMode || (password.length > 0 && password.length <= 4096)) &&
@@ -164,7 +160,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
     setStage('probe');
     try {
       const next = [profile, ...profiles.filter((item) => !sameDestination(item))];
-      saveProfiles(next);
+      saveRemoteProfiles(next);
       setProfiles(next);
       setSelected(profile.id);
       const result = await bridge.connect(profile, passwordMode ? password : undefined);
@@ -185,7 +181,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
   };
   const remove = () => {
     const next = profiles.filter((profile) => profile.id !== selected);
-    saveProfiles(next);
+    saveRemoteProfiles(next);
     setProfiles(next);
     select('');
   };
@@ -343,29 +339,47 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
                 </p>
               )}
             </div>
+          ) : kind === 'wsl' ? (
+            <div className={styles.keyFields}>
+              <div className={styles.field}>
+                <span id={headingId + '-distribution'}>{t('guid.remoteWorkspace.distribution')}</span>
+                <Select
+                  aria-labelledby={headingId + '-distribution'}
+                  showSearch
+                  value={target || undefined}
+                  loading={!distributions}
+                  disabled={Boolean(stage)}
+                  placeholder={t('guid.remoteWorkspace.distribution')}
+                  onChange={setTarget}
+                  options={distributions?.map((name) => ({ label: name, value: name }))}
+                />
+              </div>
+              <Button
+                className={styles.secondaryButton}
+                disabled={Boolean(stage)}
+                onClick={() => {
+                  setDistributions(undefined);
+                  setDiscovery((current) => current + 1);
+                }}
+              >
+                {t('common.refresh')}
+              </Button>
+              {distributions?.length === 0 && (
+                <p className={styles.help} role='status'>
+                  {t('guid.remoteWorkspace.wslEmpty')}
+                </p>
+              )}
+            </div>
           ) : (
             <div className={styles.targetFields}>
               <label className={styles.field}>
-                <span>{t(ssh ? 'guid.remoteWorkspace.host' : 'guid.remoteWorkspace.distribution')}</span>
-                <Input
-                  value={target}
-                  disabled={Boolean(stage)}
-                  onChange={setTarget}
-                  placeholder={ssh ? 'user@host' : undefined}
-                />
+                <span>{t('guid.remoteWorkspace.host')}</span>
+                <Input value={target} disabled={Boolean(stage)} onChange={setTarget} placeholder='user@host' />
               </label>
-              {ssh && (
-                <label className={styles.field}>
-                  <span>{t('guid.remoteWorkspace.port')}</span>
-                  <Input
-                    value={port}
-                    disabled={Boolean(stage)}
-                    onChange={setPort}
-                    inputMode='numeric'
-                    placeholder='22'
-                  />
-                </label>
-              )}
+              <label className={styles.field}>
+                <span>{t('guid.remoteWorkspace.port')}</span>
+                <Input value={port} disabled={Boolean(stage)} onChange={setPort} inputMode='numeric' placeholder='22' />
+              </label>
             </div>
           )}
           <label className={styles.field}>

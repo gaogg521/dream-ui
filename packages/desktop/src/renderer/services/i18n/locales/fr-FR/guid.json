@@ -1,5 +1,9 @@
 {
   "remoteWorkspace": {
+    "searchDevices": "Rechercher des appareils, adresses ou projets",
+    "connectedDevices": "Connectés",
+    "disconnectedDevices": "Déconnectés",
+    "noListedDevices": "Aucun appareil à afficher",
     "incompatibleGlibc": "Dream Core pour Linux x86-64 nécessite glibc 2.35 ou une version ultérieure. Choisissez un hôte ou conteneur Linux compatible.",
     "dockerEngine": "Moteur Docker",
     "dockerWslEngine": "WSL · {{name}}",
@@ -12,7 +16,8 @@
     "passwordHelp": "Saisissez le mot de passe SSH pour vous connecter directement à un hôte de confiance. Saisissez-le à nouveau après une déconnexion.",
     "passwordRejected": "Le serveur SSH a refusé le mot de passe. Vérifiez vos identifiants et que l’authentification par mot de passe est activée.",
     "untrustedHost": "Impossible de vérifier la clé d’hôte SSH. Vérifiez son empreinte et ajoutez la clé vérifiée aux hôtes connus d’OpenSSH.",
-    "title": "Connecter un espace de travail distant",
+    "title": "Appareils distants",
+    "wslEmpty": "Aucune distribution WSL détectée. Installez-en une, puis actualisez la liste.",
     "connect": "Connecter et ouvrir",
     "disconnect": "Déconnecter",
     "saved": "Espaces de travail enregistrés",
