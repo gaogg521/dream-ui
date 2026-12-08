@@ -1,5 +1,5 @@
-import { Button, Input, Popconfirm } from '@arco-design/web-react';
-import { Down, FolderOpen, Plus, Search, Server } from '@icon-park/react';
+import { Button, Dropdown, Input, Menu, Modal } from '@arco-design/web-react';
+import { Down, FolderOpen, MoreOne, Plus, Search, Server } from '@icon-park/react';
 import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
@@ -55,7 +55,8 @@ function RemoteDeviceRow({
     undefined
   );
   const logs = lastAttempt?.recentLog ?? [];
-  const clock = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short', timeStyle: 'medium' });
+  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
+  const clock = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' });
   const header = (
     <>
       <Server theme='outline' size={17} aria-hidden />
@@ -74,21 +75,20 @@ function RemoteDeviceRow({
 
   return (
     <li className={styles.device}>
-      {connected ? (
-        <Button
-          type='text'
-          className={styles.deviceToggle}
-          aria-expanded={expanded}
-          aria-controls={id}
-          onClick={() => setExpanded((current) => !current)}
-        >
-          {header}
-          <Down className={styles.chevron} theme='outline' size={13} aria-hidden />
-        </Button>
-      ) : (
-        <div className={styles.deviceHeader}>{header}</div>
-      )}
-      {(expanded || !connected) && (
+      <Button
+        type='text'
+        className={styles.deviceToggle}
+        aria-expanded={expanded}
+        aria-controls={id}
+        onClick={() => {
+          setExpanded(!expanded);
+          if (expanded) setShowLogs(false);
+        }}
+      >
+        {header}
+        <Down className={styles.chevron} theme='outline' size={13} aria-hidden />
+      </Button>
+      {expanded && (
         <div className={styles.deviceContent} id={id}>
           {connected && <h4 className={styles.subheading}>{t('guid.remoteWorkspace.recentProjects')}</h4>}
           <ul className={styles.rows}>
@@ -101,10 +101,12 @@ function RemoteDeviceRow({
                   <span className={styles.projectPath} title={profile.directory}>
                     {profile.directory}
                   </span>
-                  <span className={styles.projectActions}>
+                  <div className={styles.projectActions}>
                     {projects.length > 1 && <RemoteConnectionStatus status={connectionStatus(profile, projectOpen)} />}
                     <Button
                       size='small'
+                      type={projectOpen ? 'secondary' : 'primary'}
+                      className={projectOpen ? styles.disconnect : undefined}
                       onClick={() => {
                         if (projectOpen) void window.remoteWorkspace?.disconnect(profile.id);
                         else onConfigure(profile.id);
@@ -113,21 +115,42 @@ function RemoteDeviceRow({
                       {t(projectOpen ? 'guid.remoteWorkspace.disconnect' : 'guid.remoteWorkspace.connect')}
                     </Button>
                     {!projectOpen && (
-                      <>
-                        <Button type='text' size='small' onClick={() => onConfigure(profile.id, true)}>
-                          {t('common.edit')}
-                        </Button>
-                        <Popconfirm
-                          title={t('guid.remoteWorkspace.forget')}
-                          onOk={() => saveRemoteProfiles(readRemoteProfiles().filter((item) => item.id !== profile.id))}
-                        >
-                          <Button type='text' size='small'>
-                            {t('common.remove')}
-                          </Button>
-                        </Popconfirm>
-                      </>
+                      <Dropdown
+                        trigger='click'
+                        position='br'
+                        droplist={
+                          <Menu>
+                            <Menu.Item key='edit' onClick={() => onConfigure(profile.id, true)}>
+                              {t('common.edit')}
+                            </Menu.Item>
+                            <Menu.Item
+                              key='remove'
+                              className={styles.removeAction}
+                              onClick={() =>
+                                Modal.confirm({
+                                  title: t('guid.remoteWorkspace.forget'),
+                                  content: profile.directory,
+                                  okButtonProps: { status: 'danger' },
+                                  onOk: () =>
+                                    saveRemoteProfiles(readRemoteProfiles().filter((item) => item.id !== profile.id)),
+                                })
+                              }
+                            >
+                              {t('common.remove')}
+                            </Menu.Item>
+                          </Menu>
+                        }
+                      >
+                        <Button
+                          type='text'
+                          className={styles.moreButton}
+                          icon={<MoreOne theme='outline' size={16} fill='currentColor' aria-hidden />}
+                          aria-label={t('common.more')}
+                          title={t('common.more')}
+                        />
+                      </Dropdown>
                     )}
-                  </span>
+                  </div>
                   {failure && !projectOpen && <p className={styles.failure}>{remoteFailureMessage(t, failure)}</p>}
                 </li>
               );
@@ -146,22 +169,27 @@ function RemoteDeviceRow({
           {showLogs && (
             <div id={id + '-logs'} className={styles.log}>
               {logs.length ? (
-                <ol className={styles.rows}>
-                  {logs.map((entry, index) => (
-                    <li key={index}>
-                      <time dateTime={new Date(entry.at).toISOString()}>{clock.format(entry.at)}</time>
-                      <span>
-                        {'stage' in entry
-                          ? t(remoteStageKeys[entry.stage])
-                          : entry.result === 'success'
-                            ? t('guid.remoteWorkspace.connectedDevices')
-                            : entry.result === 'cancelled'
-                              ? t('common.cancel')
-                              : remoteFailureMessage(t, entry.result)}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <div className={styles.logDate}>{date.format(logs[0].at)}</div>
+                  <ol className={styles.rows}>
+                    {logs.map((entry, index) => (
+                      <li key={index}>
+                        <time dateTime={new Date(entry.at).toISOString()} title={date.format(entry.at)}>
+                          {clock.format(entry.at)}
+                        </time>
+                        <span>
+                          {'stage' in entry
+                            ? t(remoteStageKeys[entry.stage])
+                            : entry.result === 'success'
+                              ? t('guid.remoteWorkspace.connectedDevices')
+                              : entry.result === 'cancelled'
+                                ? t('common.cancel')
+                                : remoteFailureMessage(t, entry.result)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
               ) : (
                 <p className={styles.empty}>{t('guid.remoteWorkspace.noRecentLogs')}</p>
               )}
@@ -212,8 +240,18 @@ export default function RemoteDevicesPanel() {
 
   return (
     <section className={styles.panel} aria-label={t('guid.remoteWorkspace.title')}>
-      <p className={styles.description}>{t('guid.remoteWorkspace.devicesDescription')}</p>
       <div className={styles.toolbar}>
+        <p className={styles.description}>{t('guid.remoteWorkspace.devicesDescription')}</p>
+        <Button
+          className={styles.addButton}
+          type='primary'
+          icon={<Plus theme='outline' size={14} fill='currentColor' aria-hidden />}
+          onClick={() => setEdit({})}
+        >
+          {t('guid.remoteWorkspace.newConnection')}
+        </Button>
+      </div>
+      <div className={styles.findRow}>
         <Input
           allowClear
           className={styles.search}
@@ -223,9 +261,6 @@ export default function RemoteDevicesPanel() {
           value={query}
           onChange={setQuery}
         />
-        <Button type='primary' icon={<Plus theme='outline' size={15} />} onClick={() => setEdit({})}>
-          {t('guid.remoteWorkspace.newConnection')}
-        </Button>
       </div>
       {openIds === undefined ? (
         <p className={styles.empty}>{t('common.loading')}</p>

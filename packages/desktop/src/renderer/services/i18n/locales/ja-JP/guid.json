@@ -4,7 +4,7 @@
     "viewRecentLogs": "最近のログを表示",
     "noRecentLogs": "接続ログはありません",
     "noOptions": "一致する項目がありません",
-    "devicesDescription": "接続済みのサーバー、WSL ディストリビューション、Docker コンテナを管理します。",
+    "devicesDescription": "SSH サーバー、ローカルの WSL ディストリビューション、Docker コンテナに接続して、プロジェクトフォルダーを開けます。保存した接続、接続状態、最近のログもここで確認できます。",
     "searchDevices": "デバイス、アドレス、プロジェクトを検索",
     "connectedDevices": "接続済み",
     "disconnectedDevices": "未接続",

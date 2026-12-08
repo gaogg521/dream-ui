@@ -4,7 +4,7 @@
     "viewRecentLogs": "Son günlüğü görüntüle",
     "noRecentLogs": "Bağlantı günlüğü yok",
     "noOptions": "Eşleşen seçenek yok",
-    "devicesDescription": "Bağlı sunucuları, WSL dağıtımlarını ve Docker kapsayıcılarını yönetin.",
+    "devicesDescription": "Proje klasörlerini açmak için SSH sunucularına, yerel WSL dağıtımlarına ve Docker kapsayıcılarına bağlanın. Kayıtlı bağlantıları, durumlarını ve son günlükleri burada görüntüleyin.",
     "searchDevices": "Cihaz, adres veya proje ara",
     "connectedDevices": "Bağlı",
     "disconnectedDevices": "Bağlı değil",

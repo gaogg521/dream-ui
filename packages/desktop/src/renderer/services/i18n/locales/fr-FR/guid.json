@@ -4,7 +4,7 @@
     "viewRecentLogs": "Voir le journal récent",
     "noRecentLogs": "Aucun journal de connexion",
     "noOptions": "Aucune option correspondante",
-    "devicesDescription": "Gérez les serveurs connectés, les distributions WSL et les conteneurs Docker.",
+    "devicesDescription": "Connectez-vous à des serveurs SSH, des distributions WSL locales et des conteneurs Docker pour ouvrir des dossiers de projet. Consultez ici vos connexions enregistrées, leur état et les journaux récents.",
     "searchDevices": "Rechercher des appareils, adresses ou projets",
     "connectedDevices": "Connectés",
     "disconnectedDevices": "Déconnectés",

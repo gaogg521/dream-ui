@@ -4,7 +4,7 @@
     "viewRecentLogs": "查看最近日志",
     "noRecentLogs": "暂无连接日志",
     "noOptions": "没有匹配的选项",
-    "devicesDescription": "管理已连接的服务器、WSL 发行版和 Docker 容器。",
+    "devicesDescription": "在这里连接 SSH 服务器、本机 WSL 发行版和 Docker 容器，打开其中的项目目录。已保存的连接、连接状态和最近日志也可以在这里查看。",
     "searchDevices": "搜索设备、地址或项目",
     "connectedDevices": "已连接",
     "disconnectedDevices": "未连接",

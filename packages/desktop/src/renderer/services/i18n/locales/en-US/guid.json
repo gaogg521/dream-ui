@@ -4,7 +4,7 @@
     "viewRecentLogs": "View recent log",
     "noRecentLogs": "No recent connection log",
     "noOptions": "No matching options",
-    "devicesDescription": "Manage connected servers, WSL distributions, and Docker containers.",
+    "devicesDescription": "Connect to SSH servers, local WSL distributions, and Docker containers to open project folders. View saved connections, their status, and recent logs here.",
     "searchDevices": "Search devices, addresses, or projects",
     "connectedDevices": "Connected",
     "disconnectedDevices": "Disconnected",

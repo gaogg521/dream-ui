@@ -4,7 +4,7 @@
     "viewRecentLogs": "查看最近記錄",
     "noRecentLogs": "暫無連線記錄",
     "noOptions": "沒有符合的選項",
-    "devicesDescription": "管理已連線的伺服器、WSL 發行版和 Docker 容器。",
+    "devicesDescription": "在這裡連線至 SSH 伺服器、本機 WSL 發行版和 Docker 容器，開啟其中的專案資料夾。也可以查看已儲存的連線、連線狀態和最近記錄。",
     "searchDevices": "搜尋裝置、地址或專案",
     "connectedDevices": "已連線",
     "disconnectedDevices": "未連線",

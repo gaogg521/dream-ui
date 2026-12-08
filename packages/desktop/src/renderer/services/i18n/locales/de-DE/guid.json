@@ -4,7 +4,7 @@
     "viewRecentLogs": "Letztes Protokoll anzeigen",
     "noRecentLogs": "Kein Verbindungsprotokoll",
     "noOptions": "Keine passenden Optionen",
-    "devicesDescription": "Verwalte verbundene Server, WSL-Distributionen und Docker-Container.",
+    "devicesDescription": "Verbinde dich mit SSH-Servern, lokalen WSL-Distributionen und Docker-Containern, um Projektordner zu öffnen. Hier findest du gespeicherte Verbindungen, ihren Status und aktuelle Protokolle.",
     "searchDevices": "Geräte, Adressen oder Projekte suchen",
     "connectedDevices": "Verbunden",
     "disconnectedDevices": "Nicht verbunden",

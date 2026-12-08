@@ -26,7 +26,7 @@ export default function RemoteConnectionStatus({
   const { t } = useTranslation();
   const label = t(labels[status]);
   return (
-    <span className={styles.status} data-connection-status={status} title={label}>
+    <span className={styles.status} data-compact={compact || undefined} data-connection-status={status} title={label}>
       <span className={styles.dot} aria-hidden />
       <span className={compact ? 'sr-only' : undefined}>{label}</span>
     </span>

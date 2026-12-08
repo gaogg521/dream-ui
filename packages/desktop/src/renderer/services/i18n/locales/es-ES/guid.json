@@ -4,7 +4,7 @@
     "viewRecentLogs": "Ver registro reciente",
     "noRecentLogs": "Sin registro de conexión",
     "noOptions": "No hay opciones coincidentes",
-    "devicesDescription": "Gestiona servidores conectados, distribuciones WSL y contenedores Docker.",
+    "devicesDescription": "Conéctate a servidores SSH, distribuciones WSL locales y contenedores Docker para abrir carpetas de proyectos. Consulta aquí tus conexiones guardadas, su estado y los registros recientes.",
     "searchDevices": "Buscar dispositivos, direcciones o proyectos",
     "connectedDevices": "Conectados",
     "disconnectedDevices": "Desconectados",

@@ -4,7 +4,7 @@
     "viewRecentLogs": "مشاهده گزارش اخیر",
     "noRecentLogs": "گزارش اتصالی وجود ندارد",
     "noOptions": "گزینه منطبقی وجود ندارد",
-    "devicesDescription": "سرورهای متصل، توزیع‌های WSL و کانتینرهای Docker را مدیریت کنید.",
+    "devicesDescription": "برای باز کردن پوشه‌های پروژه، به سرورهای SSH، توزیع‌های محلی WSL و کانتینرهای Docker متصل شوید. اتصال‌های ذخیره‌شده، وضعیت آن‌ها و گزارش‌های اخیر را اینجا ببینید.",
     "searchDevices": "جست‌وجوی دستگاه، آدرس یا پروژه",
     "connectedDevices": "متصل",
     "disconnectedDevices": "قطع اتصال",

@@ -4,7 +4,7 @@
     "viewRecentLogs": "Ver log recente",
     "noRecentLogs": "Sem log de conexão",
     "noOptions": "Nenhuma opção correspondente",
-    "devicesDescription": "Gerencie servidores conectados, distribuições WSL e contêineres Docker.",
+    "devicesDescription": "Conecte-se a servidores SSH, distribuições WSL locais e contêineres Docker para abrir pastas de projetos. Consulte aqui suas conexões salvas, os respectivos status e os logs recentes.",
     "searchDevices": "Buscar dispositivos, endereços ou projetos",
     "connectedDevices": "Conectados",
     "disconnectedDevices": "Desconectados",

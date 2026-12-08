@@ -802,7 +802,7 @@ const WebuiModalContent: React.FC<{ initialTab?: RemoteSettingsTab }> = ({ initi
             >
               <Communication theme='outline' size='15' />
               <span>{t('settings.channels', 'Channels')}</span>
-              <span className='inline-flex items-center gap-4px ms-2px'>
+              <span className='settings-remote-channel-logos inline-flex items-center gap-4px ms-2px'>
                 {CHANNEL_LOGOS.map((item) => (
                   <span
                     key={item.alt}
