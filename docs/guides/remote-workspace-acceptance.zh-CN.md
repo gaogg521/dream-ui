@@ -10,6 +10,21 @@
 
 [赛博蓝](remote-workspace-evidence/10-flat-cyber-blue.png) · [月光银](remote-workspace-evidence/11-flat-moonlight.png) · [22px 窄窗口](remote-workspace-evidence/12-flat-large-font.png)
 
+### 项目入口、Docker 选择和短窗口
+
+- 从新会话打开「在项目中工作」。远程连接位于搜索框之后、最近项目及本地目录操作之前。[入口截图](remote-workspace-evidence/13-entry.png)
+- Windows DEV 实际列出本机 Docker contexts 和 Ubuntu 22.04 WSL。停止状态的 Docker Desktop context 显示不可达提示。切换到 WSL 后能搜索并选中实际运行的企业版应用容器，再切回离线引擎时，旧容器选择失效且连接按钮禁用。
+- 在 1120 × 545 视口将应用字号设为 22px，检查远程表单使用 15px、标题使用 17px，内容可滚动，点击测试确认底部主按钮在视口内。Linux x86_64 目标的 glibc 2.28 在下载前显示版本提示。[短窗口和兼容性提示](remote-workspace-evidence/16-ssh-compact-compatibility.png)
+- 公司宿主机放行 DEV 并添加测试公钥后，使用 Windows OpenSSH 登录，建立原生 SSH Docker context。由该 context 列出健康的企业版应用容器，在 DEV 选择它并对 `/app` 跑产品的只读预检，输出 `x86_64-unknown-linux-gnu`。测试使用线上容器的只读操作，未在该容器中安装或启动额外的 Core。[企业版容器选择](remote-workspace-evidence/14-docker-picker.png)
+
+### SSH 实机验收
+
+1. 客户端在用户提供的公网 Linux 服务器上完成 SSH 密码认证。首次失败点分别为发布包下载中断和目标系统 glibc 2.28。现在下载请求会在单段失败时有限重试，且在下载前给不兼容的 x86_64 系统显示 glibc 2.35 要求。
+2. 在同一台服务器上用隔离 Debian 12 容器提供兼容的运行环境，将实际项目目录以只读方式挂载到 `/qa-project`。安装时使用完整 SHA-256 校验通过的 Dream Core v0.1.109 发布包。
+3. Windows DEV 通过 SSH 打开独立工作区。确认 Core 登录成功，已认证的目录接口返回 HTTP 200，且新会话面板显示默认项目 `qa-project`。远程窗口刷新、切换新会话时都能保留连接指定的默认目录。此次打开使用容器的 glibc 2.36。宿主系统原生安装仍受 glibc 2.28 限制。[SSH 工作区](remote-workspace-evidence/15-ssh-project.png)
+
+四个相关 Vitest 文件共 67 项通过，包括下载中断重试、Docker 引擎参数和远端项目默认目录回归用例。
+
 ## 测试环境
 
 - 客户端使用 Windows 上实际构建并启动的 ONE WORK 桌面端。功能验证从项目菜单或设置页进入；独立工作区窗口的文件和会话由目标端 Dream Core 处理。

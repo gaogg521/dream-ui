@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RemoteWorkspaceProfile } from '@/common/types/remoteWorkspace';
+import { dockerInvocation, isDockerEngine } from './docker';
 import type { PasswordTarget } from './password';
 
 // All remote arguments are transported as a single POSIX shell command.
@@ -38,6 +39,7 @@ export function validateProfile(value: RemoteWorkspaceProfile): void {
       ((value.authentication !== 'key' && value.authentication !== 'password') ||
         (value.kind !== undefined && value.kind !== 'ssh'))) ||
     (value.authentication === 'password' && value.identityFile !== undefined) ||
+    (value.dockerEngine !== undefined && (value.kind !== 'docker' || !isDockerEngine(value.dockerEngine))) ||
     (value.port !== undefined && (!Number.isInteger(value.port) || value.port < 1 || value.port > 65535))
   ) {
     throw new Error('Invalid SSH workspace profile');
@@ -91,7 +93,7 @@ function targetInvocation(profile: RemoteWorkspaceProfile, command: string[]): {
     return { file: 'wsl.exe', args: ['--distribution', profile.target, '--exec', ...command] };
   }
   if (profile.kind === 'docker') {
-    return { file: 'docker', args: ['exec', '-i', '--', profile.target, ...command] };
+    return dockerInvocation(profile.dockerEngine, ['exec', '-i', '--', profile.target, ...command]);
   }
   return { file: 'ssh', args: [...sshArguments(profile), '--', profile.target, command.map(quote).join(' ')] };
 }
@@ -230,14 +232,26 @@ function verifyRange(response: Response, start: number, end: number, size: numbe
   }
 }
 
-async function downloadArchive(url: string, signal: AbortSignal): Promise<Buffer> {
+async function retryDownload<T>(signal: AbortSignal, read: (attemptSignal: AbortSignal) => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    signal.throwIfAborted();
+    try {
+      return await read(AbortSignal.any([signal, AbortSignal.timeout(45_000)]));
+    } catch (error) {
+      if (attempt === 3 || signal.aborted) throw error;
+      await delay(350 * attempt, undefined, { signal });
+    }
+  }
+}
+
+async function firstArchivePart(url: string, signal: AbortSignal): Promise<{ bytes: Buffer; size: number }> {
   const first = await archiveRange(url, 0, archivePartSize - 1, signal);
   if (first.status === 200) {
     if (Number(first.headers.get('content-length')) > maxArchiveSize)
       throw new Error('Dream Core release is too large');
     const bytes = Buffer.from(await first.arrayBuffer());
     if (bytes.length > maxArchiveSize) throw new Error('Dream Core release is too large');
-    return bytes;
+    return { bytes, size: bytes.length };
   }
 
   const range = /^bytes 0-\d+\/(\d+)$/.exec(first.headers.get('content-range') ?? '');
@@ -246,26 +260,35 @@ async function downloadArchive(url: string, signal: AbortSignal): Promise<Buffer
     throw new Error('Invalid Dream Core release size');
   }
 
-  const bytes = Buffer.allocUnsafe(size);
   const firstEnd = Math.min(archivePartSize, size) - 1;
   verifyRange(first, 0, firstEnd, size);
   const firstPart = Buffer.from(await first.arrayBuffer());
   if (firstPart.length !== firstEnd + 1) throw new Error('Incomplete Dream Core release range');
-  firstPart.copy(bytes);
+  return { bytes: firstPart, size };
+}
+
+async function downloadArchive(url: string, signal: AbortSignal): Promise<Buffer> {
+  const first = await retryDownload(signal, (attempt) => firstArchivePart(url, attempt));
+  if (first.size === first.bytes.length) return first.bytes;
+  const { size } = first;
+  const bytes = Buffer.allocUnsafe(size);
+  first.bytes.copy(bytes);
 
   for (let position = archivePartSize; position < size; position += archivePartSize * archiveConcurrency) {
     const starts = Array.from({ length: archiveConcurrency }, (_, index) => position + index * archivePartSize).filter(
       (start) => start < size
     );
     await Promise.all(
-      starts.map(async (start) => {
-        const end = Math.min(start + archivePartSize, size) - 1;
-        const response = await archiveRange(url, start, end, signal);
-        verifyRange(response, start, end, size);
-        const part = Buffer.from(await response.arrayBuffer());
-        if (part.length !== end - start + 1) throw new Error('Incomplete Dream Core release range');
-        part.copy(bytes, start);
-      })
+      starts.map((start) =>
+        retryDownload(signal, async (attempt) => {
+          const end = Math.min(start + archivePartSize, size) - 1;
+          const response = await archiveRange(url, start, end, attempt);
+          verifyRange(response, start, end, size);
+          const part = Buffer.from(await response.arrayBuffer());
+          if (part.length !== end - start + 1) throw new Error('Incomplete Dream Core release range');
+          part.copy(bytes, start);
+        })
+      )
     );
   }
   return bytes;
@@ -277,12 +300,15 @@ export async function downloadCore(version: string, target: string, signal: Abor
   }
   const asset = 'dreamcore-' + version + '-' + target + '.tar.gz';
   const base = releaseBase + version + '/';
-  const [archive, checksumResponse] = await Promise.all([
+  const [archive, checksums] = await Promise.all([
     downloadArchive(base + asset, signal),
-    fetch(base + 'dreamcore-checksums.txt', { signal }),
+    retryDownload(signal, async (attempt) => {
+      const response = await fetch(base + 'dreamcore-checksums.txt', { signal: attempt });
+      if (!response.ok) throw new Error('Dream Core release checksum download failed');
+      return response.text();
+    }),
   ]);
-  if (!checksumResponse.ok) throw new Error('Dream Core release download failed');
-  const checksum = (await checksumResponse.text())
+  const checksum = checksums
     .split(/\r?\n/)
     .map((line) => line.trim().split(/\s+/))
     .find(([, name]) => name === asset)?.[0];

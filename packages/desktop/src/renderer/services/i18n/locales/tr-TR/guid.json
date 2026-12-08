@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "incompatibleGlibc": "Linux x86-64 için Dream Core, glibc 2.35 veya üstünü gerektirir. Uyumlu bir Linux sunucusu ya da kapsayıcısı seçin.",
+    "dockerEngine": "Docker motoru",
+    "dockerWslEngine": "WSL · {{name}}",
+    "dockerNoEngines": "Docker motoru bulunamadı. Docker Desktop’ı veya Docker yüklü bir WSL dağıtımını başlatıp listeyi yenileyin.",
+    "dockerUnavailable": "Bu motora erişilemiyor. Docker hizmetini başlatın veya başka bir motor seçip listeyi yenileyin.",
+    "dockerEmpty": "Bu motorda çalışan kapsayıcı yok.",
     "authentication": "Kimlik doğrulama",
     "password": "Parola",
     "privateKey": "Özel anahtar",

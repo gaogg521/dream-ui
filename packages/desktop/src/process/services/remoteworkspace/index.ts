@@ -7,6 +7,8 @@ import {
   REMOTE_WORKSPACE_CANCEL,
   REMOTE_WORKSPACE_CHANNEL,
   REMOTE_WORKSPACE_DISCONNECT,
+  REMOTE_WORKSPACE_DOCKER_CONTAINERS,
+  REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_IDENTITY,
   REMOTE_WORKSPACE_PROGRESS,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
@@ -17,6 +19,7 @@ import {
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
+import { listDockerContainers, listDockerEngines } from './docker';
 import { createPasswordTarget, PasswordSshError, type PasswordTarget } from './password';
 import {
   awaitForward,
@@ -95,6 +98,7 @@ async function openWorkspace(
     const status = await run(probe, args);
     const [target, installed] = status.split(/\r?\n/);
     if (!/^(x86_64|aarch64)-unknown-linux-gnu$/.test(target)) throw new Error('Unsupported remote target');
+    if (installed === 'incompatible-glibc') return { ok: false, reason: 'incompatibleGlibc' };
     if (installed !== 'installed') {
       report('download');
       const archive = await downloadCore(version, target, signal);
@@ -255,6 +259,10 @@ export function registerRemoteWorkspace(
     if (isMainFrame(event)) pending.get(event.sender.id)?.abort();
   });
   ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? [...workspaces.keys()] : []));
+  ipcMain.handle(REMOTE_WORKSPACE_DOCKER_ENGINES, (event) => (isMainFrame(event) ? listDockerEngines() : []));
+  ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
+    isMainFrame(event) ? listDockerContainers(engine) : { ok: false }
+  );
   ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, (event, id: string) => {
     if (isMainFrame(event)) workspaces.get(id)?.window.close();
   });

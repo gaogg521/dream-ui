@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseKnownKeys } from '../../packages/desktop/src/process/services/remoteworkspace/password';
+import { dockerInvocation } from '../../packages/desktop/src/process/services/remoteworkspace/docker';
 import { downloadCore, validateProfile } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 
@@ -25,9 +26,30 @@ describe('remote workspace profile', () => {
     { id: '../../../escape' },
     { port: 65536 },
     { kind: 'docker', port: 22 },
+    { kind: 'docker', dockerEngine: { kind: 'context', name: '--host' } },
+    { dockerEngine: { kind: 'context', name: 'test' } },
     { authentication: 'password', identityFile: 'another-key' },
   ])('rejects an invalid connection input %j', (changes) => {
     expect(() => validateProfile({ ...profile, ...changes } as RemoteWorkspaceProfile)).toThrow();
+  });
+});
+
+describe('Docker engine selection', () => {
+  it('routes commands to the selected context while preserving the legacy default', () => {
+    const args = ['exec', '-i', '--', 'project'];
+    expect(dockerInvocation(undefined, args)).toEqual({ file: 'docker', args });
+    expect(dockerInvocation({ kind: 'context', name: 'office-lab' }, args)).toEqual({
+      file: 'docker',
+      args: ['--context', 'office-lab', ...args],
+    });
+  });
+
+  it.skipIf(process.platform !== 'win32')('uses the selected WSL distribution as a single argument', () => {
+    const args = ['ps'];
+    expect(dockerInvocation({ kind: 'wsl', name: 'Work Ubuntu' }, args)).toEqual({
+      file: 'wsl.exe',
+      args: ['--distribution', 'Work Ubuntu', '--exec', 'docker', 'ps'],
+    });
   });
 });
 
@@ -71,7 +93,7 @@ describe('remote workspace release verification', () => {
     await expect(downloadCore(version, target, new AbortController().signal)).rejects.toThrow('checksum mismatch');
   });
 
-  it('verifies and reassembles a release served in byte ranges', async () => {
+  it('retries an interrupted range and verifies the reassembled release', async () => {
     const partSize = 8 * 1024 * 1024;
     const payload = Buffer.alloc(partSize + 19, 17);
     payload.fill(42, partSize);
@@ -83,6 +105,7 @@ describe('remote workspace release verification', () => {
       }
       const range = new Headers(options.headers).get('range') ?? '';
       requests.push(range);
+      if (requests.length === 2) throw new Error('Temporary download failure');
       const [, rawStart, rawEnd] = /^bytes=(\d+)-(\d+)$/.exec(range) ?? [];
       const start = Number(rawStart);
       const end = Math.min(Number(rawEnd), payload.length - 1);
@@ -94,7 +117,7 @@ describe('remote workspace release verification', () => {
 
     const downloaded = await downloadCore(version, target, new AbortController().signal);
     expect(downloaded.equals(payload)).toBe(true);
-    expect(requests).toEqual(['bytes=0-8388607', 'bytes=8388608-8388626']);
+    expect(requests).toEqual(['bytes=0-8388607', 'bytes=8388608-8388626', 'bytes=8388608-8388626']);
   });
 
   it('rejects an unrecognized release target before any network request', async () => {

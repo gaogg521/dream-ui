@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "incompatibleGlibc": "O Dream Core para Linux x86-64 exige glibc 2.35 ou superior. Escolha um host ou contêiner Linux compatível.",
+    "dockerEngine": "Mecanismo do Docker",
+    "dockerWslEngine": "WSL · {{name}}",
+    "dockerNoEngines": "Nenhum mecanismo do Docker encontrado. Inicie o Docker Desktop ou uma distribuição WSL com Docker e atualize.",
+    "dockerUnavailable": "Não é possível acessar este mecanismo. Inicie seu serviço do Docker ou escolha outro mecanismo e atualize.",
+    "dockerEmpty": "Este mecanismo não tem contêineres em execução.",
     "authentication": "Autenticação",
     "password": "Senha",
     "privateKey": "Chave privada",

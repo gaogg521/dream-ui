@@ -699,7 +699,7 @@ const GuidPage: React.FC = () => {
     }
     guidInput.setLoading(false);
     if (!preserveCurrentDraft && !(location.state as { workspace?: string } | null)?.workspace) {
-      guidInput.setDir('');
+      guidInput.setDir(window.remoteWorkspaceIdentity?.directory ?? '');
     }
   }, [guidInput.setDir, guidInput.setFiles, guidInput.setInput, guidInput.setLoading, location.key, location.state]);
 

@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "incompatibleGlibc": "Dream Core für Linux x86-64 benötigt glibc 2.35 oder neuer. Wähle einen kompatiblen Linux-Host oder -Container.",
+    "dockerEngine": "Docker-Engine",
+    "dockerWslEngine": "WSL · {{name}}",
+    "dockerNoEngines": "Keine Docker-Engine gefunden. Starte Docker Desktop oder eine WSL-Distribution mit Docker und aktualisiere die Liste.",
+    "dockerUnavailable": "Diese Engine ist nicht erreichbar. Starte ihren Docker-Daemon oder wähle eine andere Engine und aktualisiere die Liste.",
+    "dockerEmpty": "Auf dieser Engine laufen keine Container.",
     "authentication": "Authentifizierung",
     "password": "Passwort",
     "privateKey": "Privater Schlüssel",

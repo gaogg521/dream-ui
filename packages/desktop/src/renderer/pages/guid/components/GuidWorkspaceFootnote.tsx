@@ -155,6 +155,23 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
             />
           </div>
 
+          {canConnectRemote && (
+            <>
+              <Button
+                type='text'
+                className={`${styles.wsDropdownItem} ${styles.wsDropdownItemAccent}`}
+                icon={<Server theme='outline' size={14} />}
+                onClick={() => {
+                  closeDropdown();
+                  setRemoteOpen(true);
+                }}
+              >
+                {t('guid.remoteWorkspace.title')}
+              </Button>
+              <div className={styles.wsDropdownSep} />
+            </>
+          )}
+
           {filteredRecent.map((path) => {
             const name = path.split(/[\\/]/).pop() || path;
             const isActive = path === workspaceDir;
@@ -191,19 +208,6 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
             <PlusIcon />
             <span>{t('team.create.chooseDifferentFolder')}</span>
           </div>
-          {canConnectRemote && (
-            <Button
-              type='text'
-              className={styles.wsDropdownItem}
-              icon={<Server theme='outline' size={14} />}
-              onClick={() => {
-                closeDropdown();
-                setRemoteOpen(true);
-              }}
-            >
-              {t('guid.remoteWorkspace.title')}
-            </Button>
-          )}
 
           <>
             <div className={styles.wsDropdownSep} />

@@ -447,7 +447,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         setMentionSelectorOpen(false);
         setMentionActiveIndex(0);
         setFiles([]);
-        setDir('');
+        setDir(window.remoteWorkspaceIdentity?.directory ?? '');
       })
       .catch((error) => {
         console.error('Failed to send message:', error);

@@ -4,19 +4,34 @@
   --workspace-line: color-mix(in srgb, var(--text-primary) 22%, var(--workspace-paper));
   --workspace-focus: color-mix(in srgb, var(--primary) 64%, var(--text-primary));
   --workspace-error: color-mix(in srgb, var(--danger) 48%, var(--text-primary));
+  --workspace-font-size: clamp(13px, var(--app-font-size, 14px), 15px);
   color: var(--text-primary);
   font-family: var(--app-font-family, inherit);
-  font-size: var(--app-font-size, 14px);
-  font-weight: var(--app-font-weight, 400);
-  line-height: 1.45;
+  font-size: var(--workspace-font-size);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.dialog :global(.dream-modal-wrapper) {
+  max-block-size: calc(100dvh - 40px);
+}
+
+.dialog :global(.dream-modal-std-header) {
+  flex-shrink: 0;
+  padding: 12px 20px;
+}
+
+.dialog :global(.dream-modal-std-footer) {
+  flex-shrink: 0;
+  padding: 10px 20px;
 }
 
 .heading {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   font: inherit;
-  font-size: calc(var(--app-font-size, 14px) + 4px);
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
 }
@@ -38,12 +53,14 @@
 
 .layoutWithSaved {
   display: grid;
-  grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 172px) minmax(0, 1fr);
+  grid-template-areas: 'saved main';
   align-items: start;
-  gap: 20px;
+  gap: 16px;
 }
 
 .saved {
+  grid-area: saved;
   display: grid;
   gap: 8px;
   min-inline-size: 0;
@@ -131,23 +148,28 @@
 }
 
 .form,
-.auth {
+.auth,
+.dockerFields {
   display: grid;
   min-inline-size: 0;
-  gap: 15px;
+  gap: 12px;
+}
+
+.form {
+  grid-area: main;
 }
 
 .form,
 .saved,
 .footer {
   font-family: var(--app-font-family, inherit);
-  font-size: var(--app-font-size, 14px);
-  font-weight: var(--app-font-weight, 400);
-  line-height: 1.45;
+  font-size: var(--workspace-font-size);
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .auth {
-  padding-block-start: 14px;
+  padding-block-start: 10px;
   border-block-start: 1px solid var(--workspace-line);
 }
 
@@ -167,7 +189,7 @@
 }
 
 .fieldset > legend {
-  margin-block-end: 7px;
+  margin-block-end: 3px;
 }
 
 .choices {
@@ -181,7 +203,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 36px;
+  min-block-size: 32px;
   block-size: auto;
   padding: 4px;
   border: 0;
@@ -254,7 +276,7 @@
 
 .dialog .field > :global(.arco-input),
 .dialog .field :global(.arco-input-inner-wrapper) {
-  min-block-size: 38px;
+  min-block-size: 34px;
   border: 1px solid var(--workspace-line) !important;
 }
 
@@ -271,6 +293,20 @@
 
 .dialog .field :global(.arco-input-inner-wrapper) :global(.arco-input-group-suffix) {
   color: var(--workspace-muted);
+}
+
+.dialog .field :global(.arco-select-view) {
+  min-block-size: 34px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--workspace-paper) 97%, var(--text-primary));
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.dialog .field :global(.arco-select-view):focus-within {
+  outline: 2px solid var(--workspace-focus);
+  outline-offset: 2px;
 }
 
 .help {
@@ -368,14 +404,15 @@
 @media (max-width: 590px) {
   .layoutWithSaved {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'main' 'saved';
     gap: 16px;
   }
 
   .saved {
     padding-inline-end: 0;
-    padding-block-end: 12px;
+    padding-block-start: 12px;
     border-inline-end: 0;
-    border-block-end: 1px solid var(--workspace-line);
+    border-block-start: 1px solid var(--workspace-line);
   }
 
   .savedList {

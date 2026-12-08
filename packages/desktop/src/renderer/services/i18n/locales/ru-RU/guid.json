@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "incompatibleGlibc": "Для Dream Core на Linux x86-64 требуется glibc 2.35 или новее. Выберите совместимый хост или контейнер Linux.",
+    "dockerEngine": "Движок Docker",
+    "dockerWslEngine": "WSL · {{name}}",
+    "dockerNoEngines": "Движки Docker не найдены. Запустите Docker Desktop или дистрибутив WSL с Docker и обновите список.",
+    "dockerUnavailable": "Движок недоступен. Запустите службу Docker или выберите другой движок и обновите список.",
+    "dockerEmpty": "На этом движке нет запущенных контейнеров.",
     "authentication": "Аутентификация",
     "password": "Пароль",
     "privateKey": "Закрытый ключ",

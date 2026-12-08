@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "incompatibleGlibc": "当前 Linux x86-64 版 Dream Core 要求 glibc 2.35 或更新版本。请选择兼容的 Linux 主机或容器。",
+    "dockerEngine": "Docker 引擎",
+    "dockerWslEngine": "WSL · {{name}}",
+    "dockerNoEngines": "未发现 Docker 引擎。启动 Docker Desktop 或装有 Docker 的 WSL 发行版后刷新。",
+    "dockerUnavailable": "无法访问此引擎。请启动其 Docker 服务，或切换引擎后刷新。",
+    "dockerEmpty": "此引擎没有运行中的容器。",
     "authentication": "认证方式",
     "password": "密码",
     "privateKey": "私钥",

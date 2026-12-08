@@ -1,17 +1,23 @@
 import { ipcBridge } from '@/common';
 import type {
+  RemoteDockerContainersResult,
+  RemoteDockerEngine,
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
   RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import DreamModal from '@/renderer/components/base/DreamModal';
-import { Button, Input, Radio, Spin } from '@arco-design/web-react';
+import { Button, Input, Radio, Select, Spin } from '@arco-design/web-react';
 import { ArrowRight, Attention, Plus, Server } from '@icon-park/react';
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './RemoteWorkspaceDialog.module.css';
 
 const storageKey = 'onework.remoteWorkspaces';
+
+function engineKey(engine?: RemoteDockerEngine) {
+  return engine ? engine.kind + ':' + engine.name : undefined;
+}
 
 function readProfiles(): RemoteWorkspaceProfile[] {
   try {
@@ -46,6 +52,7 @@ const stageKeys = {
 export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
   const headingId = useId();
+  const errorRef = useRef<HTMLDivElement>(null);
   const [profiles, setProfiles] = useState(readProfiles);
   const [selected, setSelected] = useState('');
   const [kind, setKind] = useState<NonNullable<RemoteWorkspaceProfile['kind']>>('ssh');
@@ -58,15 +65,60 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
   const [stage, setStage] = useState<RemoteWorkspaceStage>();
   const [error, setError] = useState<RemoteWorkspaceFailure>();
   const [openWindows, setOpenWindows] = useState<string[]>([]);
+  const [engines, setEngines] = useState<RemoteDockerEngine[]>();
+  const [engine, setEngine] = useState<RemoteDockerEngine>();
+  const [discovery, setDiscovery] = useState(0);
+  const [containerResult, setContainerResult] = useState<{
+    engine: RemoteDockerEngine;
+    discovery: number;
+    result: RemoteDockerContainersResult;
+  }>();
 
   useEffect(() => window.remoteWorkspace?.onProgress(setStage), []);
   useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [error]);
+  useEffect(() => {
     void window.remoteWorkspace?.openWindows().then(setOpenWindows);
   }, []);
+  useEffect(() => {
+    if (kind !== 'docker') return;
+    let active = true;
+    const update = (available: RemoteDockerEngine[]) => {
+      if (!active) return;
+      setEngines(available);
+      setEngine((current) => current ?? available[0]);
+    };
+    void window.remoteWorkspace?.dockerEngines().then(update, () => update([]));
+    return () => {
+      active = false;
+    };
+  }, [kind, discovery]);
+  useEffect(() => {
+    if (kind !== 'docker' || !engine) return;
+    let active = true;
+    const update = (result: RemoteDockerContainersResult) => {
+      if (active) setContainerResult({ engine, discovery, result });
+    };
+    void window.remoteWorkspace?.dockerContainers(engine).then(update, () => update({ ok: false }));
+    return () => {
+      active = false;
+    };
+  }, [kind, engine, discovery]);
+
+  const docker = kind === 'docker';
+  const availableContainers =
+    containerResult?.engine === engine && containerResult?.discovery === discovery ? containerResult.result : undefined;
+  const containerOptions = availableContainers?.ok ? availableContainers.containers : [];
+  const currentEngineKey = engineKey(engine);
+  const engineOptions =
+    engine && !engines?.some((item) => engineKey(item) === currentEngineKey) ? [engine, ...(engines ?? [])] : engines;
+
   const select = (id: string) => {
     const profile = profiles.find((item) => item.id === id);
     setSelected(id);
     setKind(profile?.kind ?? 'ssh');
+    setEngine(profile?.dockerEngine ?? engines?.[0]);
     setTarget(profile?.target ?? '');
     setDirectory(profile?.directory ?? '');
     setPort(String(profile?.port ?? ''));
@@ -81,6 +133,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
   const numericPort = ssh && port !== '' ? Number(port) : undefined;
   const valid =
     target.trim().length > 0 &&
+    (!docker || containerOptions.some((item) => item.name === target)) &&
     directory.startsWith('/') &&
     (!passwordMode || (password.length > 0 && password.length <= 4096)) &&
     (numericPort === undefined || (Number.isInteger(numericPort) && numericPort >= 1 && numericPort <= 65_535));
@@ -93,7 +146,9 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
       (item.kind ?? 'ssh') === kind &&
       item.target === host &&
       item.directory === directory &&
-      item.port === numericPort;
+      item.port === numericPort &&
+      (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
+        (docker && !item.dockerEngine && item.id === selected));
     const previous = profiles.find(sameDestination);
     const profile: RemoteWorkspaceProfile = {
       id: previous?.id ?? crypto.randomUUID(),
@@ -103,6 +158,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
       port: numericPort,
       authentication: ssh ? authentication : undefined,
       identityFile: ssh && !passwordMode ? identityFile || undefined : undefined,
+      dockerEngine: docker ? engine : undefined,
     };
     setError(undefined);
     setStage('probe');
@@ -143,21 +199,24 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
       ? t('guid.remoteWorkspace.passwordRejected')
       : error === 'untrustedHost'
         ? t('guid.remoteWorkspace.untrustedHost')
-        : error
-          ? t('guid.remoteWorkspace.error', { step: t(stageKeys[error]) })
-          : undefined;
+        : error === 'incompatibleGlibc'
+          ? t('guid.remoteWorkspace.incompatibleGlibc')
+          : error
+            ? t('guid.remoteWorkspace.error', { step: t(stageKeys[error]) })
+            : undefined;
 
   return (
     <DreamModal
       visible
       variant='standard'
-      size='large'
+      alignCenter
       className={styles.dialog}
-      style={{ width: profiles.length ? 'min(720px, calc(100vw - 24px))' : 'min(560px, calc(100vw - 24px))' }}
+      style={{ width: profiles.length ? 'min(680px, calc(100vw - 24px))' : 'min(520px, calc(100vw - 24px))' }}
+      contentStyle={{ padding: '14px 20px' }}
       header={{
         title: (
           <span id={headingId} className={styles.heading}>
-            <Server theme='outline' size={19} strokeWidth={1.7} aria-hidden />
+            <Server theme='outline' size={16} strokeWidth={1.7} aria-hidden />
             {t('guid.remoteWorkspace.title')}
           </span>
         ),
@@ -191,67 +250,6 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
       }}
     >
       <div className={profiles.length > 0 ? styles.layoutWithSaved : styles.layout}>
-        {profiles.length > 0 && (
-          <aside className={styles.saved} aria-labelledby='remote-workspace-saved-label'>
-            <div className={styles.savedHeader}>
-              <h3 id='remote-workspace-saved-label' className={styles.sectionLabel}>
-                {t('guid.remoteWorkspace.saved')}
-              </h3>
-              <Button
-                type='text'
-                icon={<Plus theme='outline' size={16} strokeWidth={1.7} />}
-                className={styles.iconButton}
-                title={t('guid.remoteWorkspace.newConnection')}
-                aria-label={t('guid.remoteWorkspace.newConnection')}
-                disabled={!selected || Boolean(stage)}
-                onClick={() => select('')}
-              />
-            </div>
-            <div className={styles.savedList}>
-              {profiles.map((item) => (
-                <button
-                  key={item.id}
-                  type='button'
-                  aria-pressed={selected === item.id}
-                  aria-label={item.target + ' · ' + item.directory}
-                  disabled={Boolean(stage)}
-                  className={styles.savedItem}
-                  title={item.target + ' · ' + item.directory}
-                  onClick={() => select(item.id)}
-                >
-                  <Server theme='outline' size={16} strokeWidth={1.7} aria-hidden />
-                  <span className={styles.savedDetails}>
-                    <span>
-                      {item.target.split('@').at(-1)}
-                      {item.port && item.port !== 22 ? ':' + item.port : ''}
-                    </span>
-                    <small>{item.directory.split('/').filter(Boolean).at(-1) ?? '/'}</small>
-                  </span>
-                  {openWindows.includes(item.id) && (
-                    <span className={styles.connectedDot} title={t('guid.remoteWorkspace.disconnect')} />
-                  )}
-                </button>
-              ))}
-            </div>
-            {selected && (
-              <div className={styles.savedActions}>
-                {openWindows.includes(selected) && (
-                  <Button
-                    type='text'
-                    className={styles.textButton}
-                    disabled={Boolean(stage)}
-                    onClick={() => void disconnect()}
-                  >
-                    {t('guid.remoteWorkspace.disconnect')}
-                  </Button>
-                )}
-                <Button type='text' className={styles.textButton} disabled={Boolean(stage)} onClick={remove}>
-                  {t('guid.remoteWorkspace.forget')}
-                </Button>
-              </div>
-            )}
-          </aside>
-        )}
         <form
           id='remote-workspace-form'
           className={styles.form}
@@ -280,31 +278,96 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
               <Radio value='docker'>Docker</Radio>
             </Radio.Group>
           </fieldset>
-          <div className={styles.targetFields}>
-            <label className={styles.field}>
-              <span>
-                {t(
-                  ssh
-                    ? 'guid.remoteWorkspace.host'
-                    : kind === 'wsl'
-                      ? 'guid.remoteWorkspace.distribution'
-                      : 'guid.remoteWorkspace.container'
-                )}
-              </span>
-              <Input
-                value={target}
-                disabled={Boolean(stage)}
-                onChange={setTarget}
-                placeholder={ssh ? 'user@host' : undefined}
-              />
-            </label>
-            {ssh && (
+          {docker ? (
+            <div className={styles.dockerFields}>
+              <div className={styles.keyFields}>
+                <div className={styles.field}>
+                  <span id={headingId + '-engine'}>{t('guid.remoteWorkspace.dockerEngine')}</span>
+                  <Select
+                    aria-labelledby={headingId + '-engine'}
+                    showSearch
+                    value={currentEngineKey}
+                    loading={!engines}
+                    disabled={Boolean(stage)}
+                    placeholder={t('guid.remoteWorkspace.dockerEngine')}
+                    onChange={(value) => {
+                      setEngine(engineOptions?.find((item) => engineKey(item) === value));
+                      setTarget('');
+                      setError(undefined);
+                    }}
+                    options={engineOptions?.map((item) => ({
+                      value: engineKey(item)!,
+                      label:
+                        item.kind === 'wsl'
+                          ? t('guid.remoteWorkspace.dockerWslEngine', { name: item.name })
+                          : item.name,
+                    }))}
+                  />
+                </div>
+                <Button
+                  className={styles.secondaryButton}
+                  disabled={Boolean(stage)}
+                  onClick={() => {
+                    setEngines(undefined);
+                    setDiscovery((current) => current + 1);
+                  }}
+                >
+                  {t('common.refresh')}
+                </Button>
+              </div>
+              <div className={styles.field}>
+                <span id={headingId + '-container'}>{t('guid.remoteWorkspace.container')}</span>
+                <Select
+                  aria-labelledby={headingId + '-container'}
+                  showSearch
+                  value={target || undefined}
+                  loading={Boolean(engine && !availableContainers)}
+                  disabled={Boolean(stage) || !availableContainers?.ok}
+                  placeholder={t('guid.remoteWorkspace.container')}
+                  onChange={setTarget}
+                  options={containerOptions.map(({ name, image }) => ({
+                    value: name,
+                    label: image ? `${name} · ${image}` : name,
+                  }))}
+                />
+              </div>
+              {((engines?.length === 0 && !engine) ||
+                availableContainers?.ok === false ||
+                (availableContainers?.ok === true && containerOptions.length === 0)) && (
+                <p className={styles.help} role='status'>
+                  {engines?.length === 0 && !engine
+                    ? t('guid.remoteWorkspace.dockerNoEngines')
+                    : availableContainers?.ok === false
+                      ? t('guid.remoteWorkspace.dockerUnavailable')
+                      : t('guid.remoteWorkspace.dockerEmpty')}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className={styles.targetFields}>
               <label className={styles.field}>
-                <span>{t('guid.remoteWorkspace.port')}</span>
-                <Input value={port} disabled={Boolean(stage)} onChange={setPort} inputMode='numeric' placeholder='22' />
+                <span>{t(ssh ? 'guid.remoteWorkspace.host' : 'guid.remoteWorkspace.distribution')}</span>
+                <Input
+                  value={target}
+                  disabled={Boolean(stage)}
+                  onChange={setTarget}
+                  placeholder={ssh ? 'user@host' : undefined}
+                />
               </label>
-            )}
-          </div>
+              {ssh && (
+                <label className={styles.field}>
+                  <span>{t('guid.remoteWorkspace.port')}</span>
+                  <Input
+                    value={port}
+                    disabled={Boolean(stage)}
+                    onChange={setPort}
+                    inputMode='numeric'
+                    placeholder='22'
+                  />
+                </label>
+              )}
+            </div>
+          )}
           <label className={styles.field}>
             <span>{t('guid.remoteWorkspace.directory')}</span>
             <Input
@@ -375,12 +438,73 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
             </div>
           )}
           {errorMessage && (
-            <div id='remote-workspace-error' className={styles.error} role='alert'>
+            <div ref={errorRef} id='remote-workspace-error' className={styles.error} role='alert'>
               <Attention theme='outline' size={17} strokeWidth={1.7} aria-hidden />
               <span>{errorMessage}</span>
             </div>
           )}
         </form>
+        {profiles.length > 0 && (
+          <aside className={styles.saved} aria-labelledby='remote-workspace-saved-label'>
+            <div className={styles.savedHeader}>
+              <h3 id='remote-workspace-saved-label' className={styles.sectionLabel}>
+                {t('guid.remoteWorkspace.saved')}
+              </h3>
+              <Button
+                type='text'
+                icon={<Plus theme='outline' size={16} strokeWidth={1.7} />}
+                className={styles.iconButton}
+                title={t('guid.remoteWorkspace.newConnection')}
+                aria-label={t('guid.remoteWorkspace.newConnection')}
+                disabled={!selected || Boolean(stage)}
+                onClick={() => select('')}
+              />
+            </div>
+            <div className={styles.savedList}>
+              {profiles.map((item) => (
+                <button
+                  key={item.id}
+                  type='button'
+                  aria-pressed={selected === item.id}
+                  aria-label={item.target + ' · ' + item.directory}
+                  disabled={Boolean(stage)}
+                  className={styles.savedItem}
+                  title={item.target + ' · ' + item.directory}
+                  onClick={() => select(item.id)}
+                >
+                  <Server theme='outline' size={16} strokeWidth={1.7} aria-hidden />
+                  <span className={styles.savedDetails}>
+                    <span>
+                      {item.target.split('@').at(-1)}
+                      {item.port && item.port !== 22 ? ':' + item.port : ''}
+                    </span>
+                    <small>{item.directory.split('/').filter(Boolean).at(-1) ?? '/'}</small>
+                  </span>
+                  {openWindows.includes(item.id) && (
+                    <span className={styles.connectedDot} title={t('guid.remoteWorkspace.disconnect')} />
+                  )}
+                </button>
+              ))}
+            </div>
+            {selected && (
+              <div className={styles.savedActions}>
+                {openWindows.includes(selected) && (
+                  <Button
+                    type='text'
+                    className={styles.textButton}
+                    disabled={Boolean(stage)}
+                    onClick={() => void disconnect()}
+                  >
+                    {t('guid.remoteWorkspace.disconnect')}
+                  </Button>
+                )}
+                <Button type='text' className={styles.textButton} disabled={Boolean(stage)} onClick={remove}>
+                  {t('guid.remoteWorkspace.forget')}
+                </Button>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
     </DreamModal>
   );
