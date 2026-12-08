@@ -11,7 +11,7 @@
     "noListedDevices": "暂无设备",
     "failedConnection": "连接失败",
     "incompleteConnection": "未完成连接",
-    "incompatibleGlibc": "已通过远端认证，但 Dream Core 无法在此系统启动。Linux x86-64 版要求 glibc 2.35 或更新版本。可在同一台服务器上用兼容的 Docker 容器挂载原目录，再从「远程设备 → Docker」连接该容器。",
+    "incompatibleGlibc": "这台设备的 glibc 版本和处理器架构暂时没有匹配的 Dream Core 运行包。请使用兼容的 Linux 主机或容器。",
     "dockerEngine": "Docker 引擎",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "未发现 Docker 引擎。启动 Docker Desktop 或装有 Docker 的 WSL 发行版后刷新。",

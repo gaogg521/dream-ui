@@ -19,13 +19,13 @@ export const probe =
     '  x86_64|aarch64) printf "%s-unknown-linux-gnu\\n" "$(uname -m)" ;;',
     '  *) exit 1 ;;',
     'esac',
-    'if [ -x "$release/dreamcore" ]; then printf "installed\\n"; exit 0; fi',
-    'if [ "$(uname -m)" = x86_64 ]; then',
-    '  libc=$(getconf GNU_LIBC_VERSION 2>/dev/null || :)',
-    '  case "$libc" in',
-    '    "glibc 2."*) minor=${libc#glibc 2.}; if [ "$minor" -lt 35 ] 2>/dev/null; then printf "incompatible-glibc\\n"; fi ;;',
-    '  esac',
-    'fi',
+    'LC_ALL=C getconf GNU_LIBC_VERSION 2>/dev/null || printf "unknown\\n"',
+    'if [ -r /etc/os-release ] && command -v awk >/dev/null; then',
+    '  awk -F= \'$1=="ID" || $1=="VERSION_ID" {gsub(/"/, "", $2); fields[$1]=$2} END {printf "%s:%s\\n", fields["ID"], fields["VERSION_ID"]}\' /etc/os-release',
+    'else printf ":\\n"; fi',
+    'for candidate in "$release" "$release"-glibc-*; do',
+    '  if [ -x "$candidate/dreamcore" ]; then printf "%s\\n" "${candidate##*/}"; fi',
+    'done',
   ].join('\n');
 
 export const install =

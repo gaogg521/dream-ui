@@ -25,11 +25,13 @@ import {
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
+import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
 import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
 import { createPasswordTarget, PasswordSshError, type PasswordTarget } from './password';
 import {
   awaitForward,
   downloadCore,
+  downloadCompatibilityCatalog,
   openForward,
   runTargetCommand,
   validateProfile,
@@ -105,22 +107,44 @@ async function openWorkspace(
       sshPassword === undefined ? undefined : await createPasswordTarget(profile, sshPassword, signal);
     const run = (script: string, args: string[], archive?: Buffer) =>
       runTargetCommand(profile, script, args, signal, archive, passwordTarget);
-    const args = [profile.id, version, profile.directory];
-    const status = await run(probe, args);
-    const [target, installed] = status.split(/\r?\n/);
-    if (!/^(x86_64|aarch64)-unknown-linux-gnu$/.test(target)) throw new Error('Unsupported remote target');
-    if (installed === 'incompatible-glibc') return { ok: false, reason: 'incompatibleGlibc' };
-    if (installed !== 'installed') {
+    const runtime = parseRuntime(await run(probe, [profile.id, version, profile.directory]));
+    if (!runtime.glibc) return { ok: false, reason: 'incompatibleGlibc' };
+    const { target, glibc, installed } = runtime;
+    let slot = version;
+    let build: ReturnType<typeof selectCompatibilityBuild>;
+    if (!suitableGlibc(glibc, standardGlibc[target])) {
+      const prefix = version + '-glibc-';
+      const cached = newestBaseline(
+        installed.filter((name) => name.startsWith(prefix)).map((name) => name.slice(prefix.length)),
+        glibc
+      );
+      if (cached) {
+        slot = prefix + cached;
+      } else {
+        const catalog = await downloadCompatibilityCatalog(version, signal);
+        build = selectCompatibilityBuild(catalog, version, target, glibc);
+        if (!build) return { ok: false, reason: 'incompatibleGlibc' };
+        slot = prefix + build.glibc;
+      }
+    }
+    console.info(
+      '[remote-workspace] runtime %s %s glibc %s, selected %s',
+      runtime.distribution ?? 'linux',
+      target,
+      glibc,
+      slot
+    );
+    if (!installed.includes(slot)) {
       report('download');
-      const archive = await downloadCore(version, target, signal);
+      const archive = await downloadCore(version, target, signal, build);
       report('install');
       const digest = createHash('sha256').update(archive).digest('hex');
-      await run(install, [profile.id, version, digest], archive);
+      await run(install, [profile.id, slot, digest], archive);
     }
 
     report('start');
     const { port, username, password } = parseLaunchOutput(
-      await run(launch, [...args, app.getVersion(), version.slice(1)])
+      await run(launch, [profile.id, slot, profile.directory, app.getVersion(), version.slice(1)])
     );
     const localPort = await findAvailablePort();
     forward = await startForward(profile, localPort, port, signal, passwordTarget);

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { createServer, type Socket } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { RemoteWorkspaceProfile } from '@/common/types/remoteWorkspace';
+import type { CompatibilityBuild } from './compatibility';
 import { dockerInvocation, isDockerEngine, isWslDistributionName } from './docker';
 import type { PasswordTarget } from './password';
 
@@ -294,24 +295,42 @@ async function downloadArchive(url: string, signal: AbortSignal): Promise<Buffer
   return bytes;
 }
 
-export async function downloadCore(version: string, target: string, signal: AbortSignal): Promise<Buffer> {
+async function readChecksums(version: string, name: string, signal: AbortSignal, optional = false): Promise<string> {
+  if (!/^v\d+\.\d+\.\d+$/.test(version)) throw new Error('Invalid Dream Core release');
+  return retryDownload(signal, async (attempt) => {
+    const response = await fetch(releaseBase + version + '/' + name, { signal: attempt });
+    if (optional && response.status === 404) return '';
+    if (!response.ok) throw new Error('Dream Core release checksum download failed');
+    return response.text();
+  });
+}
+
+export function downloadCompatibilityCatalog(version: string, signal: AbortSignal): Promise<string> {
+  return readChecksums(version, 'dreamcore-compatibility-checksums.txt', signal, true);
+}
+
+export async function downloadCore(
+  version: string,
+  target: string,
+  signal: AbortSignal,
+  build?: CompatibilityBuild
+): Promise<Buffer> {
   if (!/^v\d+\.\d+\.\d+$/.test(version) || !/^(x86_64|aarch64)-unknown-linux-gnu$/.test(target)) {
     throw new Error('Invalid Dream Core release');
   }
-  const asset = 'dreamcore-' + version + '-' + target + '.tar.gz';
-  const base = releaseBase + version + '/';
+  if (build && !/^\d{1,3}\.\d{1,3}$/.test(build.glibc)) throw new Error('Invalid compatibility baseline');
+  const suffix = build ? '-glibc-' + build.glibc : '';
+  const asset = 'dreamcore-' + version + '-' + target + suffix + '.tar.gz';
   const [archive, checksums] = await Promise.all([
-    downloadArchive(base + asset, signal),
-    retryDownload(signal, async (attempt) => {
-      const response = await fetch(base + 'dreamcore-checksums.txt', { signal: attempt });
-      if (!response.ok) throw new Error('Dream Core release checksum download failed');
-      return response.text();
-    }),
+    downloadArchive(releaseBase + version + '/' + asset, signal),
+    build ? Promise.resolve('') : readChecksums(version, 'dreamcore-checksums.txt', signal),
   ]);
-  const checksum = checksums
-    .split(/\r?\n/)
-    .map((line) => line.trim().split(/\s+/))
-    .find(([, name]) => name === asset)?.[0];
+  const checksum =
+    build?.checksum ??
+    checksums
+      .split(/\r?\n/)
+      .map((line) => line.trim().split(/\s+/))
+      .find(([, name]) => name === asset)?.[0];
   if (!checksum || createHash('sha256').update(archive).digest('hex') !== checksum) {
     throw new Error('Dream Core release checksum mismatch');
   }

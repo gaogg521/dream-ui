@@ -11,7 +11,7 @@
     "noListedDevices": "沒有可顯示的裝置",
     "failedConnection": "連線失敗",
     "incompleteConnection": "未完成連線",
-    "incompatibleGlibc": "Linux x86-64 版 Dream Core 需要 glibc 2.35 或更新版本。請使用 Ubuntu 22.04、Debian 12 等相容環境，或將專案掛載到相容容器。",
+    "incompatibleGlibc": "這台裝置的 glibc 版本與處理器架構目前沒有相符的 Dream Core 執行套件。請使用相容的 Linux 主機或容器。",
     "dockerEngine": "Docker 引擎",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "找不到 Docker 引擎。請啟動 Docker Desktop 或裝有 Docker 的 WSL 發行版後重新整理。",

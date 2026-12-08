@@ -1,5 +1,19 @@
 # 远程工作区验收记录
 
+## CentOS 8 原生 SSH 验收（2026-12-08）
+
+| 检查     | 实测结果                                                                                                                                 |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 目标主机 | `62.234.93.202`，CentOS 8，x86_64，内核 `4.18.0-348.7.1.el8_5.x86_64`，glibc 2.28                                                        |
+| 自动选择 | DEV 检测到 `centos:8` 和 glibc 2.28，从 v0.1.109 发布页的独立校验清单选中 `v0.1.109-glibc-2.28`，下载并验证 SHA-256 后经 SSH 上传安装    |
+| 运行位置 | 远端 `dreamcore --version` 返回 `0.1.109`。核对启动进程的可执行文件位于 2.28 兼容包目录，进程与宿主机 PID 1 在同一个挂载命名空间         |
+| 打开项目 | Windows DEV 在原窗口打开 `/root/backup`，会话项目标签显示 `62.234.93.202 / backup`，认证接口和目录接口均返回 HTTP 200，读到 1 个目录条目 |
+| 验收范围 | 使用原生 SSH 完成连接、安装、启动和只读打开。DEV 保持在项目里。其他架构和更低 glibc 版本本轮未做真机验收                                 |
+
+[SSH 设备已连接](remote-workspace-evidence/31-native-ssh-device-connected.png) · [实际进入 /root/backup](remote-workspace-evidence/32-native-ssh-backup-workspace.png)
+
+构建使用 Core 的 `v0.1.109` 标签、Rust 1.95.0、cargo-zigbuild 0.24.1、Zig 0.15.2，以及目标 `x86_64-unknown-linux-gnu.2.28`。Core 主程序及发布包内的 ONNX 动态库都通过 `GLIBC_2.28` 符号检查。兼容包和独立校验清单已附加到 [Core v0.1.109 发布](https://github.com/gaogg521/dream-core/releases/tag/v0.1.109)，SHA-256 为 `568b496019d77a369d7a7b9046b96e7bf397b0ed9930366391f611b4de93bc12`。
+
 ## 同窗进入工作区验收（2026-12-08）
 
 - 在 Windows DEV 的「远程设备」选择企业版 Docker 容器 `one-work-app-1` 的 `/app`，通过界面完成连接。设备进入「已连接」且默认折叠，原窗口仍停留在设备列表。[连接成功后的设备列表](remote-workspace-evidence/27-enterprise-device-ready.png)

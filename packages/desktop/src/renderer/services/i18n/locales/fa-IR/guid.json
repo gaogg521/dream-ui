@@ -11,7 +11,7 @@
     "noListedDevices": "دستگاهی برای نمایش وجود ندارد",
     "failedConnection": "اتصال ناموفق",
     "incompleteConnection": "اتصال ناتمام",
-    "incompatibleGlibc": "Dream Core برای Linux x86-64 به glibc 2.35 یا جدیدتر نیاز دارد. از Ubuntu 22.04 یا Debian 12 استفاده کنید یا پروژه را در یک کانتینر سازگار سوار کنید.",
+    "incompatibleGlibc": "نسخه‌ای از Dream Core با نسخهٔ glibc و معماری این دستگاه سازگار نیست. از یک میزبان یا کانتینر لینوکس سازگار استفاده کنید.",
     "dockerEngine": "موتور Docker",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "موتور Docker پیدا نشد. Docker Desktop یا یک توزیع WSL دارای Docker را اجرا و فهرست را تازه کنید.",

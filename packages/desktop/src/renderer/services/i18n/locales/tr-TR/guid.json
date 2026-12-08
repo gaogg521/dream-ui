@@ -11,7 +11,7 @@
     "noListedDevices": "Gösterilecek cihaz yok",
     "failedConnection": "Bağlantı başarısız",
     "incompleteConnection": "Tamamlanmadı",
-    "incompatibleGlibc": "Linux x86-64 için Dream Core, glibc 2.35 veya üstünü gerektirir. Ubuntu 22.04, Debian 12 kullanın ya da projeyi uyumlu bir kapsayıcıya bağlayın.",
+    "incompatibleGlibc": "Bu cihazın glibc sürümü ve mimarisiyle eşleşen Dream Core derlemesi yok. Uyumlu bir Linux ana bilgisayarı veya kapsayıcısı kullanın.",
     "dockerEngine": "Docker motoru",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "Docker motoru bulunamadı. Docker Desktop’ı veya Docker yüklü bir WSL dağıtımını başlatıp listeyi yenileyin.",

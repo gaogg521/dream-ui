@@ -2,7 +2,16 @@ import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseKnownKeys } from '../../packages/desktop/src/process/services/remoteworkspace/password';
 import { dockerInvocation } from '../../packages/desktop/src/process/services/remoteworkspace/docker';
-import { downloadCore, validateProfile } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
+import {
+  newestBaseline,
+  parseRuntime,
+  selectCompatibilityBuild,
+} from '../../packages/desktop/src/process/services/remoteworkspace/compatibility';
+import {
+  downloadCompatibilityCatalog,
+  downloadCore,
+  validateProfile,
+} from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
 
@@ -78,6 +87,37 @@ describe('password authentication host trust', () => {
   });
 });
 
+describe('remote workspace runtime selection', () => {
+  const version = 'v0.1.109';
+  const target = 'x86_64-unknown-linux-gnu';
+  const checksum = 'a'.repeat(64);
+  const releases = [
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.31.tar.gz`,
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.28.tar.gz`,
+    `${checksum}  dreamcore-${version}-aarch64-unknown-linux-gnu-glibc-2.24.tar.gz`,
+    `${checksum}  dreamcore-v0.1.110-${target}-glibc-2.24.tar.gz`,
+    `${checksum}  dreamcore-${version}-${target}-glibc-2.25/../unexpected.tar.gz`,
+  ].join('\n');
+
+  it('reads the actual libc version and preserves valid installed build names', () => {
+    expect(parseRuntime(target + '\r\nglibc 2.28.1\r\ncentos:8\r\nv0.1.109-glibc-2.28\r\n')).toEqual({
+      target,
+      glibc: '2.28',
+      distribution: 'centos:8',
+      installed: ['v0.1.109-glibc-2.28'],
+    });
+    expect(parseRuntime(target + '\nunknown').glibc).toBeUndefined();
+    expect(() => parseRuntime('armv7l-unknown-linux-gnu\nglibc 2.28')).toThrow('Unsupported remote target');
+  });
+
+  it('chooses the highest available compatible baseline for its architecture and Core release', () => {
+    expect(selectCompatibilityBuild(releases, version, target, '2.33')).toEqual({ glibc: '2.31', checksum });
+    expect(selectCompatibilityBuild(releases, version, target, '2.28')).toEqual({ glibc: '2.28', checksum });
+    expect(selectCompatibilityBuild(releases, version, target, '2.27')).toBeUndefined();
+    expect(newestBaseline(['2.9', '2.10', '2.30'], '2.28')).toBe('2.10');
+  });
+});
+
 describe('remote workspace release verification', () => {
   const version = 'v0.1.109';
   const target = 'x86_64-unknown-linux-gnu';
@@ -99,6 +139,30 @@ describe('remote workspace release verification', () => {
   it('returns bytes only after matching the published digest', async () => {
     mockRelease(createHash('sha256').update(archive).digest('hex'));
     await expect(downloadCore(version, target, new AbortController().signal)).resolves.toEqual(archive);
+  });
+
+  it('downloads the selected compatibility asset and checks its published digest', async () => {
+    const checksum = createHash('sha256').update(archive).digest('hex');
+    const filename = 'dreamcore-v0.1.109-x86_64-unknown-linux-gnu-glibc-2.28.tar.gz';
+    const fetcher = vi.fn(
+      async (url: string) =>
+        new Response(url.endsWith(filename) ? new Uint8Array(archive) : checksum + '  ' + filename + '\n')
+    );
+    vi.stubGlobal('fetch', fetcher);
+    const signal = new AbortController().signal;
+    const catalog = await downloadCompatibilityCatalog(version, signal);
+    const build = selectCompatibilityBuild(catalog, version, target, '2.28');
+    expect(build).toEqual({ glibc: '2.28', checksum });
+    await expect(downloadCore(version, target, signal, build)).resolves.toEqual(archive);
+    expect(fetcher.mock.calls.map(([url]) => url.split('/').at(-1))).toEqual([
+      'dreamcore-compatibility-checksums.txt',
+      filename,
+    ]);
+  });
+
+  it('accepts older releases that have no compatibility catalog', async () => {
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }));
+    await expect(downloadCompatibilityCatalog(version, new AbortController().signal)).resolves.toBe('');
   });
 
   it('rejects a corrupt archive', async () => {

@@ -11,7 +11,7 @@
     "noListedDevices": "표시할 장치가 없습니다",
     "failedConnection": "연결 실패",
     "incompleteConnection": "연결 미완료",
-    "incompatibleGlibc": "Linux x86-64용 Dream Core에는 glibc 2.35 이상이 필요합니다. Ubuntu 22.04, Debian 12를 사용하거나 호환 컨테이너에 프로젝트를 마운트하세요.",
+    "incompatibleGlibc": "이 기기의 glibc 버전과 아키텍처에 맞는 Dream Core 빌드가 없습니다. 호환되는 Linux 호스트 또는 컨테이너를 사용하세요.",
     "dockerEngine": "Docker 엔진",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "Docker 엔진을 찾을 수 없습니다. Docker Desktop 또는 Docker가 설치된 WSL을 시작한 후 새로 고치세요.",
