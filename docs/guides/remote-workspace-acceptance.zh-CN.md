@@ -5,6 +5,8 @@
 - 在 Windows DEV 的「远程设备」选择企业版 Docker 容器 `one-work-app-1` 的 `/app`，通过界面完成连接。设备进入「已连接」且默认折叠，原窗口仍停留在设备列表。[连接成功后的设备列表](remote-workspace-evidence/27-enterprise-device-ready.png)
 - 展开设备，点击「进入工作区」。Windows 只显示一个 Electron 主窗口，远程会话默认项目为 `app`，远程认证接口和项目目录读取都返回 HTTP 200，读到 7 项。点击标题栏「返回设备列表」后回到原列表且保持连接，再次进入复用同一远程页面。[同窗打开企业版项目](remote-workspace-evidence/28-enterprise-same-window.png)
 - 用此前真实 SSH 检查留下的失败记录核对新提示。远端 SSH 认证已通过，宿主机 glibc 2.28 低于当前 Dream Core 的 2.35 要求。此前同机 Debian 容器挂载原目录已成功打开项目，临时容器已清理。[兼容性提示](remote-workspace-evidence/29-ssh-compatibility-guidance.png) · [用户操作指南](remote-workspace.zh-CN.md#ssh-登录后提示-glibc-不兼容)
+- Windows DEV 打开企业版容器 `one-work-app-1` 的 `/app` 后，输入框下方显示「one-work-app-1 / app」，悬停显示 `one-work-app-1:/app`。[会话项目标签](remote-workspace-evidence/30-remote-project-label.png)
+- 对实际 Linux x86_64 发布包 v0.1.109 执行 `readelf --version-info`。主程序最高需要 `GLIBC_2.34`，其中包括 `__libc_start_main`，随包的 `libonnxruntime.so` 最高需要 `GLIBC_2.28`。现有预检的 2.35 是支持基线，尚未在 glibc 2.34 环境完成运行验收。
 - 本次验收核对连接、进入、返回和再次进入。企业容器未配置模型，未发送 AI 消息。macOS 和 Linux 桌面端的同窗布局未验收。
 
 验收日期为 2026-12-07。记录包含 15 项功能场景、六套桌面配色和最大应用字号下的窄窗口检查。

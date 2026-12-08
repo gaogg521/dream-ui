@@ -142,6 +142,10 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
 
   const workspaceName = workspaceDir ? workspaceDir.split(/[\\/]/).pop() || workspaceDir : '';
 
+  const remoteTarget = window.remoteWorkspaceIdentity?.target;
+  const remoteHost = remoteTarget?.split('@').at(-1);
+  const workspaceLocation = remoteTarget ? remoteTarget + ':' + workspaceDir : workspaceDir;
+
   const dropdownEl = open
     ? createPortal(
         <div ref={dropdownRef} className={styles.wsDropdown} style={dropdownStyle}>
@@ -243,7 +247,7 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
       {remoteOpen && <RemoteWorkspaceDialog onClose={() => setRemoteOpen(false)} />}
       {workspaceDir ? (
         <>
-          <Tooltip content={workspaceDir} position='top'>
+          <Tooltip content={<bdi className={styles.workspaceLocation}>{workspaceLocation}</bdi>} position='top'>
             <div className={styles.workspacePill}>
               <button
                 ref={triggerRef as React.RefObject<HTMLButtonElement>}
@@ -251,6 +255,12 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
                 onClick={toggleOpen}
               >
                 <FolderIcon size={14} />
+                {remoteHost && (
+                  <>
+                    <bdi className={styles.workspacePillHost}>{remoteHost}</bdi>
+                    <span aria-hidden='true'>/</span>
+                  </>
+                )}
                 <span
                   className={styles.workspacePillName}
                   data-han={/\p{Script=Han}/u.test(workspaceName) || undefined}
