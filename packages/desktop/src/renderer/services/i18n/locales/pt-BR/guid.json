@@ -1,10 +1,17 @@
 {
   "remoteWorkspace": {
+    "recentProjects": "Projetos recentes",
+    "viewRecentLogs": "Ver log recente",
+    "noRecentLogs": "Sem log de conexão",
+    "noOptions": "Nenhuma opção correspondente",
+    "devicesDescription": "Gerencie servidores conectados, distribuições WSL e contêineres Docker.",
     "searchDevices": "Buscar dispositivos, endereços ou projetos",
     "connectedDevices": "Conectados",
     "disconnectedDevices": "Desconectados",
     "noListedDevices": "Nenhum dispositivo para exibir",
-    "incompatibleGlibc": "O Dream Core para Linux x86-64 exige glibc 2.35 ou superior. Escolha um host ou contêiner Linux compatível.",
+    "failedConnection": "Falha na conexão",
+    "incompleteConnection": "Conexão incompleta",
+    "incompatibleGlibc": "O Dream Core para Linux x86-64 exige glibc 2.35 ou superior. Use Ubuntu 22.04, Debian 12 ou monte o projeto em um contêiner compatível.",
     "dockerEngine": "Mecanismo do Docker",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "Nenhum mecanismo do Docker encontrado. Inicie o Docker Desktop ou uma distribuição WSL com Docker e atualize.",

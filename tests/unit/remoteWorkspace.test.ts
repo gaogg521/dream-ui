@@ -4,6 +4,7 @@ import { parseKnownKeys } from '../../packages/desktop/src/process/services/remo
 import { dockerInvocation } from '../../packages/desktop/src/process/services/remoteworkspace/docker';
 import { downloadCore, validateProfile } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
+import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
 
 const profile: RemoteWorkspaceProfile = {
   id: '12345678-1234-4321-a323-123456789abc',
@@ -12,6 +13,18 @@ const profile: RemoteWorkspaceProfile = {
   port: 2222,
   identityFile: 'C:\\Users\\builder\\.ssh\\id_ed25519',
 };
+
+describe('remote device connection status', () => {
+  it('uses live connectivity before a previously saved failure', () => {
+    expect(connectionStatus({ ...profile, lastResult: 'probe' }, true)).toBe('connected');
+  });
+
+  it('distinguishes old or incomplete records, failures, and completed connections that were closed', () => {
+    expect(connectionStatus(profile, false)).toBe('incomplete');
+    expect(connectionStatus({ ...profile, lastResult: 'incompatibleGlibc' }, false)).toBe('failed');
+    expect(connectionStatus({ ...profile, lastResult: 'success' }, false)).toBe('disconnected');
+  });
+});
 
 describe('remote workspace profile', () => {
   it('accepts an SSH profile with a directory and key path containing ordinary punctuation', () => {

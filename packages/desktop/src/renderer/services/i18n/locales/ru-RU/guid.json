@@ -1,10 +1,17 @@
 {
   "remoteWorkspace": {
+    "recentProjects": "Недавние проекты",
+    "viewRecentLogs": "Показать последний журнал",
+    "noRecentLogs": "Нет журнала подключений",
+    "noOptions": "Нет подходящих вариантов",
+    "devicesDescription": "Управляйте подключёнными серверами, дистрибутивами WSL и контейнерами Docker.",
     "searchDevices": "Поиск устройств, адресов или проектов",
     "connectedDevices": "Подключены",
     "disconnectedDevices": "Не подключены",
     "noListedDevices": "Нет устройств для отображения",
-    "incompatibleGlibc": "Для Dream Core на Linux x86-64 требуется glibc 2.35 или новее. Выберите совместимый хост или контейнер Linux.",
+    "failedConnection": "Ошибка подключения",
+    "incompleteConnection": "Не завершено",
+    "incompatibleGlibc": "Для Dream Core на Linux x86-64 требуется glibc 2.35 или новее. Используйте Ubuntu 22.04, Debian 12 или смонтируйте проект в совместимом контейнере.",
     "dockerEngine": "Движок Docker",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "Движки Docker не найдены. Запустите Docker Desktop или дистрибутив WSL с Docker и обновите список.",

@@ -1,0 +1,29 @@
+.status {
+  --status-color: var(--text-tertiary, var(--text-secondary));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.status[data-connection-status='connected'] {
+  --status-color: rgb(var(--green-6));
+}
+
+.status[data-connection-status='failed'] {
+  --status-color: rgb(var(--red-6));
+}
+
+.status[data-connection-status='incomplete'] {
+  --status-color: rgb(var(--gold-6));
+}
+
+.dot {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--status-color);
+}

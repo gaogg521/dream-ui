@@ -32,6 +32,14 @@
 - 本机 Docker Desktop context 不可达时，DEV 自动选择实际可用的 Ubuntu WSL Docker Engine。验证能选择本机容器，已配置的企业版远端 context 仍在引擎选项内。[本机 Docker 截图](remote-workspace-evidence/19-local-docker.png)
 - 打开本机隔离 Docker 测试项目后，设备出现在「已连接」，已有离线记录继续显示在「未连接」。用设备名搜索可筛选列表。点击断开后，该记录即时移到「未连接」，点击连接后能回填容器和项目路径。[设备列表截图](remote-workspace-evidence/17-remote-device-tabs.png)
 
+### 企业版实际连接、设备详情与兼容性
+
+- 在 Windows DEV 通过 `onework-intranet-dev` 连接企业版正在运行的 `one-work-app-1`，选中项目目录 `/app`。容器运行 glibc 2.41。首次连接使用应用的下载校验、安装、启动与打开流程，在容器用户目录部署独立的工作区 Core，企业版容器继续保持健康。
+- 独立工作区窗口完成登录，项目选择器显示 `app`。使用工作区会话的认证和 CSRF 标头调用目录接口，返回 HTTP 200 并读到 7 个目录条目。验收只读取项目内容，保留 DEV 和远程工作区窗口供查看。[企业版项目窗口](remote-workspace-evidence/21-enterprise-docker-project.png)
+- 已连接设备可展开查看项目和最近连接日志。未连接区直接显示路径、失败原因和连接、编辑、移除操作，日志单独展开。实际验证绿色已连接、红色连接失败和黄色未完成；编辑保存可保留原有失败记录，移除通过测试记录和确认按钮复验。[企业版设备详情](remote-workspace-evidence/20-enterprise-device-connected.png) · [未连接记录](remote-workspace-evidence/24-unconnected-devices.png)
+- glibc 2.28 的公网 SSH 主机仍会在下载前被标为不兼容。DEV 显示 Linux x86-64 需要 glibc 2.35+，并提示连接兼容发行版或挂载项目的兼容容器。已复测实际失败原因出现在设备记录和日志里。日志仅记录时间、阶段和结果。[兼容性提示](remote-workspace-evidence/22-compatibility-failure.png)
+- Docker 引擎选择框的搜索输入关闭拼写检查，聚焦仅保留外层焦点环。无匹配项时显示一行提示。[下拉框回归](remote-workspace-evidence/23-docker-picker-focus.png)
+
 ## 测试环境
 
 - 客户端使用 Windows 上实际构建并启动的 ONE WORK 桌面端。功能验证从项目菜单或设置页进入；独立工作区窗口的文件和会话由目标端 Dream Core 处理。

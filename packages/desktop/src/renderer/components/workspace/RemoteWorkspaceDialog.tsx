@@ -4,6 +4,7 @@ import type {
   RemoteDockerEngine,
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
+  RemoteWorkspaceResult,
   RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import DreamModal from '@/renderer/components/base/DreamModal';
@@ -13,24 +14,32 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './RemoteWorkspaceDialog.module.css';
 
-import { readRemoteProfiles, saveRemoteProfiles } from './remoteWorkspaceProfiles';
+import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
+import {
+  readRemoteProfiles,
+  remoteFailureMessage,
+  remoteStageKeys,
+  saveRemoteProfiles,
+  type RemoteConnectionLog,
+} from './remoteWorkspaceProfiles';
 
 function engineKey(engine?: RemoteDockerEngine) {
   return engine ? engine.kind + ':' + engine.name : undefined;
 }
 
-const stageKeys = {
-  probe: 'guid.remoteWorkspace.probe',
-  download: 'guid.remoteWorkspace.download',
-  install: 'guid.remoteWorkspace.install',
-  start: 'guid.remoteWorkspace.start',
-  open: 'guid.remoteWorkspace.open',
-} as const satisfies Record<RemoteWorkspaceStage, string>;
-
-export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose: () => void; profileId?: string }) {
+export default function RemoteWorkspaceDialog({
+  onClose,
+  profileId,
+  editOnly = false,
+}: {
+  onClose: () => void;
+  profileId?: string;
+  editOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const headingId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
+  const connectionLog = useRef<RemoteConnectionLog[]>([]);
   const [profiles, setProfiles] = useState(readRemoteProfiles);
   const initial = profiles.find((item) => item.id === profileId);
   const [selected, setSelected] = useState(initial?.id ?? '');
@@ -44,7 +53,9 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
   );
   const [password, setPassword] = useState('');
   const [stage, setStage] = useState<RemoteWorkspaceStage>();
-  const [error, setError] = useState<RemoteWorkspaceFailure>();
+  const [error, setError] = useState<RemoteWorkspaceFailure>(
+    editOnly || initial?.lastResult === 'success' ? undefined : initial?.lastResult
+  );
   const [openWindows, setOpenWindows] = useState<string[]>([]);
   const [engines, setEngines] = useState<RemoteDockerEngine[]>();
   const [selectedEngine, setEngine] = useState(initial?.dockerEngine);
@@ -57,12 +68,20 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
   }>();
   const engine = selectedEngine ?? engines?.find((item) => item.local);
 
-  useEffect(() => window.remoteWorkspace?.onProgress(setStage), []);
+  useEffect(
+    () =>
+      window.remoteWorkspace?.onProgress((currentStage) => {
+        connectionLog.current.push({ at: Date.now(), stage: currentStage });
+        setStage(currentStage);
+      }),
+    []
+  );
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
   useEffect(() => {
     void window.remoteWorkspace?.openWindows().then(setOpenWindows);
+    return window.remoteWorkspace?.onWindowsChanged(setOpenWindows);
   }, []);
   useEffect(() => {
     if (kind !== 'docker') return;
@@ -120,7 +139,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
     setIdentityFile(profile?.identityFile ?? '');
     setAuthentication(profile?.authentication ?? 'key');
     setPassword('');
-    setError(undefined);
+    setError(profile?.lastResult === 'success' ? undefined : profile?.lastResult);
   };
 
   const ssh = kind === 'ssh';
@@ -131,7 +150,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
     (kind !== 'wsl' || distributions?.includes(target)) &&
     (!docker || containerOptions.some((item) => item.name === target)) &&
     directory.startsWith('/') &&
-    (!passwordMode || (password.length > 0 && password.length <= 4096)) &&
+    (!passwordMode || editOnly || (password.length > 0 && password.length <= 4096)) &&
     (numericPort === undefined || (Number.isInteger(numericPort) && numericPort >= 1 && numericPort <= 65_535));
 
   const connect = async () => {
@@ -146,8 +165,10 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
       (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
         (docker && !item.dockerEngine && item.id === selected));
     const previous = profiles.find(sameDestination);
+    const editedDestinationUnchanged = Boolean(initial && sameDestination(initial));
+    const existingId = editOnly ? (editedDestinationUnchanged ? initial?.id : undefined) : previous?.id;
     const profile: RemoteWorkspaceProfile = {
-      id: previous?.id ?? crypto.randomUUID(),
+      id: existingId ?? crypto.randomUUID(),
       kind,
       target: host,
       directory,
@@ -156,24 +177,46 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
       identityFile: ssh && !passwordMode ? identityFile || undefined : undefined,
       dockerEngine: docker ? engine : undefined,
     };
+    if (editOnly && initial) {
+      const sameConfig =
+        editedDestinationUnchanged &&
+        initial.authentication === profile.authentication &&
+        initial.identityFile === profile.identityFile;
+      const next = readRemoteProfiles().map((item) =>
+        item.id === initial.id ? { ...(sameConfig ? item : {}), ...profile } : item
+      );
+      saveRemoteProfiles(next);
+      onClose();
+      return;
+    }
     setError(undefined);
     setStage('probe');
+    connectionLog.current = [];
+    let result: RemoteWorkspaceResult;
     try {
-      const next = [profile, ...profiles.filter((item) => !sameDestination(item))];
+      const next = [
+        { ...profile, recentLog: previous?.recentLog },
+        ...profiles.filter((item) => !sameDestination(item)),
+      ];
       saveRemoteProfiles(next);
       setProfiles(next);
       setSelected(profile.id);
-      const result = await bridge.connect(profile, passwordMode ? password : undefined);
-      if (result.ok === true) {
-        onClose();
-      } else if (result.reason !== 'cancelled') {
-        setError(result.reason);
-      }
+      result = await bridge.connect(profile, passwordMode ? password : undefined);
     } catch {
-      setError('probe');
+      result = { ok: false, reason: 'probe' };
     } finally {
       setStage(undefined);
     }
+    const outcome = result.ok === true ? 'success' : result.reason;
+    const lastResult: 'success' | RemoteWorkspaceFailure | undefined = outcome === 'cancelled' ? undefined : outcome;
+    const recentLog: RemoteConnectionLog[] = [...connectionLog.current, { at: Date.now(), result: outcome }];
+    const next = readRemoteProfiles().map((item) =>
+      item.id === profile.id ? { ...item, lastResult, recentLog } : item
+    );
+    saveRemoteProfiles(next);
+    setProfiles(next);
+    if (outcome === 'success') onClose();
+    else if (outcome !== 'cancelled') setError(outcome);
   };
   const cancel = () => {
     if (stage) window.remoteWorkspace?.cancel();
@@ -190,16 +233,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
     setOpenWindows((current) => current.filter((id) => id !== selected));
   };
 
-  const errorMessage =
-    error === 'passwordRejected'
-      ? t('guid.remoteWorkspace.passwordRejected')
-      : error === 'untrustedHost'
-        ? t('guid.remoteWorkspace.untrustedHost')
-        : error === 'incompatibleGlibc'
-          ? t('guid.remoteWorkspace.incompatibleGlibc')
-          : error
-            ? t('guid.remoteWorkspace.error', { step: t(stageKeys[error]) })
-            : undefined;
+  const errorMessage = error ? remoteFailureMessage(t, error) : undefined;
 
   return (
     <DreamModal
@@ -207,7 +241,9 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
       variant='standard'
       alignCenter
       className={styles.dialog}
-      style={{ width: profiles.length ? 'min(680px, calc(100vw - 24px))' : 'min(520px, calc(100vw - 24px))' }}
+      style={{
+        width: profiles.length && !editOnly ? 'min(680px, calc(100vw - 24px))' : 'min(520px, calc(100vw - 24px))',
+      }}
       contentStyle={{ padding: '14px 20px' }}
       header={{
         title: (
@@ -238,18 +274,23 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
               form='remote-workspace-form'
               disabled={!valid || Boolean(stage)}
             >
-              {t('guid.remoteWorkspace.connect')}
-              <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />
+              {t(editOnly ? 'common.save' : 'guid.remoteWorkspace.connect')}
+              {!editOnly && <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />}
             </Button>
           </div>
         ),
       }}
     >
-      <div className={profiles.length > 0 ? styles.layoutWithSaved : styles.layout}>
+      <div className={profiles.length > 0 && !editOnly ? styles.layoutWithSaved : styles.layout}>
         <form
           id='remote-workspace-form'
           className={styles.form}
           aria-busy={Boolean(stage)}
+          onFocusCapture={(event) => {
+            if (event.target instanceof HTMLInputElement && event.target.classList.contains('arco-select-view-input')) {
+              event.target.spellcheck = false;
+            }
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             void connect();
@@ -284,7 +325,8 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                     showSearch
                     value={currentEngineKey}
                     loading={!engines}
-                    disabled={Boolean(stage)}
+                    disabled={Boolean(stage) || !engines}
+                    notFoundContent={<span className={styles.selectEmpty}>{t('guid.remoteWorkspace.noOptions')}</span>}
                     placeholder={t('guid.remoteWorkspace.dockerEngine')}
                     onChange={(value) => {
                       setEngine(engineOptions?.find((item) => engineKey(item) === value));
@@ -319,6 +361,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                   value={target || undefined}
                   loading={Boolean(engine && !availableContainers)}
                   disabled={Boolean(stage) || !availableContainers?.ok}
+                  notFoundContent={<span className={styles.selectEmpty}>{t('guid.remoteWorkspace.noOptions')}</span>}
                   placeholder={t('guid.remoteWorkspace.container')}
                   onChange={setTarget}
                   options={containerOptions.map(({ name, image }) => ({
@@ -348,7 +391,8 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                   showSearch
                   value={target || undefined}
                   loading={!distributions}
-                  disabled={Boolean(stage)}
+                  disabled={Boolean(stage) || !distributions}
+                  notFoundContent={<span className={styles.selectEmpty}>{t('guid.remoteWorkspace.noOptions')}</span>}
                   placeholder={t('guid.remoteWorkspace.distribution')}
                   onChange={setTarget}
                   options={distributions?.map((name) => ({ label: name, value: name }))}
@@ -411,17 +455,21 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                 </Radio.Group>
               </fieldset>
               {passwordMode ? (
-                <label className={styles.field}>
-                  <span>{t('guid.remoteWorkspace.password')}</span>
-                  <Input.Password
-                    autoComplete='off'
-                    value={password}
-                    disabled={Boolean(stage)}
-                    onChange={setPassword}
-                    aria-invalid={error === 'passwordRejected' || undefined}
-                    aria-describedby={error === 'passwordRejected' ? 'remote-workspace-error' : 'remote-workspace-help'}
-                  />
-                </label>
+                !editOnly && (
+                  <label className={styles.field}>
+                    <span>{t('guid.remoteWorkspace.password')}</span>
+                    <Input.Password
+                      autoComplete='off'
+                      value={password}
+                      disabled={Boolean(stage)}
+                      onChange={setPassword}
+                      aria-invalid={error === 'passwordRejected' || undefined}
+                      aria-describedby={
+                        error === 'passwordRejected' ? 'remote-workspace-error' : 'remote-workspace-help'
+                      }
+                    />
+                  </label>
+                )
               ) : (
                 <div className={styles.keyFields}>
                   <label className={styles.field}>
@@ -448,7 +496,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
           {stage && (
             <div className={styles.status} role='status'>
               <Spin size={15} />
-              {t(stageKeys[stage])}
+              {t(remoteStageKeys[stage])}
             </div>
           )}
           {errorMessage && (
@@ -458,7 +506,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
             </div>
           )}
         </form>
-        {profiles.length > 0 && (
+        {profiles.length > 0 && !editOnly && (
           <aside className={styles.saved} aria-labelledby='remote-workspace-saved-label'>
             <div className={styles.savedHeader}>
               <h3 id='remote-workspace-saved-label' className={styles.sectionLabel}>
@@ -480,7 +528,6 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                   key={item.id}
                   type='button'
                   aria-pressed={selected === item.id}
-                  aria-label={item.target + ' · ' + item.directory}
                   disabled={Boolean(stage)}
                   className={styles.savedItem}
                   title={item.target + ' · ' + item.directory}
@@ -494,9 +541,7 @@ export default function RemoteWorkspaceDialog({ onClose, profileId }: { onClose:
                     </span>
                     <small>{item.directory.split('/').filter(Boolean).at(-1) ?? '/'}</small>
                   </span>
-                  {openWindows.includes(item.id) && (
-                    <span className={styles.connectedDot} title={t('guid.remoteWorkspace.disconnect')} />
-                  )}
+                  <RemoteConnectionStatus status={connectionStatus(item, openWindows.includes(item.id))} compact />
                 </button>
               ))}
             </div>

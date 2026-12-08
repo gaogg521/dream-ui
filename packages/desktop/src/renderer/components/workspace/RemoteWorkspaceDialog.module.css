@@ -139,14 +139,6 @@
   font-size: 0.84em;
 }
 
-.connectedDot {
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  background: var(--success);
-  flex: none;
-}
-
 .form,
 .auth,
 .dockerFields {
@@ -307,6 +299,18 @@
 .dialog .field :global(.arco-select-view):focus-within {
   outline: 2px solid var(--workspace-focus);
   outline-offset: 2px;
+}
+
+.dialog .field :global(.arco-select-view-input):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.selectEmpty {
+  display: block;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .help {

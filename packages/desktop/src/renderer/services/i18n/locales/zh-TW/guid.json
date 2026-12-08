@@ -1,10 +1,17 @@
 {
   "remoteWorkspace": {
+    "recentProjects": "最近專案",
+    "viewRecentLogs": "查看最近記錄",
+    "noRecentLogs": "暫無連線記錄",
+    "noOptions": "沒有符合的選項",
+    "devicesDescription": "管理已連線的伺服器、WSL 發行版和 Docker 容器。",
     "searchDevices": "搜尋裝置、地址或專案",
     "connectedDevices": "已連線",
     "disconnectedDevices": "未連線",
     "noListedDevices": "沒有可顯示的裝置",
-    "incompatibleGlibc": "目前的 Linux x86-64 版 Dream Core 需要 glibc 2.35 或更新版本。請選擇相容的 Linux 主機或容器。",
+    "failedConnection": "連線失敗",
+    "incompleteConnection": "未完成連線",
+    "incompatibleGlibc": "Linux x86-64 版 Dream Core 需要 glibc 2.35 或更新版本。請使用 Ubuntu 22.04、Debian 12 等相容環境，或將專案掛載到相容容器。",
     "dockerEngine": "Docker 引擎",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "找不到 Docker 引擎。請啟動 Docker Desktop 或裝有 Docker 的 WSL 發行版後重新整理。",

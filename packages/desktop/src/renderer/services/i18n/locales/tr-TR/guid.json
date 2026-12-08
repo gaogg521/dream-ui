@@ -1,10 +1,17 @@
 {
   "remoteWorkspace": {
+    "recentProjects": "Son projeler",
+    "viewRecentLogs": "Son günlüğü görüntüle",
+    "noRecentLogs": "Bağlantı günlüğü yok",
+    "noOptions": "Eşleşen seçenek yok",
+    "devicesDescription": "Bağlı sunucuları, WSL dağıtımlarını ve Docker kapsayıcılarını yönetin.",
     "searchDevices": "Cihaz, adres veya proje ara",
     "connectedDevices": "Bağlı",
     "disconnectedDevices": "Bağlı değil",
     "noListedDevices": "Gösterilecek cihaz yok",
-    "incompatibleGlibc": "Linux x86-64 için Dream Core, glibc 2.35 veya üstünü gerektirir. Uyumlu bir Linux sunucusu ya da kapsayıcısı seçin.",
+    "failedConnection": "Bağlantı başarısız",
+    "incompleteConnection": "Tamamlanmadı",
+    "incompatibleGlibc": "Linux x86-64 için Dream Core, glibc 2.35 veya üstünü gerektirir. Ubuntu 22.04, Debian 12 kullanın ya da projeyi uyumlu bir kapsayıcıya bağlayın.",
     "dockerEngine": "Docker motoru",
     "dockerWslEngine": "WSL · {{name}}",
     "dockerNoEngines": "Docker motoru bulunamadı. Docker Desktop’ı veya Docker yüklü bir WSL dağıtımını başlatıp listeyi yenileyin.",
