@@ -40,12 +40,92 @@ const TRIPLES = {
   linux: { x64: 'x86_64-unknown-linux-gnu', arm64: 'aarch64-unknown-linux-gnu' },
 };
 
-/** Files whose change makes a dreamcore binary different. Tests and docs do not. */
+/**
+ * Files whose change makes a dreamcore binary different. Tests and docs do not.
+ *
+ * Path alone cannot settle a `crates/<crate>/src/<module>.rs` file: it holds
+ * shipped code AND its inline `#[cfg(test)]` tests. So this is the cheap first
+ * pass, and `isTestOnlyEdit` then clears the ones whose shipped half turns out
+ * byte-identical.
+ */
 const isBuildRelevant = (file) =>
   (file === 'Cargo.toml' || file === 'Cargo.lock' || file.startsWith('.cargo/') || file.startsWith('crates/')) &&
   !/\/tests\//.test(file) &&
   !file.endsWith('_test.rs') &&
   !file.endsWith('.md');
+
+/** Where an inline-test-only edit is worth probing: a crate's own sources. */
+const INLINE_TEST_FILE = /^crates\/[^/]+\/src\/.+\.rs$/;
+/** Probing costs two raw fetches per file; past this a release is due anyway. */
+const INLINE_TEST_PROBE_LIMIT = 40;
+
+/**
+ * The part of a Rust source file that is compiled into a release binary, or
+ * `null` when that cannot be established with certainty.
+ *
+ * `#[cfg(test)]` code reaches no release build, so an edit confined to it
+ * cannot change dreamcore. Proving the confinement needs the file's structure,
+ * and this does NOT parse Rust: it recognizes one shape, the column-0
+ * `#[cfg(test)]` item this repo actually writes — a trailing `mod tests { … }`
+ * closed by a column-0 `}`, or a one-line `const`/`use`/`type`. Any other
+ * mention of a test cfg outside a comment returns `null`.
+ *
+ * The two mistakes are not symmetric: calling a test edit "shipped" costs one
+ * needless release, while calling a shipped edit "test-only" packages a stale
+ * backend. Every ambiguity therefore resolves to the former.
+ */
+const shippedSource = (text) => {
+  const lines = text.split('\n');
+  const kept = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!/^#\[cfg\(test\)\]$/.test(line)) {
+      // A test cfg in a shape this does not model (mid-item, nested, cfg_attr,
+      // `any(test, …)`) must not be mistaken for shipped code.
+      if (!line.trimStart().startsWith('//') && /cfg(_attr)?\s*\(.*\btest\b/.test(line)) return null;
+      kept.push(line);
+      index += 1;
+      continue;
+    }
+    // A doc comment or further attributes directly above the gate belong to the
+    // gated item, so they leave with it.
+    while (kept.length > 0 && /^(\/\/\/|#\[)/.test(kept[kept.length - 1])) kept.pop();
+    index += 1;
+    while (index < lines.length && /^#\[/.test(lines[index])) index += 1;
+    const head = lines[index];
+    if (head === undefined) return null;
+    if (head.endsWith('{')) {
+      index += 1;
+      while (index < lines.length && lines[index] !== '}') index += 1;
+      if (index >= lines.length) return null; // never closed at column 0
+      index += 1;
+    } else if (head.endsWith(';')) {
+      index += 1;
+    } else {
+      return null; // a multi-line signature, or a shape not modelled here
+    }
+    // The blank separator below the item leaves with it, so inserting a gated
+    // item does not read as a one-newline change to the shipped half.
+    while (index < lines.length && lines[index] === '') index += 1;
+  }
+  return kept.join('\n');
+};
+
+/** True only when this file's shipped half is identical at `tag` and at main. */
+async function isTestOnlyEdit(repo, tag, file) {
+  if (file.status !== 'modified' || !INLINE_TEST_FILE.test(file.filename)) return false;
+  try {
+    const [pinned, current] = await Promise.all([
+      rawFile(repo, tag, file.filename),
+      rawFile(repo, 'main', file.filename),
+    ]);
+    const before = shippedSource(pinned);
+    return before !== null && before === shippedSource(current);
+  } catch {
+    return false; // cannot read it -> assume it ships code
+  }
+}
 
 const parseArgs = (argv) => {
   const read = (flag) => {
@@ -119,7 +199,13 @@ async function main() {
   } else {
     try {
       const compare = await github(`/repos/${CORE_REPO}/compare/${tag}...main`);
-      const missing = (compare.files || []).map((file) => file.filename).filter(isBuildRelevant);
+      const changed = (compare.files || []).filter((file) => isBuildRelevant(file.filename));
+      const testOnly =
+        changed.length <= INLINE_TEST_PROBE_LIMIT
+          ? await Promise.all(changed.map((file) => isTestOnlyEdit(CORE_REPO, tag, file)))
+          : changed.map(() => false);
+      const missing = changed.filter((_, at) => !testOnly[at]).map((file) => file.filename);
+      const cleared = changed.length - missing.length;
       if (missing.length > 0) {
         const subjects = (compare.commits || [])
           .map((commit) => `        ${commit.sha.slice(0, 7)} ${commit.commit.message.split('\n')[0]}`)
@@ -128,7 +214,8 @@ async function main() {
           `pinned dreamcore ${tag} is ${compare.ahead_by} commit(s) behind dream-core main, ${missing.length} build-relevant file(s) changed — the installer would ship the old backend:\n${subjects.join('\n')}\n      fix: release dream-core (merge the release-please PR, then run the Release workflow for the new tag — tags do NOT trigger it), then bump "dreamcoreVersion"`
         );
       } else if (compare.ahead_by > 0) {
-        warns.push(`dream-core main is ${compare.ahead_by} commit(s) past ${tag}, none of them build-relevant`);
+        const why = cleared > 0 ? `${cleared} of them touch inline tests only` : 'none of them build-relevant';
+        warns.push(`dream-core main is ${compare.ahead_by} commit(s) past ${tag}, ${why}`);
       }
     } catch (error) {
       fail(
@@ -202,4 +289,4 @@ if (process.env.DREAM_SKIP_PREFLIGHT === '1') {
   });
 }
 
-module.exports = { isBuildRelevant };
+module.exports = { isBuildRelevant, isTestOnlyEdit, shippedSource };
