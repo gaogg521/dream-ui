@@ -47,10 +47,8 @@
   display: grid;
   gap: 8px;
   min-inline-size: 0;
-  padding: 10px;
-  border: 1px solid var(--workspace-line);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--workspace-paper) 96%, var(--text-primary));
+  padding-inline-end: 16px;
+  border-inline-end: 1px solid var(--workspace-line);
 }
 
 .savedHeader,
@@ -63,39 +61,42 @@
 }
 
 .savedHeader {
-  justify-content: space-between;
-  padding-inline: 3px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .savedList {
   display: grid;
-  gap: 4px;
   max-block-size: 13em;
-  padding: 2px;
   overflow-y: auto;
   scrollbar-gutter: stable;
 }
 
-.dialog .savedItem {
-  display: flex;
+.savedItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: flex-start;
   gap: 8px;
   min-inline-size: 0;
   inline-size: 100%;
   min-block-size: 44px;
-  block-size: auto;
-  padding: 7px 8px;
-  border: 1px solid transparent;
-  border-radius: 7px;
+  padding: 8px;
+  border: 0;
+  border-inline-start: 2px solid transparent;
+  background: transparent;
   color: var(--text-primary);
+  cursor: pointer;
   font: inherit;
   text-align: start;
 }
 
-.dialog .savedItem[aria-pressed='true'] {
-  border-color: var(--workspace-focus);
-  background: color-mix(in srgb, var(--workspace-paper) 92%, var(--primary)) !important;
+.savedItem:hover:not(:disabled),
+.savedItem[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--workspace-paper) 92%, var(--primary));
+}
+
+.savedItem[aria-pressed='true'] {
+  border-inline-start-color: var(--workspace-focus);
 }
 
 .savedItem > :global(.i-icon) {
@@ -105,7 +106,6 @@
 
 .savedDetails {
   display: grid;
-  flex: 1;
   min-inline-size: 0;
   gap: 2px;
   line-height: 1.2;
@@ -117,12 +117,8 @@
   white-space: nowrap;
 }
 
-.dialog .savedDetails > span {
-  color: var(--text-primary) !important;
-}
-
-.dialog .savedDetails > small {
-  color: var(--workspace-muted) !important;
+.savedDetails > small {
+  color: var(--workspace-muted);
   font-size: 0.84em;
 }
 
@@ -174,39 +170,49 @@
   margin-block-end: 7px;
 }
 
-.segments {
+.choices {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px 16px;
   max-inline-size: 100%;
-  padding: 3px;
-  border: 1px solid var(--workspace-line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--workspace-paper) 96%, var(--text-primary)) !important;
 }
 
-.dialog .segments :global(.arco-radio-button) {
+.dialog .choices :global(.arco-radio-button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 32px;
+  min-block-size: 36px;
   block-size: auto;
-  padding: 3px 11px;
+  padding: 4px;
   border: 0;
-  border-radius: 5px;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
   background: transparent !important;
   color: var(--workspace-muted);
   font: inherit;
 }
 
-.dialog .segments :global(.arco-radio-button)::before {
+.dialog .choices :global(.arco-radio-button)::before,
+.dialog .choices :global(.arco-radio-button)::after {
   display: none;
 }
 
-.dialog .segments :global(.arco-radio-checked) {
-  box-shadow: inset 0 0 0 1px var(--workspace-focus);
-  background: color-mix(in srgb, var(--workspace-paper) 91%, var(--primary)) !important;
+.dialog .choices :global(.arco-radio-button-inner) {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+  box-shadow: none;
+  color: inherit;
+}
+
+.dialog .choices :global(.arco-radio-button):hover,
+.dialog .choices :global(.arco-radio-checked) {
   color: var(--text-primary);
+}
+
+.dialog .choices :global(.arco-radio-checked) {
+  border-block-end-color: var(--workspace-focus);
 }
 
 .targetFields,
@@ -335,12 +341,12 @@
   font-weight: 600;
 }
 
-.dialog :is(.savedItem, .primaryButton, .secondaryButton, .textButton, .iconButton):hover:not(:disabled) {
+.dialog :is(.primaryButton, .secondaryButton, .textButton, .iconButton):hover:not(:disabled) {
   box-shadow: inset 0 0 0 1px var(--workspace-focus);
 }
 
 .dialog :is(button, input):focus-visible,
-.dialog .segments :global(.arco-radio-button):has(:focus-visible),
+.dialog .choices :global(.arco-radio-button):has(:focus-visible),
 .dialog .field :global(.arco-input-inner-wrapper):focus-within {
   outline: 2px solid var(--workspace-focus) !important;
   outline-offset: 2px;
@@ -350,8 +356,12 @@
   outline: none !important;
 }
 
+.dialog .savedItem:focus-visible {
+  outline-offset: -2px;
+}
+
 .dialog :is(button, input):disabled,
-.dialog .segments :global(.arco-radio-disabled) {
+.dialog .choices :global(.arco-radio-disabled) {
   opacity: 0.6;
 }
 
@@ -359,6 +369,13 @@
   .layoutWithSaved {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
+  }
+
+  .saved {
+    padding-inline-end: 0;
+    padding-block-end: 12px;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--workspace-line);
   }
 
   .savedList {
@@ -375,7 +392,7 @@
     --workspace-error: CanvasText;
   }
 
-  .dialog .segments :global(.arco-radio-checked),
+  .dialog .choices :global(.arco-radio-checked),
   .dialog .savedItem[aria-pressed='true'] {
     outline: 1px solid Highlight;
     outline-offset: -2px;

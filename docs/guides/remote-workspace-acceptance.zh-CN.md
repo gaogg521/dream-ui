@@ -2,6 +2,14 @@
 
 验收日期为 2026-12-07。记录包含 15 项功能场景、六套桌面配色和最大应用字号下的窄窗口检查。
 
+## 2026-12-08 DEV 回归
+
+在 Windows 的功能分支执行 `bun install --frozen-lockfile` 同步依赖，由 `bun run dev` 启动 Electron。复用的验收数据由 Core v0.1.109 读取，通过 `DREAM_BACKEND_BIN` 指定该版本。确认主进程成功启动，并能从新会话的项目菜单打开远程工作区。
+
+运行环境和认证方式改用文字及选中下划线。保存记录使用平铺列表，选中行以左侧细线标识。使用预置连接记录检查回填，实际切换 SSH、WSL、Docker 和密码、私钥，确认表单随选项更新。在 545 × 670 的视口按 22px 字号检查记录行高度、滚动及底部按钮。保存记录为测试数据。本轮聚焦启动和界面，连接功能的实测结果见下方 2026-12-07 的记录。
+
+[赛博蓝](remote-workspace-evidence/10-flat-cyber-blue.png) · [月光银](remote-workspace-evidence/11-flat-moonlight.png) · [22px 窄窗口](remote-workspace-evidence/12-flat-large-font.png)
+
 ## 测试环境
 
 - 客户端使用 Windows 上实际构建并启动的 ONE WORK 桌面端。功能验证从项目菜单或设置页进入；独立工作区窗口的文件和会话由目标端 Dream Core 处理。

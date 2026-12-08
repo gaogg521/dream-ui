@@ -209,9 +209,9 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
             </div>
             <div className={styles.savedList}>
               {profiles.map((item) => (
-                <Button
+                <button
                   key={item.id}
-                  type='text'
+                  type='button'
                   aria-pressed={selected === item.id}
                   aria-label={item.target + ' · ' + item.directory}
                   disabled={Boolean(stage)}
@@ -230,7 +230,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
                   {openWindows.includes(item.id) && (
                     <span className={styles.connectedDot} title={t('guid.remoteWorkspace.disconnect')} />
                   )}
-                </Button>
+                </button>
               ))}
             </div>
             {selected && (
@@ -265,7 +265,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
             <legend className={styles.sectionLabel}>{t('guid.remoteWorkspace.environment')}</legend>
             <Radio.Group
               type='button'
-              className={styles.segments}
+              className={styles.choices}
               value={kind}
               disabled={Boolean(stage)}
               onChange={(value: NonNullable<RemoteWorkspaceProfile['kind']>) => {
@@ -320,7 +320,7 @@ export default function RemoteWorkspaceDialog({ onClose }: { onClose: () => void
                 <legend className={styles.sectionLabel}>{t('guid.remoteWorkspace.authentication')}</legend>
                 <Radio.Group
                   type='button'
-                  className={styles.segments}
+                  className={styles.choices}
                   value={authentication}
                   disabled={Boolean(stage)}
                   onChange={(method: NonNullable<RemoteWorkspaceProfile['authentication']>) => {

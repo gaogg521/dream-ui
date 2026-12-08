@@ -3,7 +3,7 @@ import { createServer, type Socket } from 'node:net';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { Client, type ServerHostKeyAlgorithm } from 'ssh2';
+import type { Client as SshClient, ServerHostKeyAlgorithm } from 'ssh2';
 import type { RemoteWorkspaceProfile } from '@/common/types/remoteWorkspace';
 import type { WorkspaceForward } from './ssh';
 
@@ -109,11 +109,12 @@ async function resolveHost(profile: RemoteWorkspaceProfile, signal: AbortSignal)
 
 export async function createPasswordTarget(profile: RemoteWorkspaceProfile, password: string, signal: AbortSignal) {
   const { host, username, port, keys, algorithms } = await resolveHost(profile, signal);
+  const { default: ssh2 } = await import('ssh2');
 
-  function connect(connectionSignal: AbortSignal): Promise<Client> {
+  function connect(connectionSignal: AbortSignal): Promise<SshClient> {
     connectionSignal.throwIfAborted();
     return new Promise((resolve, reject) => {
-      const client = new Client();
+      const client = new ssh2.Client();
       let rejectedHost = false;
       const abort = () => {
         client.destroy();
