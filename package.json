@@ -275,7 +275,7 @@
     "node": ">=22 <25"
   },
   "dreamcoreMinimumVersion": "v0.1.109",
-  "dreamcoreVersion": "v0.1.109",
+  "dreamcoreVersion": "v0.1.110",
   "electronRebuild": {
     "electronVersion": "^39.8.10"
   },
