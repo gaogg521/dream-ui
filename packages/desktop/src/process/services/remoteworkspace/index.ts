@@ -1,9 +1,13 @@
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
-import { app, BrowserWindow, ipcMain, session, type WebContents } from 'electron';
+import { app, ipcMain, session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
 import { findAvailablePort, startStaticServer, type StaticServerHandle } from '@dream/web-host';
 import {
+  REMOTE_WORKSPACE_ACTIVE,
+  REMOTE_WORKSPACE_ACTIVE_CHANGED,
+  REMOTE_WORKSPACE_ENTER,
+  REMOTE_WORKSPACE_LEAVE,
   REMOTE_WORKSPACE_CANCEL,
   REMOTE_WORKSPACE_CHANNEL,
   REMOTE_WORKSPACE_DISCONNECT,
@@ -32,12 +36,16 @@ import {
   type WorkspaceForward,
 } from './ssh';
 
-type Workspace = { window: BrowserWindow; identity: RemoteWorkspaceIdentity };
+type Workspace = { view: WebContentsView; identity: RemoteWorkspaceIdentity; ready: boolean };
 
 const workspaces = new Map<string, Workspace>();
 const connecting = new Set<string>();
 const pending = new Map<number, AbortController>();
 const version = rootPackage.dreamcoreVersion;
+
+function connectedIds(): string[] {
+  return [...workspaces].filter(([, workspace]) => workspace.ready).map(([id]) => id);
+}
 
 function parseLaunchOutput(output: string): { port: number; username: string; password: string } {
   const match = /^(\d{1,5})\r?\nPassword reset for user: ([^\r\n]+)\r?\nNew password: ([^\r\n]+)$/.exec(output);
@@ -72,13 +80,14 @@ async function openWorkspace(
   sender: WebContents,
   controller: AbortController,
   rendererDirectory: string,
-  rendererDevServerUrl?: string,
+  rendererDevServerUrl: string | undefined,
+  onClosed: (view: WebContentsView) => void,
   sshPassword?: string
 ): Promise<RemoteWorkspaceResult> {
   let stage: RemoteWorkspaceStage = 'probe';
   let forward: WorkspaceForward | undefined;
   let proxy: StaticServerHandle | undefined;
-  let win: BrowserWindow | undefined;
+  let contents: WebContents | undefined;
   const lifetime = new AbortController();
   const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60_000)]);
   const report = (next: RemoteWorkspaceStage) => {
@@ -141,13 +150,7 @@ async function openWorkspace(
     }
 
     signal.throwIfAborted();
-    const title = profile.target + ' · ' + profile.directory;
-    win = new BrowserWindow({
-      title,
-      width: 1280,
-      height: 860,
-      show: false,
-      autoHideMenuBar: true,
+    const view = new WebContentsView({
       webPreferences: {
         session: isolatedSession,
         preload: path.join(__dirname, '../preload/remoteWorkspace.js'),
@@ -156,22 +159,24 @@ async function openWorkspace(
         sandbox: true,
       },
     });
-    const remoteWindow = win;
-    const contents = remoteWindow.webContents;
-    workspaces.set(profile.id, {
-      window: remoteWindow,
+    const remoteContents = view.webContents;
+    contents = remoteContents;
+    const workspace = {
+      view,
       identity: { target: profile.target, directory: profile.directory },
-    });
-    remoteWindow.on('page-title-updated', (event) => event.preventDefault());
-    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      ready: false,
+    };
+    workspaces.set(profile.id, workspace);
+    remoteContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     const keepLocal = (event: Electron.Event, url: string) => {
       if (new URL(url).origin !== origin) event.preventDefault();
     };
-    contents.on('will-navigate', keepLocal);
-    contents.on('will-redirect', keepLocal);
-    remoteWindow.once('closed', () => {
+    remoteContents.on('will-navigate', keepLocal);
+    remoteContents.on('will-redirect', keepLocal);
+    remoteContents.once('destroyed', () => {
       workspaces.delete(profile.id);
-      if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, [...workspaces.keys()]);
+      onClosed(view);
+      if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, connectedIds());
       cleanup();
     });
 
@@ -189,16 +194,16 @@ async function openWorkspace(
           if (lifetime.signal.aborted) return;
         }
       }
-      if (!remoteWindow.isDestroyed()) remoteWindow.close();
+      if (!remoteContents.isDestroyed()) remoteContents.close();
     };
     forward.onClose(() => void reconnect());
-    await remoteWindow.loadURL(origin);
+    await remoteContents.loadURL(origin);
     signal.throwIfAborted();
-    remoteWindow.show();
-    if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, [...workspaces.keys()]);
+    workspace.ready = true;
+    if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, connectedIds());
     return { ok: true };
   } catch (error) {
-    win?.destroy();
+    if (contents && !contents.isDestroyed()) contents.close();
     cleanup();
     if (controller.signal.aborted) return { ok: false, reason: 'cancelled' };
     if (error instanceof PasswordSshError) return { ok: false, reason: error.reason };
@@ -216,6 +221,52 @@ export function registerRemoteWorkspace(
     return event.sender === getMainWindow()?.webContents && event.senderFrame === event.sender.mainFrame;
   }
 
+  let active: { host: BrowserWindow; workspace: Workspace; resize: () => void } | undefined;
+
+  function leave() {
+    if (!active) return;
+    const { host, workspace, resize } = active;
+    active = undefined;
+    host.off('resize', resize);
+    if (!host.isDestroyed()) {
+      host.contentView.removeChildView(workspace.view);
+      if (!host.webContents.isDestroyed()) {
+        host.webContents.send(REMOTE_WORKSPACE_ACTIVE_CHANGED, null);
+        host.webContents.focus();
+      }
+    }
+  }
+
+  ipcMain.handle(REMOTE_WORKSPACE_ENTER, (event, id: string) => {
+    const host = getMainWindow();
+    const workspace = workspaces.get(id);
+    if (!host || !isMainFrame(event) || !workspace?.ready || workspace.view.webContents.isDestroyed()) return false;
+    if (active?.workspace === workspace) return true;
+    leave();
+    const resize = () => {
+      const { width, height } = host.getContentBounds();
+      const zoom = host.webContents.getZoomFactor();
+      // Leave the host title bar, including its return control, accessible.
+      const top = Math.round((process.platform === 'darwin' ? 45 : 36) * zoom);
+      workspace.view.setBounds({ x: 0, y: top, width, height: Math.max(0, height - top) });
+    };
+    active = { host, workspace, resize };
+    resize();
+    host.on('resize', resize);
+    host.contentView.addChildView(workspace.view);
+    host.webContents.send(REMOTE_WORKSPACE_ACTIVE_CHANGED, workspace.identity);
+    workspace.view.webContents.focus();
+    return true;
+  });
+
+  ipcMain.handle(REMOTE_WORKSPACE_ACTIVE, (event) =>
+    isMainFrame(event) ? (active?.workspace.identity ?? null) : null
+  );
+  ipcMain.handle(REMOTE_WORKSPACE_LEAVE, (event) => {
+    if (isMainFrame(event)) leave();
+  });
+
+  const watchedHosts = new WeakSet<WebContents>();
   ipcMain.handle(
     REMOTE_WORKSPACE_CHANNEL,
     async (event, profile: RemoteWorkspaceProfile, password?: string): Promise<RemoteWorkspaceResult> => {
@@ -231,10 +282,14 @@ export function registerRemoteWorkspace(
       ) {
         return { ok: false, reason: 'passwordRejected' };
       }
-      const existing = workspaces.get(profile.id);
-      if (existing) {
-        existing.window.focus();
-        return { ok: true };
+      if (workspaces.get(profile.id)?.ready) return { ok: true };
+      if (!watchedHosts.has(event.sender)) {
+        watchedHosts.add(event.sender);
+        event.sender.once('destroyed', () => {
+          for (const { view } of workspaces.values()) {
+            if (!view.webContents.isDestroyed()) view.webContents.close();
+          }
+        });
       }
       const senderId = event.sender.id;
       if (connecting.has(profile.id) || pending.has(senderId)) return { ok: false, reason: 'probe' };
@@ -250,6 +305,9 @@ export function registerRemoteWorkspace(
           controller,
           rendererDirectory,
           rendererDevServerUrl,
+          (view) => {
+            if (active?.workspace.view === view) leave();
+          },
           profile.authentication === 'password' ? password : undefined
         );
       } finally {
@@ -262,21 +320,22 @@ export function registerRemoteWorkspace(
   ipcMain.on(REMOTE_WORKSPACE_CANCEL, (event) => {
     if (isMainFrame(event)) pending.get(event.sender.id)?.abort();
   });
-  ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? [...workspaces.keys()] : []));
+  ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? connectedIds() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_ENGINES, (event) => (isMainFrame(event) ? listDockerEngines() : []));
   ipcMain.handle(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS, (event) => (isMainFrame(event) ? listWslDistributions() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
     isMainFrame(event) ? listDockerContainers(engine) : { ok: false }
   );
   ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, (event, id: string) => {
-    if (isMainFrame(event)) workspaces.get(id)?.window.close();
+    if (isMainFrame(event)) workspaces.get(id)?.view.webContents.close();
   });
   ipcMain.on(REMOTE_WORKSPACE_IDENTITY, (event) => {
     event.returnValue =
-      [...workspaces.values()].find(({ window }) => window.webContents === event.sender)?.identity ?? null;
+      [...workspaces.values()].find(({ view }) => view.webContents === event.sender)?.identity ?? null;
   });
   app.once('before-quit', () => {
     pending.forEach((controller) => controller.abort());
-    workspaces.forEach(({ window }) => window.destroy());
+    leave();
+    workspaces.forEach(({ view }) => view.webContents.close());
   });
 }

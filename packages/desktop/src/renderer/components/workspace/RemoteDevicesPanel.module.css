@@ -167,11 +167,6 @@
   overflow-wrap: anywhere;
 }
 
-.panel .projectActions .disconnect {
-  background: transparent;
-  border-color: var(--devices-divider);
-}
-
 .panel .projectActions .moreButton {
   inline-size: 32px;
   min-block-size: 32px;

@@ -2,6 +2,10 @@ export const REMOTE_WORKSPACE_CHANNEL = 'remote-workspace:connect';
 export const REMOTE_WORKSPACE_PROGRESS = 'remote-workspace:progress';
 export const REMOTE_WORKSPACE_CANCEL = 'remote-workspace:cancel';
 export const REMOTE_WORKSPACE_IDENTITY = 'remote-workspace:identity';
+export const REMOTE_WORKSPACE_ENTER = 'remote-workspace:enter';
+export const REMOTE_WORKSPACE_LEAVE = 'remote-workspace:leave';
+export const REMOTE_WORKSPACE_ACTIVE = 'remote-workspace:active';
+export const REMOTE_WORKSPACE_ACTIVE_CHANGED = 'remote-workspace:active-changed';
 export const REMOTE_WORKSPACE_DISCONNECT = 'remote-workspace:disconnect';
 export const REMOTE_WORKSPACE_OPEN_WINDOWS = 'remote-workspace:open-windows';
 export const REMOTE_WORKSPACE_DOCKER_ENGINES = 'remote-workspace:docker-engines';
@@ -34,6 +38,10 @@ declare global {
     remoteWorkspace?: {
       connect: (profile: RemoteWorkspaceProfile, password?: string) => Promise<RemoteWorkspaceResult>;
       cancel: () => void;
+      enter: (id: string) => Promise<boolean>;
+      leave: () => Promise<void>;
+      active: () => Promise<RemoteWorkspaceIdentity | null>;
+      onActiveChanged: (callback: (identity: RemoteWorkspaceIdentity | null) => void) => () => void;
       disconnect: (id: string) => Promise<void>;
       openWindows: () => Promise<string[]>;
       dockerEngines: () => Promise<RemoteDockerEngine[]>;

@@ -1,0 +1,34 @@
+.bar {
+  position: fixed;
+  z-index: 10000;
+  inset: 0 128px auto 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: var(--titlebar-height);
+  -webkit-app-region: drag;
+  padding-inline: 12px;
+  border-block-end: 1px solid color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  background: var(--bg-2);
+  color: var(--text-primary);
+}
+
+.mac {
+  inset: 0 0 auto 76px;
+  height: 45px;
+}
+
+.bar :global(.arco-btn) {
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+.identity {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

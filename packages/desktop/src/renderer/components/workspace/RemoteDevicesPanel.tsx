@@ -105,24 +105,33 @@ function RemoteDeviceRow({
                     {projects.length > 1 && <RemoteConnectionStatus status={connectionStatus(profile, projectOpen)} />}
                     <Button
                       size='small'
-                      type={projectOpen ? 'secondary' : 'primary'}
-                      className={projectOpen ? styles.disconnect : undefined}
+                      type='primary'
                       onClick={() => {
-                        if (projectOpen) void window.remoteWorkspace?.disconnect(profile.id);
+                        if (projectOpen) void window.remoteWorkspace?.enter(profile.id);
                         else onConfigure(profile.id);
                       }}
                     >
-                      {t(projectOpen ? 'guid.remoteWorkspace.disconnect' : 'guid.remoteWorkspace.connect')}
+                      {t(projectOpen ? 'guid.remoteWorkspace.enter' : 'guid.remoteWorkspace.connect')}
                     </Button>
-                    {!projectOpen && (
-                      <Dropdown
-                        trigger='click'
-                        position='br'
-                        droplist={
-                          <Menu>
+                    <Dropdown
+                      trigger='click'
+                      position='br'
+                      droplist={
+                        <Menu>
+                          {projectOpen && (
+                            <Menu.Item
+                              key='disconnect'
+                              onClick={() => void window.remoteWorkspace?.disconnect(profile.id)}
+                            >
+                              {t('guid.remoteWorkspace.disconnect')}
+                            </Menu.Item>
+                          )}
+                          {!projectOpen && (
                             <Menu.Item key='edit' onClick={() => onConfigure(profile.id, true)}>
                               {t('common.edit')}
                             </Menu.Item>
+                          )}
+                          {!projectOpen && (
                             <Menu.Item
                               key='remove'
                               className={styles.removeAction}
@@ -138,18 +147,18 @@ function RemoteDeviceRow({
                             >
                               {t('common.remove')}
                             </Menu.Item>
-                          </Menu>
-                        }
-                      >
-                        <Button
-                          type='text'
-                          className={styles.moreButton}
-                          icon={<MoreOne theme='outline' size={16} fill='currentColor' aria-hidden />}
-                          aria-label={t('common.more')}
-                          title={t('common.more')}
-                        />
-                      </Dropdown>
-                    )}
+                          )}
+                        </Menu>
+                      }
+                    >
+                      <Button
+                        type='text'
+                        className={styles.moreButton}
+                        icon={<MoreOne theme='outline' size={16} fill='currentColor' aria-hidden />}
+                        aria-label={t('common.more')}
+                        title={t('common.more')}
+                      />
+                    </Dropdown>
                   </div>
                   {failure && !projectOpen && <p className={styles.failure}>{remoteFailureMessage(t, failure)}</p>}
                 </li>
