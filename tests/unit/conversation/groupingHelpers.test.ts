@@ -21,6 +21,31 @@ const conversation = (id: string, extra: TChatConversation['extra'], modified_at
   }) as TChatConversation;
 
 describe('buildGroupedHistory', () => {
+  it('uses the remote project directory when Core only stored the working directory', () => {
+    const project = conversation('remote-legacy', { backend: 'dreamcore', workspace: '/root/backup/' }, 100);
+    const unrelated = conversation('unrelated', { backend: 'dreamcore', workspace: '/root/backup-other' }, 90);
+    const moved = conversation(
+      'moved',
+      { backend: 'dreamcore', workspace: '/root/backup', sidebar_project_workspace: '/root/another' },
+      80
+    );
+
+    expect(buildGroupedHistory([project, unrelated, moved], t, '/root/backup').timelineSections[0]?.items).toEqual([
+      expect.objectContaining({
+        type: 'workspace',
+        workspaceGroup: expect.objectContaining({ workspace: '/root/backup', conversations: [project] }),
+      }),
+      expect.objectContaining({ type: 'conversation', conversation: unrelated }),
+      expect.objectContaining({
+        type: 'workspace',
+        workspaceGroup: expect.objectContaining({ workspace: '/root/another', conversations: [moved] }),
+      }),
+    ]);
+    expect(buildGroupedHistory([project], t).timelineSections[0]?.items[0]).toMatchObject({
+      type: 'conversation',
+    });
+  });
+
   it('uses the saved sidebar folder without changing the conversation workspace', () => {
     const moved = conversation(
       'moved',

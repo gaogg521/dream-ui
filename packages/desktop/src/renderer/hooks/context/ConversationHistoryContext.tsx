@@ -18,9 +18,10 @@ export const ConversationHistoryProvider: React.FC<React.PropsWithChildren> = ({
   const { t } = useTranslation();
   const conversationListSync = useConversationListSync();
 
+  const remoteDirectory = window.remoteWorkspaceIdentity?.directory;
   const groupedHistory = useMemo(() => {
-    return buildGroupedHistory(conversationListSync.conversations, t);
-  }, [conversationListSync.conversations, t]);
+    return buildGroupedHistory(conversationListSync.conversations, t, remoteDirectory);
+  }, [conversationListSync.conversations, t, remoteDirectory]);
 
   const value = useMemo<ConversationHistoryContextValue>(() => {
     return {

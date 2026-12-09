@@ -1,5 +1,9 @@
 # 远程工作区验收记录
 
+## 远端窗口的项目归类
+
+远端主机的数据库中，真实模型会话 `729dae33` 已有关联的项目 ID，工作目录为 `/root/backup`。旧版 Core 在这条记录上未保留前端分组依赖的 `custom_workspace` 字段。兼容修复后，在远端窗口自己的「会话中心 → 项目 → backup」核对同一条已有会话，普通会话历史没有重复项。验证未修改原会话数据。[远端会话中心的项目归类](remote-workspace-evidence/50-remote-session-center-project.png)
+
 ## 真实模型对话与历史验收
 
 在 Windows DEV 的 `onework-62 / backup`（SSH，`/root/backup`）临时配置 `glm-latest`。通过会话输入框发送验收提示，上游真实推理请求返回 HTTP 200，模型回复 `REMOTE-QA-AB7396D4`。远程 Core 会话 `729dae33` 的消息接口返回 HTTP 200，记录包含用户消息与状态为 `finish` 的模型回复。[远程模型对话](remote-workspace-evidence/48-remote-model-real-reply.png)

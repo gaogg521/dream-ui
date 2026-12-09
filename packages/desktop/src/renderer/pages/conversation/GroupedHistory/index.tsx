@@ -26,6 +26,7 @@ import classNames from 'classnames';
 import { useState } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getConversationProjectWorkspace } from './utils/groupingHelpers';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import WorkspaceCollapse from '../components/WorkspaceCollapse';
@@ -632,7 +633,12 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   ]);
   const historyConversationById = new Map(
     conversations
-      .filter((conversation) => !conversation.extra?.sidebar_project_workspace)
+      .filter((conversation) => {
+        const remoteDirectory = window.remoteWorkspaceIdentity?.directory;
+        return remoteDirectory
+          ? !getConversationProjectWorkspace(conversation, remoteDirectory)
+          : !conversation.extra?.sidebar_project_workspace;
+      })
       .map((conversation) => [conversation.id, conversation])
   );
   const newGroupLabel = t('conversation.history.newGroup', { defaultValue: 'New group' });

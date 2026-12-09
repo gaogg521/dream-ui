@@ -23,16 +23,27 @@ export const getConversationPinnedAt = (conversation: TChatConversation): number
   return 0;
 };
 
+export function getConversationProjectWorkspace(conversation: TChatConversation, remoteDirectory?: string) {
+  const extra = conversation.extra;
+  if (extra?.sidebar_project_workspace) return extra.sidebar_project_workspace;
+  const workspace = extra?.workspace;
+  if (!workspace) return undefined;
+  if (remoteDirectory && workspace.replace(/\/+$/, '') === remoteDirectory.replace(/\/+$/, '')) {
+    return remoteDirectory;
+  }
+  return extra?.custom_workspace ? workspace : undefined;
+}
+
 export const groupConversationsByWorkspace = (
   conversations: TChatConversation[],
-  t: (key: string) => string
+  t: (key: string) => string,
+  remoteDirectory?: string
 ): TimelineSection[] => {
   const allWorkspaceGroups = new Map<string, TChatConversation[]>();
   const withoutWorkspaceConvs: TChatConversation[] = [];
 
   conversations.forEach((conv) => {
-    const sidebarProject = conv.extra?.sidebar_project_workspace;
-    const workspace = sidebarProject || (conv.extra?.custom_workspace && conv.extra.workspace);
+    const workspace = getConversationProjectWorkspace(conv, remoteDirectory);
 
     if (workspace) {
       if (!allWorkspaceGroups.has(workspace)) {
@@ -56,10 +67,6 @@ export const groupConversationsByWorkspace = (
       time,
       workspaceGroup: {
         workspace,
-        // This grouping path only sees custom (user-chosen) workspaces —
-        // non-custom conversations end up in `withoutWorkspaceConvs` above
-        // and never reach this helper. Passing `false` is therefore correct
-        // without consulting `extra.is_temporary_workspace` per-row.
         display_name: getWorkspaceDisplayName(workspace, false, t),
         conversations: sortedConvs,
       },
@@ -94,7 +101,8 @@ const isTeamConversation = (conversation: TChatConversation): boolean => {
 
 export const buildGroupedHistory = (
   conversations: TChatConversation[],
-  t: (key: string) => string
+  t: (key: string) => string,
+  remoteDirectory?: string
 ): GroupedHistoryResult => {
   // Filter out team-owned conversations; they are only visible via the Teams panel
   const visibleConversations = conversations.filter((conv) => !isTeamConversation(conv));
@@ -114,6 +122,6 @@ export const buildGroupedHistory = (
 
   return {
     pinnedConversations,
-    timelineSections: groupConversationsByWorkspace(normalConversations, t),
+    timelineSections: groupConversationsByWorkspace(normalConversations, t, remoteDirectory),
   };
 };
