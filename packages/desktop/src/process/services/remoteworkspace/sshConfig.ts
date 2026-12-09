@@ -38,7 +38,7 @@ export async function listSshConfigAliases(home = homedir()): Promise<string[]> 
         if (visited.size >= maxFiles || (value.startsWith('~') && !/^~[/\\]/.test(value))) continue;
         const include = /^~[/\\]/.test(value) ? path.resolve(home, value.slice(2)) : path.resolve(sshDirectory, value);
         // Enumerate Include paths without invoking OpenSSH. Resolving a config can run Match exec.
-        if (!/[?*\[]/.test(include)) {
+        if (!/[?*[]/.test(include)) {
           await visit(include, depth + 1);
           continue;
         }
