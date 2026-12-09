@@ -15,6 +15,7 @@ import {
   REMOTE_WORKSPACE_ACTIVE,
   REMOTE_WORKSPACE_ACTIVE_CHANGED,
   REMOTE_WORKSPACE_ENTER,
+  REMOTE_WORKSPACE_CONVERSATIONS,
   REMOTE_WORKSPACE_LEAVE,
   REMOTE_WORKSPACE_CANCEL,
   REMOTE_WORKSPACE_CHANNEL,
@@ -36,8 +37,8 @@ import {
 } from '../common/types/remoteWorkspace';
 
 contextBridge.exposeInMainWorld('remoteWorkspace', {
-  connect: (profile: RemoteWorkspaceProfile, password?: string) =>
-    ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password),
+  connect: (profile: RemoteWorkspaceProfile, password?: string, conversationId?: string) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password, conversationId),
   hasSshCredential: (profile: RemoteWorkspaceProfile) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS, profile),
   saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) =>
@@ -45,7 +46,8 @@ contextBridge.exposeInMainWorld('remoteWorkspace', {
   forgetSshCredential: (profile: RemoteWorkspaceProfile) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET, profile),
   cancel: () => ipcRenderer.send(REMOTE_WORKSPACE_CANCEL),
-  enter: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_ENTER, id),
+  enter: (id: string, conversationId?: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_ENTER, id, conversationId),
+  conversations: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_CONVERSATIONS, id),
   leave: () => ipcRenderer.invoke(REMOTE_WORKSPACE_LEAVE),
   active: () => ipcRenderer.invoke(REMOTE_WORKSPACE_ACTIVE),
   onActiveChanged: (callback: (identity: RemoteWorkspaceIdentity | null) => void) => {

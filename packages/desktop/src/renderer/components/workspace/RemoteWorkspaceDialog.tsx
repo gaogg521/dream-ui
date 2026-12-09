@@ -5,14 +5,15 @@ import type {
   RemoteDockerEngine,
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
-  RemoteWorkspaceResult,
-  RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import DreamModal from '@/renderer/components/base/DreamModal';
+import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { Button, Input, Radio, Select } from '@arco-design/web-react';
 import { ArrowRight, Attention, Plus, Server } from '@icon-park/react';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { connectRemoteProject, useRemoteConnectionTask } from './remoteConnectionTask';
 import styles from './RemoteWorkspaceDialog.module.css';
 
 import RemoteConnectionProgress from './RemoteConnectionProgress';
@@ -20,10 +21,10 @@ import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStat
 import {
   readRemoteProfiles,
   remoteFailureMessage,
+  remoteProfilesChanged,
   remoteStageKeys,
   saveRemoteProfiles,
   splitSshTarget,
-  type RemoteConnectionLog,
 } from './remoteWorkspaceProfiles';
 
 const DEFAULT_SSH_DIRECTORY = '/home/onework';
@@ -37,15 +38,27 @@ export default function RemoteWorkspaceDialog({
   onClose,
   profileId,
   editOnly = false,
+  conversationId,
 }: {
   onClose: () => void;
   profileId?: string;
   editOnly?: boolean;
+  conversationId?: string;
 }) {
   const { t } = useTranslation();
   const headingId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
-  const connectionLog = useRef<RemoteConnectionLog[]>([]);
+  const location = useLocation();
+  const layout = useLayoutContext();
+  const navigate = useNavigate();
+  const mounted = useRef(false);
+  const hiddenInBackground = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [profiles, setProfiles] = useState(readRemoteProfiles);
   const initial = profiles.find((item) => item.id === profileId);
   const [selected, setSelected] = useState(initial?.id ?? '');
@@ -70,7 +83,8 @@ export default function RemoteWorkspaceDialog({
     initial?.authentication ?? 'key'
   );
   const [password, setPassword] = useState('');
-  const [stage, setStage] = useState<RemoteWorkspaceStage>();
+  const task = useRemoteConnectionTask();
+  const stage = task && task.id === selected ? task.stage : undefined;
   const [error, setError] = useState<RemoteWorkspaceFailure>(
     editOnly || initial?.lastResult === 'success' ? undefined : initial?.lastResult
   );
@@ -126,17 +140,11 @@ export default function RemoteWorkspaceDialog({
     setError(undefined);
   };
 
-  useEffect(
-    () =>
-      window.remoteWorkspace?.onProgress((currentStage) => {
-        const previousStage = connectionLog.current.at(-1);
-        if (!previousStage || !('stage' in previousStage) || previousStage.stage !== currentStage) {
-          connectionLog.current.push({ at: Date.now(), stage: currentStage });
-        }
-        setStage(currentStage);
-      }),
-    []
-  );
+  useEffect(() => {
+    const refresh = () => setProfiles(readRemoteProfiles());
+    window.addEventListener(remoteProfilesChanged, refresh);
+    return () => window.removeEventListener(remoteProfilesChanged, refresh);
+  }, []);
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: 'nearest' });
   }, [error]);
@@ -257,7 +265,7 @@ export default function RemoteWorkspaceDialog({
 
   const connect = async () => {
     const bridge = window.remoteWorkspace;
-    if (!bridge || !valid || stage) return;
+    if (!bridge || !valid || task) return;
     const editedDestinationUnchanged = Boolean(initial && sameDestination(initial));
     const existingId = editOnly ? (editedDestinationUnchanged ? initial?.id : undefined) : previous?.id;
     const profile: RemoteWorkspaceProfile = {
@@ -293,42 +301,20 @@ export default function RemoteWorkspaceDialog({
       return;
     }
     setError(undefined);
-    setStage('probe');
-    connectionLog.current = [{ at: Date.now(), stage: 'probe' }];
-    let result: RemoteWorkspaceResult;
-    try {
-      const next = [
-        { ...profile, recentLog: previous?.recentLog },
-        ...profiles.filter((item) => !sameDestination(item)),
-      ];
-      saveRemoteProfiles(next);
-      setProfiles(next);
-      setSelected(profile.id);
-      result = await bridge.connect(profile, passwordMode ? password : undefined);
-    } catch {
-      result = { ok: false, reason: 'probe' };
-    } finally {
-      setStage(undefined);
-    }
-    const storageFailed = result.ok && result.credentialSaved === false;
-    const outcome = result.ok === true ? 'success' : result.reason;
-    const lastResult: 'success' | RemoteWorkspaceFailure | undefined = outcome === 'cancelled' ? undefined : outcome;
-    const recentLog: RemoteConnectionLog[] = [...connectionLog.current, { at: Date.now(), result: outcome }];
-    const next = readRemoteProfiles().map((item) =>
-      item.id === profile.id
-        ? {
-            ...item,
-            identityFile: result.ok && result.credentialSaved ? undefined : item.identityFile,
-            lastResult,
-            recentLog,
-          }
-        : item
-    );
-    saveRemoteProfiles(next);
-    setProfiles(next);
-    if (storageFailed) setError('credentialUnavailable');
-    else if (outcome === 'success') onClose();
-    else if (outcome !== 'cancelled') setError(outcome);
+    setSelected(profile.id);
+    const result = await connectRemoteProject(profile, passwordMode ? password : undefined, conversationId);
+    if (!mounted.current || hiddenInBackground.current) return;
+    if (result.ok && result.credentialSaved === false) setError('credentialUnavailable');
+    else if (result.ok === true) {
+      if (conversationId) await bridge.enter(profile.id, conversationId);
+      onClose();
+    } else if (result.reason !== 'cancelled') setError(result.reason);
+  };
+  const keepInBackground = () => {
+    hiddenInBackground.current = true;
+    layout?.setSiderCollapsed(false);
+    onClose();
+    if (location.pathname.startsWith('/settings/')) void navigate('/guid');
   };
   const cancel = () => {
     if (stage) window.remoteWorkspace?.cancel();
@@ -348,7 +334,17 @@ export default function RemoteWorkspaceDialog({
   };
 
   const errorMessage = error ? remoteFailureMessage(t, error) : undefined;
-  const attemptLogs = stage ? connectionLog.current : previous?.recentLog;
+  const attemptLogs = stage ? task?.logs : previous?.recentLog;
+  const reopenedTask = useRef(task?.id === profileId && Boolean(task));
+  useEffect(() => {
+    if (!reopenedTask.current || stage) return;
+    reopenedTask.current = false;
+    const record = readRemoteProfiles().find((entry) => entry.id === profileId);
+    if (record?.lastResult === 'success') {
+      if (conversationId) void window.remoteWorkspace?.enter(record.id, conversationId);
+      onClose();
+    } else if (record?.lastResult) setError(record.lastResult);
+  }, [stage, profileId, onClose, conversationId]);
 
   return (
     <DreamModal
@@ -379,6 +375,11 @@ export default function RemoteWorkspaceDialog({
       footer={{
         render: () => (
           <div className={styles.footer}>
+            {stage && (
+              <Button type='text' className={styles.textButton} onClick={keepInBackground}>
+                {t('guid.remoteWorkspace.keepInBackground')}
+              </Button>
+            )}
             <Button className={styles.secondaryButton} onClick={cancel}>
               {t(stage ? 'guid.remoteWorkspace.cancelConnection' : 'common.cancel')}
             </Button>
@@ -388,7 +389,7 @@ export default function RemoteWorkspaceDialog({
                 className={styles.primaryButton}
                 htmlType='submit'
                 form='remote-workspace-form'
-                disabled={!valid}
+                disabled={!valid || Boolean(task)}
               >
                 {t(editOnly ? 'common.save' : error ? 'common.retry' : 'guid.remoteWorkspace.connect')}
                 {!editOnly && <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />}

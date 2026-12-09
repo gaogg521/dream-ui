@@ -7,6 +7,8 @@ import {
   REMOTE_WORKSPACE_ACTIVE,
   REMOTE_WORKSPACE_ACTIVE_CHANGED,
   REMOTE_WORKSPACE_ENTER,
+  REMOTE_WORKSPACE_CONVERSATIONS,
+  REMOTE_WORKSPACE_OPEN_CONVERSATION,
   REMOTE_WORKSPACE_LEAVE,
   REMOTE_WORKSPACE_CANCEL,
   REMOTE_WORKSPACE_CHANNEL,
@@ -30,6 +32,7 @@ import {
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
 import { forgetSshCredential, loadSshCredential, saveSshCredential } from './credentials';
+import { listProjectConversations } from './conversations';
 import { listSshConfigAliases } from './sshConfig';
 import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
 import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
@@ -44,7 +47,7 @@ import {
   type WorkspaceForward,
 } from './ssh';
 
-type Workspace = { view: WebContentsView; identity: RemoteWorkspaceIdentity; ready: boolean };
+type Workspace = { view: WebContentsView; origin: string; identity: RemoteWorkspaceIdentity; ready: boolean };
 
 const workspaces = new Map<string, Workspace>();
 const connecting = new Set<string>();
@@ -90,7 +93,8 @@ async function openWorkspace(
   rendererDirectory: string,
   rendererDevServerUrl: string | undefined,
   onClosed: (view: WebContentsView) => void,
-  sshPassword?: string
+  sshPassword?: string,
+  conversationId?: string
 ): Promise<RemoteWorkspaceResult> {
   let stage: RemoteWorkspaceStage = 'probe';
   let forward: WorkspaceForward | undefined;
@@ -193,6 +197,7 @@ async function openWorkspace(
     contents = remoteContents;
     const workspace = {
       view,
+      origin,
       identity: { target: profile.target, directory: profile.directory },
       ready: false,
     };
@@ -227,7 +232,9 @@ async function openWorkspace(
       if (!remoteContents.isDestroyed()) remoteContents.close();
     };
     forward.onClose(() => void reconnect());
-    await remoteContents.loadURL(origin);
+    await remoteContents.loadURL(
+      conversationId ? origin + '/#/conversation/' + encodeURIComponent(conversationId) : origin
+    );
     signal.throwIfAborted();
     workspace.ready = true;
     if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, connectedIds());
@@ -267,10 +274,25 @@ export function registerRemoteWorkspace(
     }
   }
 
-  ipcMain.handle(REMOTE_WORKSPACE_ENTER, (event, id: string) => {
+  ipcMain.handle(REMOTE_WORKSPACE_CONVERSATIONS, (event, id: string) => {
+    if (!isMainFrame(event)) return [];
+    const workspace = workspaces.get(id);
+    if (!workspace?.ready || workspace.view.webContents.isDestroyed())
+      throw new Error('Remote workspace is disconnected');
+    return listProjectConversations(
+      (url, options) => workspace.view.webContents.session.fetch(url, options),
+      workspace.origin,
+      workspace.identity.directory
+    );
+  });
+  ipcMain.handle(REMOTE_WORKSPACE_ENTER, (event, id: string, conversationId?: string) => {
     const host = getMainWindow();
     const workspace = workspaces.get(id);
     if (!host || !isMainFrame(event) || !workspace?.ready || workspace.view.webContents.isDestroyed()) return false;
+    if (conversationId !== undefined) {
+      if (typeof conversationId !== 'string' || !conversationId || conversationId.length > 256) return false;
+      workspace.view.webContents.send(REMOTE_WORKSPACE_OPEN_CONVERSATION, conversationId);
+    }
     if (active?.workspace === workspace) return true;
     leave();
     const resize = () => {
@@ -299,8 +321,19 @@ export function registerRemoteWorkspace(
   const watchedHosts = new WeakSet<WebContents>();
   ipcMain.handle(
     REMOTE_WORKSPACE_CHANNEL,
-    async (event, profile: RemoteWorkspaceProfile, password?: string): Promise<RemoteWorkspaceResult> => {
-      if (!isMainFrame(event)) return { ok: false, reason: 'probe' };
+    async (
+      event,
+      profile: RemoteWorkspaceProfile,
+      password?: string,
+      conversationId?: string
+    ): Promise<RemoteWorkspaceResult> => {
+      if (
+        !isMainFrame(event) ||
+        (conversationId !== undefined &&
+          (typeof conversationId !== 'string' || !conversationId || conversationId.length > 256))
+      ) {
+        return { ok: false, reason: 'probe' };
+      }
       try {
         validateProfile(profile);
       } catch {
@@ -341,7 +374,8 @@ export function registerRemoteWorkspace(
           (view) => {
             if (active?.workspace.view === view) leave();
           },
-          passwordMode ? supplied || stored : undefined
+          passwordMode ? supplied || stored : undefined,
+          conversationId
         );
         if (result.ok && supplied) {
           return { ok: true, credentialSaved: await saveSshCredential(profile, supplied) };

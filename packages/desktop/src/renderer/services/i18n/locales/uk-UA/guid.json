@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "Продовжити у фоновому режимі",
+    "projectConversations": "Віддалені розмови проєкту {{project}}",
+    "connectForConversations": "Підключіться, щоб переглянути розмови",
+    "noProjectConversations": "У цьому проєкті немає розмов",
+    "conversationsUnavailable": "Не вдалося завантажити розмови",
+    "untitledConversation": "Розмова без назви",
     "remoteProjects": "Віддалені проєкти",
     "copyDirectory": "Копіювати шлях проєкту",
     "connectionProgress": "Перебіг підключення",

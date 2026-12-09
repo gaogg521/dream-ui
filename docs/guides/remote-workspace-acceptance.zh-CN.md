@@ -1,5 +1,12 @@
 # 远程工作区验收记录
 
+## 后台连接与远程项目会话
+
+- 在 Windows DEV 使用 SSH 密码连接 `onework-62` 的 `/root/backup`。选择「在后台继续」后，弹窗收起，侧栏实时从「检查运行环境和项目目录」更新为「启动远程工作区」，最后显示已连接。点侧栏阶段可重新展开同一任务及其日志。[侧栏实时进度](remote-workspace-evidence/44-remote-sidebar-background.png) · [重新打开进度](remote-workspace-evidence/45-reopened-connection-progress.png)
+- 在隔离的 DEV 远程工作区中，通过远端 Core 创建了一条测试会话，未发送模型消息。返回桌面后，真实会话出现在 `onework-62 / backup` 下面。直接点击可打开该会话。断开后仍能看到缓存的会话条目，再点击并连接可使用已保存的密码进入同一会话，核对会话 ID、标题和远端 HTTP 200。[项目下的会话](remote-workspace-evidence/46-remote-project-conversation.png) · [重连后打开的会话](remote-workspace-evidence/47-opened-remote-conversation.png)
+- 用仅监听本机的临时 TCP 监听器停留在 SSH 检查阶段。收起弹窗后，可从项目行菜单取消连接。侧栏停止显示活动进度，日志最后一条为已取消。测试后移除了临时设备记录，保留 DEV 和用于查看的远程验收会话。
+- TypeScript 类型检查及远程工作区相关单测通过。项目会话列表回归覆盖分页、目录匹配、手动移入其他项目的会话，以及旧会话的项目关联。
+
 ## 连接进度与侧边栏远程项目
 
 - Windows DEV 在侧边栏「远程项目」查看 `onework-62 / backup`，从这里使用已保存的密码重连。连接中可展开日志，看到检查、启动等真实阶段。连接成功后从菜单进入设备设置，并核对设备显示为已连接。[连接进度与日志](remote-workspace-evidence/41-remote-connection-progress.png) · [侧边栏快捷菜单](remote-workspace-evidence/42-remote-sidebar-menu.png)

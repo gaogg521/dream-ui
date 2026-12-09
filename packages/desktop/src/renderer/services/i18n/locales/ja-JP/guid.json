@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "バックグラウンドで続行",
+    "projectConversations": "{{project}} のリモート会話",
+    "connectForConversations": "接続して会話を表示",
+    "noProjectConversations": "このプロジェクトに会話はありません",
+    "conversationsUnavailable": "会話を読み込めませんでした",
+    "untitledConversation": "無題の会話",
     "remoteProjects": "リモートプロジェクト",
     "copyDirectory": "プロジェクトパスをコピー",
     "connectionProgress": "接続の進行状況",

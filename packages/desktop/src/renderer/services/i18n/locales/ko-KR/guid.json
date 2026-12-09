@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "백그라운드에서 계속",
+    "projectConversations": "{{project}}의 원격 대화",
+    "connectForConversations": "연결하여 대화 보기",
+    "noProjectConversations": "이 프로젝트에 대화가 없습니다",
+    "conversationsUnavailable": "대화를 불러오지 못했습니다",
+    "untitledConversation": "제목 없는 대화",
     "remoteProjects": "원격 프로젝트",
     "copyDirectory": "프로젝트 경로 복사",
     "connectionProgress": "연결 진행 상태",

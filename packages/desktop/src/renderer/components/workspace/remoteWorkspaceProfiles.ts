@@ -1,4 +1,5 @@
 import type {
+  RemoteWorkspaceConversation,
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
   RemoteWorkspaceStage,
@@ -12,6 +13,7 @@ export const remoteProfilesChanged = 'onework:remote-profiles-changed';
 export type SavedRemoteWorkspaceProfile = RemoteWorkspaceProfile & {
   lastResult?: 'success' | RemoteWorkspaceFailure;
   recentLog?: RemoteConnectionLog[];
+  conversations?: RemoteWorkspaceConversation[];
 };
 
 export type RemoteConnectionLog =

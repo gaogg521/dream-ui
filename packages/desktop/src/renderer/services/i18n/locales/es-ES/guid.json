@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "Continuar en segundo plano",
+    "projectConversations": "Conversaciones remotas de {{project}}",
+    "connectForConversations": "Conéctate para ver las conversaciones",
+    "noProjectConversations": "Este proyecto no tiene conversaciones",
+    "conversationsUnavailable": "No se pudieron cargar las conversaciones",
+    "untitledConversation": "Conversación sin título",
     "remoteProjects": "Proyectos remotos",
     "copyDirectory": "Copiar ruta del proyecto",
     "connectionProgress": "Progreso de conexión",

@@ -1,3 +1,5 @@
+export const REMOTE_WORKSPACE_CONVERSATIONS = 'remote-workspace:conversations';
+export const REMOTE_WORKSPACE_OPEN_CONVERSATION = 'remote-workspace:open-conversation';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS = 'remote-workspace:ssh-credential-status';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE = 'remote-workspace:ssh-credential-save';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET = 'remote-workspace:ssh-credential-forget';
@@ -33,6 +35,7 @@ export type RemoteWorkspaceProfile = {
 };
 
 export type RemoteWorkspaceStage = 'probe' | 'download' | 'install' | 'start' | 'open';
+export type RemoteWorkspaceConversation = { id: string; title: string; updatedAt: number };
 export type RemoteWorkspaceIdentity = Pick<RemoteWorkspaceProfile, 'target' | 'directory'>;
 export type RemoteWorkspaceFailure =
   | 'credentialUnavailable'
@@ -48,12 +51,17 @@ export type RemoteWorkspaceResult =
 declare global {
   interface Window {
     remoteWorkspace?: {
-      connect: (profile: RemoteWorkspaceProfile, password?: string) => Promise<RemoteWorkspaceResult>;
+      connect: (
+        profile: RemoteWorkspaceProfile,
+        password?: string,
+        conversationId?: string
+      ) => Promise<RemoteWorkspaceResult>;
       hasSshCredential: (profile: RemoteWorkspaceProfile) => Promise<boolean>;
       saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) => Promise<boolean>;
       forgetSshCredential: (profile: RemoteWorkspaceProfile) => Promise<void>;
       cancel: () => void;
-      enter: (id: string) => Promise<boolean>;
+      enter: (id: string, conversationId?: string) => Promise<boolean>;
+      conversations: (id: string) => Promise<RemoteWorkspaceConversation[]>;
       leave: () => Promise<void>;
       active: () => Promise<RemoteWorkspaceIdentity | null>;
       onActiveChanged: (callback: (identity: RemoteWorkspaceIdentity | null) => void) => () => void;

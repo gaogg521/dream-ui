@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "ادامه در پس‌زمینه",
+    "projectConversations": "گفت‌وگوهای راه دور {{project}}",
+    "connectForConversations": "برای دیدن گفت‌وگوها متصل شوید",
+    "noProjectConversations": "این پروژه گفت‌وگویی ندارد",
+    "conversationsUnavailable": "بارگیری گفت‌وگوها ناموفق بود",
+    "untitledConversation": "گفت‌وگوی بدون عنوان",
     "remoteProjects": "پروژه‌های راه دور",
     "copyDirectory": "کپی مسیر پروژه",
     "connectionProgress": "پیشرفت اتصال",

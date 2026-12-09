@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "在后台继续",
+    "projectConversations": "{{project}} 的远程会话",
+    "connectForConversations": "连接后查看会话",
+    "noProjectConversations": "此项目暂无会话",
+    "conversationsUnavailable": "会话列表加载失败",
+    "untitledConversation": "未命名会话",
     "remoteProjects": "远程项目",
     "copyDirectory": "复制项目路径",
     "connectionProgress": "连接进度",

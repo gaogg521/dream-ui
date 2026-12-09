@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { listProjectConversations } from '../../packages/desktop/src/process/services/remoteworkspace/conversations';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -28,6 +29,41 @@ const profile: RemoteWorkspaceProfile = {
   port: 2222,
   identityFile: 'C:\\Users\\builder\\.ssh\\id_ed25519',
 };
+
+describe('remote project conversation list', () => {
+  it('paginates the remote origin and keeps sessions under their assigned project only', async () => {
+    const server = vi.fn(async (url: string) => {
+      const route = new URL(url);
+      if (route.pathname === '/api/projects/legacy') {
+        return Response.json({
+          data: { explorer: { entries: [{ role: 'workspace', display_path: '/srv/project' }] } },
+        });
+      }
+      return Response.json({
+        data: route.searchParams.has('cursor')
+          ? { has_more: false, items: [{ id: 'legacy-thread', name: 'Legacy', project_id: 'legacy', created_at: 2 }] }
+          : {
+              has_more: true,
+              items: [
+                { id: 'other', name: 'Other project', extra: { workspace: '/srv/other' } },
+                {
+                  id: 'moved',
+                  name: 'Moved',
+                  extra: { workspace: '/srv/project', sidebar_project_workspace: '/srv/other' },
+                },
+                { id: 'health', name: 'Health check', extra: { workspace: '/srv/project', is_health_check: true } },
+                { id: 'match', name: 'Matching conversation', modified_at: 3, extra: { workspace: '/srv/project/' } },
+              ],
+            },
+      });
+    });
+    expect(await listProjectConversations(server, 'http://127.0.0.1:3000', '/srv/project')).toEqual([
+      { id: 'match', title: 'Matching conversation', updatedAt: 3 },
+      { id: 'legacy-thread', title: 'Legacy', updatedAt: 2 },
+    ]);
+    expect(server.mock.calls[1][0]).toContain('cursor=match');
+  });
+});
 
 describe('remote device connection status', () => {
   it('uses live connectivity before a previously saved failure', () => {

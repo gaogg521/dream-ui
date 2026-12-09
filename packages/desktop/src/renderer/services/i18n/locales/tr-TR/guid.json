@@ -1,5 +1,11 @@
 {
   "remoteWorkspace": {
+    "keepInBackground": "Arka planda devam et",
+    "projectConversations": "{{project}} uzak sohbetleri",
+    "connectForConversations": "Sohbetleri görmek için bağlanın",
+    "noProjectConversations": "Bu projede sohbet yok",
+    "conversationsUnavailable": "Sohbetler yüklenemedi",
+    "untitledConversation": "Adsız sohbet",
     "remoteProjects": "Uzak projeler",
     "copyDirectory": "Proje yolunu kopyala",
     "connectionProgress": "Bağlantı ilerlemesi",
