@@ -1,5 +1,11 @@
 # 远程工作区验收记录
 
+## 真实模型对话与历史验收
+
+在 Windows DEV 的 `onework-62 / backup`（SSH，`/root/backup`）临时配置 `glm-latest`。通过会话输入框发送验收提示，上游真实推理请求返回 HTTP 200，模型回复 `REMOTE-QA-AB7396D4`。远程 Core 会话 `729dae33` 的消息接口返回 HTTP 200，记录包含用户消息与状态为 `finish` 的模型回复。[远程模型对话](remote-workspace-evidence/48-remote-model-real-reply.png)
+
+退出远程视图，再从桌面侧栏「远程项目 → backup」打开「DEV 实测 · GLM 远程对话」，核对同一会话 ID 与回复内容。测试期间模型服务的原始密钥保留在本机，远端仅使用临时连接。验收后已移除临时模型配置和转发，保留已持久化的对话记录。[侧栏历史记录](remote-workspace-evidence/49-remote-model-sidebar-history.png)
+
 ## 后台连接与远程项目会话
 
 - 在 Windows DEV 使用 SSH 密码连接 `onework-62` 的 `/root/backup`。选择「在后台继续」后，弹窗收起，侧栏实时从「检查运行环境和项目目录」更新为「启动远程工作区」，最后显示已连接。点侧栏阶段可重新展开同一任务及其日志。[侧栏实时进度](remote-workspace-evidence/44-remote-sidebar-background.png) · [重新打开进度](remote-workspace-evidence/45-reopened-connection-progress.png)
