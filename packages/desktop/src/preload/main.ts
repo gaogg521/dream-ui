@@ -22,6 +22,9 @@ import {
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET,
   REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
   REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
@@ -35,6 +38,12 @@ import {
 contextBridge.exposeInMainWorld('remoteWorkspace', {
   connect: (profile: RemoteWorkspaceProfile, password?: string) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password),
+  hasSshCredential: (profile: RemoteWorkspaceProfile) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS, profile),
+  saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE, profile, secret),
+  forgetSshCredential: (profile: RemoteWorkspaceProfile) =>
+    ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET, profile),
   cancel: () => ipcRenderer.send(REMOTE_WORKSPACE_CANCEL),
   enter: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_ENTER, id),
   leave: () => ipcRenderer.invoke(REMOTE_WORKSPACE_LEAVE),

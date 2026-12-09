@@ -91,9 +91,10 @@ export default function RemoteWorkspaceDialog({
     setTarget(alias);
     setUsername('');
     setPort('');
-    setIdentityFile('');
-    setAuthentication('key');
-    setPassword('');
+    if (alias !== target) {
+      setIdentityFile('');
+      setPassword('');
+    }
     setError(undefined);
   };
   const [engines, setEngines] = useState<RemoteDockerEngine[]>();
@@ -210,27 +211,49 @@ export default function RemoteWorkspaceDialog({
   const numericPort = ssh && port !== '' ? Number(port) : undefined;
   const sshUser = username.trim();
   const directory = ssh ? sshDirectory : otherDirectory;
+  const host = (ssh && sshUser ? sshUser + '@' : '') + target.trim();
+  const sameDestination = (item: RemoteWorkspaceProfile) =>
+    (item.kind ?? 'ssh') === kind &&
+    item.target === host &&
+    item.directory === directory &&
+    item.port === numericPort &&
+    (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
+      (docker && !item.dockerEngine && item.id === selected));
+  const previous = profiles.find(sameDestination);
+  const [credentialProfile, setCredentialProfile] = useState<RemoteWorkspaceProfile>();
+  useEffect(() => {
+    setCredentialProfile(undefined);
+    if (!ssh || !previous || (previous.authentication ?? 'key') !== authentication) return;
+    let active = true;
+    void window.remoteWorkspace?.hasSshCredential(previous).then(
+      (saved) => {
+        if (active && saved) setCredentialProfile(previous);
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+    };
+  }, [ssh, previous, authentication]);
+  const credentialSaved = Boolean(
+    previous && credentialProfile === previous && (previous.authentication ?? 'key') === authentication
+  );
   const valid =
     (!ssh || (!target.includes('@') && /^[a-z\d_.-]*$/i.test(sshUser))) &&
     target.trim().length > 0 &&
     (kind !== 'wsl' || distributions?.includes(target)) &&
     (!docker || containerOptions.some((item) => item.name === target)) &&
     directory.startsWith('/') &&
-    (!passwordMode || editOnly || (password.length > 0 && password.length <= 4096)) &&
+    (!passwordMode ||
+      (password.length <= 4096 &&
+        (password.length > 0 ||
+          editOnly ||
+          (credentialSaved && error !== 'passwordRejected' && error !== 'passwordRequired')))) &&
     (numericPort === undefined || (Number.isInteger(numericPort) && numericPort >= 1 && numericPort <= 65_535));
 
   const connect = async () => {
     const bridge = window.remoteWorkspace;
     if (!bridge || !valid || stage) return;
-    const host = (ssh && sshUser ? sshUser + '@' : '') + target.trim();
-    const sameDestination = (item: RemoteWorkspaceProfile) =>
-      (item.kind ?? 'ssh') === kind &&
-      item.target === host &&
-      item.directory === directory &&
-      item.port === numericPort &&
-      (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
-        (docker && !item.dockerEngine && item.id === selected));
-    const previous = profiles.find(sameDestination);
     const editedDestinationUnchanged = Boolean(initial && sameDestination(initial));
     const existingId = editOnly ? (editedDestinationUnchanged ? initial?.id : undefined) : previous?.id;
     const profile: RemoteWorkspaceProfile = {
@@ -244,7 +267,17 @@ export default function RemoteWorkspaceDialog({
       dockerEngine: docker ? engine : undefined,
     };
     if (editOnly && initial) {
+      const secret = passwordMode ? password : profile.identityFile;
+      if (ssh && secret && !(await bridge.saveSshCredential(profile, secret))) {
+        setError('credentialUnavailable');
+        return;
+      }
+      if (ssh && secret) profile.identityFile = undefined;
+      if (initial.id !== profile.id || (!secret && initial.authentication !== profile.authentication)) {
+        await bridge.forgetSshCredential(initial);
+      }
       const sameConfig =
+        !secret &&
         editedDestinationUnchanged &&
         initial.authentication === profile.authentication &&
         initial.identityFile === profile.identityFile;
@@ -273,15 +306,24 @@ export default function RemoteWorkspaceDialog({
     } finally {
       setStage(undefined);
     }
+    const storageFailed = result.ok && result.credentialSaved === false;
     const outcome = result.ok === true ? 'success' : result.reason;
     const lastResult: 'success' | RemoteWorkspaceFailure | undefined = outcome === 'cancelled' ? undefined : outcome;
     const recentLog: RemoteConnectionLog[] = [...connectionLog.current, { at: Date.now(), result: outcome }];
     const next = readRemoteProfiles().map((item) =>
-      item.id === profile.id ? { ...item, lastResult, recentLog } : item
+      item.id === profile.id
+        ? {
+            ...item,
+            identityFile: result.ok && result.credentialSaved ? undefined : item.identityFile,
+            lastResult,
+            recentLog,
+          }
+        : item
     );
     saveRemoteProfiles(next);
     setProfiles(next);
-    if (outcome === 'success') onClose();
+    if (storageFailed) setError('credentialUnavailable');
+    else if (outcome === 'success') onClose();
     else if (outcome !== 'cancelled') setError(outcome);
   };
   const cancel = () => {
@@ -289,6 +331,8 @@ export default function RemoteWorkspaceDialog({
     else onClose();
   };
   const remove = () => {
+    const removed = profiles.find((profile) => profile.id === selected);
+    if (removed) void window.remoteWorkspace?.forgetSshCredential(removed);
     const next = profiles.filter((profile) => profile.id !== selected);
     saveRemoteProfiles(next);
     setProfiles(next);
@@ -579,26 +623,32 @@ export default function RemoteWorkspaceDialog({
                 </Radio.Group>
               </fieldset>
               {passwordMode ? (
-                !editOnly && (
-                  <label className={styles.field}>
-                    <span>{t('guid.remoteWorkspace.password')}</span>
-                    <Input.Password
-                      autoComplete='off'
-                      value={password}
-                      disabled={Boolean(stage)}
-                      onChange={setPassword}
-                      aria-invalid={error === 'passwordRejected' || undefined}
-                      aria-describedby={
-                        error === 'passwordRejected' ? 'remote-workspace-error' : 'remote-workspace-help'
-                      }
-                    />
-                  </label>
-                )
+                <label className={styles.field}>
+                  <span>{t('guid.remoteWorkspace.password')}</span>
+                  <Input.Password
+                    autoComplete='off'
+                    value={password}
+                    placeholder={
+                      credentialSaved && error !== 'passwordRejected' && error !== 'passwordRequired'
+                        ? t('guid.remoteWorkspace.credentialSaved')
+                        : undefined
+                    }
+                    disabled={Boolean(stage)}
+                    onChange={setPassword}
+                    aria-invalid={error === 'passwordRejected' || undefined}
+                    aria-describedby={error === 'passwordRejected' ? 'remote-workspace-error' : 'remote-workspace-help'}
+                  />
+                </label>
               ) : (
                 <div className={styles.keyFields}>
                   <label className={styles.field}>
                     <span>{t('guid.remoteWorkspace.key')}</span>
-                    <Input value={identityFile} disabled={Boolean(stage)} onChange={setIdentityFile} />
+                    <Input
+                      value={identityFile}
+                      disabled={Boolean(stage)}
+                      onChange={setIdentityFile}
+                      placeholder={credentialSaved ? t('guid.remoteWorkspace.credentialSaved') : undefined}
+                    />
                   </label>
                   <Button
                     className={styles.secondaryButton}

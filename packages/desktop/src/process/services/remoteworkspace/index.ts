@@ -14,6 +14,9 @@ import {
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE,
+  REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET,
   REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
   REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_IDENTITY,
@@ -26,6 +29,7 @@ import {
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
+import { forgetSshCredential, loadSshCredential, saveSshCredential } from './credentials';
 import { listSshConfigAliases } from './sshConfig';
 import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
 import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
@@ -302,12 +306,6 @@ export function registerRemoteWorkspace(
       } catch {
         return { ok: false, reason: 'probe' };
       }
-      if (
-        profile.authentication === 'password' &&
-        (typeof password !== 'string' || password.length === 0 || password.length > 4096)
-      ) {
-        return { ok: false, reason: 'passwordRejected' };
-      }
       if (workspaces.get(profile.id)?.ready) return { ok: true };
       if (!watchedHosts.has(event.sender)) {
         watchedHosts.add(event.sender);
@@ -325,8 +323,17 @@ export function registerRemoteWorkspace(
       connecting.add(profile.id);
       pending.set(senderId, controller);
       try {
-        return await openWorkspace(
-          profile,
+        const ssh = !profile.kind || profile.kind === 'ssh';
+        const passwordMode = ssh && profile.authentication === 'password';
+        const supplied = ssh ? (passwordMode ? password : profile.identityFile) : undefined;
+        const stored = ssh && !supplied ? await loadSshCredential(profile) : undefined;
+        if (passwordMode && !supplied && !stored) return { ok: false, reason: 'passwordRequired' };
+        if (passwordMode && supplied && (typeof supplied !== 'string' || supplied.length > 4096)) {
+          return { ok: false, reason: 'passwordRejected' };
+        }
+        const resolved = ssh && !passwordMode && stored ? { ...profile, identityFile: stored } : profile;
+        const result = await openWorkspace(
+          resolved,
           event.sender,
           controller,
           rendererDirectory,
@@ -334,8 +341,12 @@ export function registerRemoteWorkspace(
           (view) => {
             if (active?.workspace.view === view) leave();
           },
-          profile.authentication === 'password' ? password : undefined
+          passwordMode ? supplied || stored : undefined
         );
+        if (result.ok && supplied) {
+          return { ok: true, credentialSaved: await saveSshCredential(profile, supplied) };
+        }
+        return result;
       } finally {
         event.sender.off('destroyed', abort);
         connecting.delete(profile.id);
@@ -346,6 +357,16 @@ export function registerRemoteWorkspace(
   ipcMain.on(REMOTE_WORKSPACE_CANCEL, (event) => {
     if (isMainFrame(event)) pending.get(event.sender.id)?.abort();
   });
+  ipcMain.handle(
+    REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
+    async (event, profile: RemoteWorkspaceProfile) => isMainFrame(event) && Boolean(await loadSshCredential(profile))
+  );
+  ipcMain.handle(REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE, (event, profile: RemoteWorkspaceProfile, secret: string) =>
+    isMainFrame(event) ? saveSshCredential(profile, secret) : false
+  );
+  ipcMain.handle(REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET, (event, profile: RemoteWorkspaceProfile) =>
+    isMainFrame(event) ? forgetSshCredential(profile) : undefined
+  );
   ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? connectedIds() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_ENGINES, (event) => (isMainFrame(event) ? listDockerEngines() : []));
   ipcMain.handle(REMOTE_WORKSPACE_SSH_CONFIG_ALIASES, (event) => (isMainFrame(event) ? listSshConfigAliases() : []));

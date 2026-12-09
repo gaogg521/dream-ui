@@ -140,8 +140,10 @@ function RemoteDeviceRow({
                                   title: t('guid.remoteWorkspace.forget'),
                                   content: profile.directory,
                                   okButtonProps: { status: 'danger' },
-                                  onOk: () =>
-                                    saveRemoteProfiles(readRemoteProfiles().filter((item) => item.id !== profile.id)),
+                                  onOk: async () => {
+                                    await window.remoteWorkspace?.forgetSshCredential(profile);
+                                    saveRemoteProfiles(readRemoteProfiles().filter((item) => item.id !== profile.id));
+                                  },
                                 })
                               }
                             >

@@ -1,3 +1,6 @@
+export const REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS = 'remote-workspace:ssh-credential-status';
+export const REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE = 'remote-workspace:ssh-credential-save';
+export const REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET = 'remote-workspace:ssh-credential-forget';
 export const REMOTE_WORKSPACE_CHANNEL = 'remote-workspace:connect';
 export const REMOTE_WORKSPACE_PROGRESS = 'remote-workspace:progress';
 export const REMOTE_WORKSPACE_CANCEL = 'remote-workspace:cancel';
@@ -31,13 +34,24 @@ export type RemoteWorkspaceProfile = {
 
 export type RemoteWorkspaceStage = 'probe' | 'download' | 'install' | 'start' | 'open';
 export type RemoteWorkspaceIdentity = Pick<RemoteWorkspaceProfile, 'target' | 'directory'>;
-export type RemoteWorkspaceFailure = 'passwordRejected' | 'untrustedHost' | 'incompatibleGlibc' | RemoteWorkspaceStage;
-export type RemoteWorkspaceResult = { ok: true } | { ok: false; reason: 'cancelled' | RemoteWorkspaceFailure };
+export type RemoteWorkspaceFailure =
+  | 'credentialUnavailable'
+  | 'passwordRequired'
+  | 'passwordRejected'
+  | 'untrustedHost'
+  | 'incompatibleGlibc'
+  | RemoteWorkspaceStage;
+export type RemoteWorkspaceResult =
+  | { ok: true; credentialSaved?: boolean }
+  | { ok: false; reason: 'cancelled' | RemoteWorkspaceFailure };
 
 declare global {
   interface Window {
     remoteWorkspace?: {
       connect: (profile: RemoteWorkspaceProfile, password?: string) => Promise<RemoteWorkspaceResult>;
+      hasSshCredential: (profile: RemoteWorkspaceProfile) => Promise<boolean>;
+      saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) => Promise<boolean>;
+      forgetSshCredential: (profile: RemoteWorkspaceProfile) => Promise<void>;
       cancel: () => void;
       enter: (id: string) => Promise<boolean>;
       leave: () => Promise<void>;

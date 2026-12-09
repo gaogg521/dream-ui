@@ -27,6 +27,8 @@ export const remoteStageKeys = {
 } as const satisfies Record<RemoteWorkspaceStage, string>;
 
 export function remoteFailureMessage(t: TFunction, reason: RemoteWorkspaceFailure): string {
+  if (reason === 'credentialUnavailable') return t('guid.remoteWorkspace.credentialUnavailable');
+  if (reason === 'passwordRequired') return t('guid.remoteWorkspace.passwordRequired');
   if (reason === 'passwordRejected') return t('guid.remoteWorkspace.passwordRejected');
   if (reason === 'untrustedHost') return t('guid.remoteWorkspace.untrustedHost');
   if (reason === 'incompatibleGlibc') return t('guid.remoteWorkspace.incompatibleGlibc');

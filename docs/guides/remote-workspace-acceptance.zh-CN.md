@@ -1,5 +1,10 @@
 # 远程工作区验收记录
 
+## SSH 凭据重连验收
+
+- Windows DEV 选择「密码」后导入 `onework-62`，认证方式保持为密码。使用已授权的 SSH 账号首次登录，断开并刷新 DEV 界面，从设备再次点击连接。密码框为空并显示已保存在本机，重连后进入 `/root/backup`，认证接口返回 HTTP 200。[保存状态](remote-workspace-evidence/39-ssh-saved-password.png) · [密码重连项目](remote-workspace-evidence/40-ssh-password-reconnect.png)
+- 通过独立记录手动指定私钥文件并连接同一服务器。断开后无需再次选择文件即可重连。验证密码及私钥路径存于主进程的系统加密文件中，浏览器连接记录没有明文密码或迁移后的私钥路径。修改目标后无法读取原连接的凭据。
+
 ## Docker 手填 TCP 地址实机验收（2026-12-09）
 
 - Windows DEV 在「远程设备 → 新建连接 → Docker」选择「手动输入地址」，填写 `127.0.0.1:38762`，加载并选中 WSL Docker 引擎上实际运行的隔离容器 `onework-tcp-dev-qa`。保存后设备列表显示 `tcp://127.0.0.1:38762`。[TCP 地址与容器](remote-workspace-evidence/37-docker-tcp-address.png)
