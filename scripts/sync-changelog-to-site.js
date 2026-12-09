@@ -115,29 +115,39 @@ function renderChangelogEntry(json) {
   ].join('\n');
 }
 
-const CHANGELOG_ARRAY_ANCHOR = 'export const CHANGELOG = [\n';
+// The site checkout has no .gitattributes, so on a machine with
+// core.autocrlf=true every line here ends in CRLF and a literal '...[\n'
+// anchor matches nothing. That is why 3.0.21's entry had to be pasted in by
+// hand (it is the only one written with quoted keys).
+const CHANGELOG_ARRAY_ANCHOR = /export const CHANGELOG = \[\r?\n/;
 
 function syncChangelogFile(siteDir, json, { dryRun }) {
   const file = path.join(siteDir, 'src', 'changelog.js');
   if (!fs.existsSync(file)) fail(`Site changelog not found: ${file}`);
   const original = fs.readFileSync(file, 'utf8');
 
-  if (original.includes(`version: ${jsString(json.version)},`)) {
+  // Accept the quoted-key spelling too: a hand-pasted entry uses it, and the
+  // unquoted-only guard would have let this script append a second copy.
+  if (
+    original.includes(`version: ${jsString(json.version)},`) ||
+    original.includes(`"version": ${jsString(json.version)},`)
+  ) {
     fail(
       `${file} already has an entry for version ${json.version}. Remove it by hand first if you're re-publishing a correction (no --force to avoid silently duplicating/overwriting hand-edited copy).`
     );
   }
 
-  const anchorIndex = original.indexOf(CHANGELOG_ARRAY_ANCHOR);
-  if (anchorIndex === -1) {
+  const anchor = original.match(CHANGELOG_ARRAY_ANCHOR);
+  if (!anchor) {
     fail(
-      `${file}: could not find "${CHANGELOG_ARRAY_ANCHOR.trim()}" — file format changed, update sync-changelog-to-site.js.`
+      `${file}: could not find "export const CHANGELOG = [" — file format changed, update sync-changelog-to-site.js.`
     );
   }
 
-  const insertAt = anchorIndex + CHANGELOG_ARRAY_ANCHOR.length;
-  const entry = renderChangelogEntry(json);
-  const updated = original.slice(0, insertAt) + entry + '\n' + original.slice(insertAt);
+  const insertAt = anchor.index + anchor[0].length;
+  const newline = anchor[0].endsWith('\r\n') ? '\r\n' : '\n';
+  const entry = renderChangelogEntry(json).split('\n').join(newline);
+  const updated = original.slice(0, insertAt) + entry + newline + original.slice(insertAt);
 
   if (dryRun) {
     console.log(`--- ${file} (dry run, not written) ---`);

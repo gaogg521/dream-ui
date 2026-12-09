@@ -154,6 +154,7 @@ def verify_sources(plan):
             # application code. Everything that does ship still has to match the built SHA,
             # and the verifier itself still runs from the frozen HEAD.
             if name != "ui" or any(not (path.startswith("scripts/release/")
+                                        or path == "scripts/sync-changelog-to-site.js"
                                         or (path.startswith("docs/guides/") and path.endswith(".md")))
                                    for path in changed):
                 raise ValueError("Build source differs by more than release documentation/tooling: " + name)
