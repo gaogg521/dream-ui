@@ -1,5 +1,12 @@
 # 远程工作区验收记录
 
+## SSH 表单与 Docker 手填引擎（2026-12-09）
+
+- Windows DEV 验证 SSH 主机与用户名可独立填写，粘贴 `user@host` 时自动拆分。新建 SSH 默认目录为 `/home/onework`，可修改为 `/root/backup`。[SSH 表单截图](remote-workspace-evidence/33-ssh-username-default.png)
+- 从本地 SSH config 搜索并选中 `onework-62`，按别名连接 CentOS 8 原生 SSH。DEV 检测到 glibc 2.28，并选择 `v0.1.113-glibc-2.28`。从设备列表进入 `/root/backup`，会话认证接口返回 HTTP 200。[SSH 项目截图](remote-workspace-evidence/35-imported-ssh-workspace.png)
+- Docker 选择「手动输入地址」，填入 `ssh://onework-intranet-dev`，加载并选中实际运行的企业版 `one-work-app-1` 容器，项目目录填写 `/app`。DEV 检测到 glibc 2.41，并选择标准 Core v0.1.113。从设备列表进入 `/app`，会话认证接口返回 HTTP 200。[手填引擎和容器截图](remote-workspace-evidence/34-docker-manual-engine.png) · [Docker 项目截图](remote-workspace-evidence/36-docker-manual-workspace.png)
+- 16 个受影响的 Vitest 文件共 147 项通过。TCP 地址覆盖格式校验和命令参数测试，本轮实机使用 SSH 地址连接 Docker 引擎。
+
 ## 主线打包的 Core v0.1.112 兼容包
 
 从 Core 标签 `v0.1.112` 构建了独立的 Linux x86_64 glibc 2.28 运行包。主程序和 ONNX 库均通过符号检查。与现有 DEV 会话并行，在同一 CentOS 8 宿主机用独立的临时数据目录启动该包，工作目录设为 `/root/backup`，并核对 `/health` 返回版本 `0.1.112`。下方的界面截图来自 v0.1.109 的原生 SSH 验收。

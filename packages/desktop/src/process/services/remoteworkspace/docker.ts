@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { normalizeDockerEndpoint } from '@/common/types/dockerEndpoint';
 import type { RemoteDockerContainersResult, RemoteDockerEngine } from '@/common/types/remoteWorkspace';
 
 const run = promisify(execFile);
@@ -17,6 +18,7 @@ export function isDockerEngine(value: unknown): value is RemoteDockerEngine {
   const { kind, name } = value as Partial<RemoteDockerEngine>;
   if (typeof name !== 'string') return false;
   if (kind === 'context') return contextName.test(name);
+  if (kind === 'endpoint') return normalizeDockerEndpoint(name) === name;
   return kind === 'wsl' && isWslDistributionName(name);
 }
 
@@ -26,7 +28,7 @@ export function dockerInvocation(engine: RemoteDockerEngine | undefined, args: s
   if (engine.kind === 'wsl') {
     return { file: 'wsl.exe', args: ['--distribution', engine.name, '--exec', 'docker', ...args] };
   }
-  return { file: 'docker', args: ['--context', engine.name, ...args] };
+  return { file: 'docker', args: [engine.kind === 'endpoint' ? '--host' : '--context', engine.name, ...args] };
 }
 
 function lines(stdout: string) {

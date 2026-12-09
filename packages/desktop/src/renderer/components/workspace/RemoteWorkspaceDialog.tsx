@@ -1,4 +1,5 @@
 import { ipcBridge } from '@/common';
+import { normalizeDockerEndpoint } from '@/common/types/dockerEndpoint';
 import type {
   RemoteDockerContainersResult,
   RemoteDockerEngine,
@@ -20,8 +21,12 @@ import {
   remoteFailureMessage,
   remoteStageKeys,
   saveRemoteProfiles,
+  splitSshTarget,
   type RemoteConnectionLog,
 } from './remoteWorkspaceProfiles';
+
+const DEFAULT_SSH_DIRECTORY = '/home/onework';
+const MANUAL_DOCKER_ENGINE = 'manual';
 
 function engineKey(engine?: RemoteDockerEngine) {
   return engine ? engine.kind + ':' + engine.name : undefined;
@@ -44,8 +49,20 @@ export default function RemoteWorkspaceDialog({
   const initial = profiles.find((item) => item.id === profileId);
   const [selected, setSelected] = useState(initial?.id ?? '');
   const [kind, setKind] = useState<NonNullable<RemoteWorkspaceProfile['kind']>>(initial?.kind ?? 'ssh');
-  const [target, setTarget] = useState(initial?.target ?? '');
-  const [directory, setDirectory] = useState(initial?.directory ?? '');
+  const initialAddress = splitSshTarget(initial?.target ?? '', initial?.kind);
+  const [target, setTarget] = useState(initialAddress.host);
+  const [username, setUsername] = useState(initialAddress.username);
+
+  const setSshAddress = (value: string) => {
+    const address = splitSshTarget(value);
+    if (address.username) setUsername(address.username);
+    setTarget(address.host);
+  };
+  const initialIsSsh = (initial?.kind ?? 'ssh') === 'ssh';
+  const [sshDirectory, setSshDirectory] = useState(
+    initialIsSsh ? (initial?.directory ?? DEFAULT_SSH_DIRECTORY) : DEFAULT_SSH_DIRECTORY
+  );
+  const [otherDirectory, setOtherDirectory] = useState(initialIsSsh ? '' : (initial?.directory ?? ''));
   const [port, setPort] = useState(String(initial?.port ?? ''));
   const [identityFile, setIdentityFile] = useState(initial?.identityFile ?? '');
   const [authentication, setAuthentication] = useState<NonNullable<RemoteWorkspaceProfile['authentication']>>(
@@ -57,8 +74,33 @@ export default function RemoteWorkspaceDialog({
     editOnly || initial?.lastResult === 'success' ? undefined : initial?.lastResult
   );
   const [openWindows, setOpenWindows] = useState<string[]>([]);
+  const [sshAliases, setSshAliases] = useState<string[]>();
+  const [loadingAliases, setLoadingAliases] = useState(false);
+  const readSshAliases = async () => {
+    if (loadingAliases) return;
+    setLoadingAliases(true);
+    try {
+      setSshAliases((await window.remoteWorkspace?.sshConfigAliases?.()) ?? []);
+    } catch {
+      setSshAliases([]);
+    } finally {
+      setLoadingAliases(false);
+    }
+  };
+  const importSshAlias = (alias: string) => {
+    setTarget(alias);
+    setUsername('');
+    setPort('');
+    setIdentityFile('');
+    setAuthentication('key');
+    setPassword('');
+    setError(undefined);
+  };
   const [engines, setEngines] = useState<RemoteDockerEngine[]>();
   const [selectedEngine, setEngine] = useState(initial?.dockerEngine);
+  const [dockerAddress, setDockerAddress] = useState(
+    initial?.dockerEngine?.kind === 'endpoint' ? initial.dockerEngine.name : ''
+  );
   const [distributions, setDistributions] = useState<string[]>();
   const [discovery, setDiscovery] = useState(0);
   const [containerResult, setContainerResult] = useState<{
@@ -66,7 +108,21 @@ export default function RemoteWorkspaceDialog({
     discovery: number;
     result: RemoteDockerContainersResult;
   }>();
-  const engine = selectedEngine ?? engines?.find((item) => item.local);
+  const manualDocker = selectedEngine?.kind === 'endpoint';
+  const dockerEndpoint = normalizeDockerEndpoint(dockerAddress);
+  const engine = manualDocker
+    ? selectedEngine.name === dockerEndpoint
+      ? selectedEngine
+      : undefined
+    : (selectedEngine ?? engines?.find((item) => item.local));
+
+  const loadDockerEndpoint = () => {
+    if (!dockerEndpoint || stage) return;
+    if (selectedEngine?.name !== dockerEndpoint) setTarget('');
+    setEngine({ kind: 'endpoint', name: dockerEndpoint });
+    setDiscovery((current) => current + 1);
+    setError(undefined);
+  };
 
   useEffect(
     () =>
@@ -84,7 +140,7 @@ export default function RemoteWorkspaceDialog({
     return window.remoteWorkspace?.onWindowsChanged(setOpenWindows);
   }, []);
   useEffect(() => {
-    if (kind !== 'docker') return;
+    if (kind !== 'docker' || manualDocker) return;
     let active = true;
     const update = (available: RemoteDockerEngine[]) => {
       if (!active) return;
@@ -94,7 +150,7 @@ export default function RemoteWorkspaceDialog({
     return () => {
       active = false;
     };
-  }, [kind, discovery]);
+  }, [kind, discovery, manualDocker]);
   useEffect(() => {
     if (kind !== 'wsl') return;
     let active = true;
@@ -126,15 +182,22 @@ export default function RemoteWorkspaceDialog({
   const containerOptions = availableContainers?.ok ? availableContainers.containers : [];
   const currentEngineKey = engineKey(engine);
   const engineOptions =
-    engine && !engines?.some((item) => engineKey(item) === currentEngineKey) ? [engine, ...(engines ?? [])] : engines;
+    engine && !manualDocker && !engines?.some((item) => engineKey(item) === currentEngineKey)
+      ? [engine, ...(engines ?? [])]
+      : engines;
 
   const select = (id: string) => {
     const profile = profiles.find((item) => item.id === id);
     setSelected(id);
     setKind(profile?.kind ?? 'ssh');
     setEngine(profile?.dockerEngine);
-    setTarget(profile?.target ?? '');
-    setDirectory(profile?.directory ?? '');
+    setDockerAddress(profile?.dockerEngine?.kind === 'endpoint' ? profile.dockerEngine.name : '');
+    const address = splitSshTarget(profile?.target ?? '', profile?.kind);
+    setTarget(address.host);
+    setUsername(address.username);
+    const savedSsh = (profile?.kind ?? 'ssh') === 'ssh';
+    setSshDirectory(savedSsh ? (profile?.directory ?? DEFAULT_SSH_DIRECTORY) : DEFAULT_SSH_DIRECTORY);
+    setOtherDirectory(savedSsh ? '' : (profile?.directory ?? ''));
     setPort(String(profile?.port ?? ''));
     setIdentityFile(profile?.identityFile ?? '');
     setAuthentication(profile?.authentication ?? 'key');
@@ -145,7 +208,10 @@ export default function RemoteWorkspaceDialog({
   const ssh = kind === 'ssh';
   const passwordMode = ssh && authentication === 'password';
   const numericPort = ssh && port !== '' ? Number(port) : undefined;
+  const sshUser = username.trim();
+  const directory = ssh ? sshDirectory : otherDirectory;
   const valid =
+    (!ssh || (!target.includes('@') && /^[a-z\d_.-]*$/i.test(sshUser))) &&
     target.trim().length > 0 &&
     (kind !== 'wsl' || distributions?.includes(target)) &&
     (!docker || containerOptions.some((item) => item.name === target)) &&
@@ -156,7 +222,7 @@ export default function RemoteWorkspaceDialog({
   const connect = async () => {
     const bridge = window.remoteWorkspace;
     if (!bridge || !valid || stage) return;
-    const host = target.trim();
+    const host = (ssh && sshUser ? sshUser + '@' : '') + target.trim();
     const sameDestination = (item: RemoteWorkspaceProfile) =>
       (item.kind ?? 'ssh') === kind &&
       item.target === host &&
@@ -298,22 +364,47 @@ export default function RemoteWorkspaceDialog({
         >
           <fieldset className={styles.fieldset}>
             <legend className={styles.sectionLabel}>{t('guid.remoteWorkspace.environment')}</legend>
-            <Radio.Group
-              type='button'
-              className={styles.choices}
-              value={kind}
-              disabled={Boolean(stage)}
-              onChange={(value: NonNullable<RemoteWorkspaceProfile['kind']>) => {
-                setKind(value);
-                setTarget('');
-                setPassword('');
-                setError(undefined);
-              }}
-            >
-              <Radio value='ssh'>SSH</Radio>
-              {navigator.platform.startsWith('Win') && <Radio value='wsl'>WSL</Radio>}
-              <Radio value='docker'>Docker</Radio>
-            </Radio.Group>
+            <div className={styles.environmentControls}>
+              <Radio.Group
+                type='button'
+                className={styles.choices}
+                value={kind}
+                disabled={Boolean(stage)}
+                onChange={(value: NonNullable<RemoteWorkspaceProfile['kind']>) => {
+                  setKind(value);
+                  setTarget('');
+                  setUsername('');
+                  setPassword('');
+                  setError(undefined);
+                }}
+              >
+                <Radio value='ssh'>SSH</Radio>
+                {navigator.platform.startsWith('Win') && <Radio value='wsl'>WSL</Radio>}
+                <Radio value='docker'>Docker</Radio>
+              </Radio.Group>
+              {ssh && (
+                <Select
+                  className={styles.sshConfigImport}
+                  aria-label={t('guid.remoteWorkspace.importSshConfig')}
+                  placeholder={t('guid.remoteWorkspace.importSshConfig')}
+                  showSearch
+                  value={sshAliases?.includes(target) ? target : undefined}
+                  loading={loadingAliases}
+                  disabled={Boolean(stage)}
+                  onVisibleChange={(open) => {
+                    if (open) void readSshAliases();
+                  }}
+                  onChange={importSshAlias}
+                  notFoundContent={t('guid.remoteWorkspace.sshConfigEmpty')}
+                >
+                  {sshAliases?.map((alias) => (
+                    <Select.Option key={alias} value={alias}>
+                      {alias}
+                    </Select.Option>
+                  ))}
+                </Select>
+              )}
+            </div>
           </fieldset>
           {docker ? (
             <div className={styles.dockerFields}>
@@ -323,36 +414,65 @@ export default function RemoteWorkspaceDialog({
                   <Select
                     aria-labelledby={headingId + '-engine'}
                     showSearch
-                    value={currentEngineKey}
-                    loading={!engines}
-                    disabled={Boolean(stage) || !engines}
+                    value={manualDocker ? MANUAL_DOCKER_ENGINE : currentEngineKey}
+                    loading={!engines && !manualDocker}
+                    disabled={Boolean(stage)}
                     notFoundContent={<span className={styles.selectEmpty}>{t('guid.remoteWorkspace.noOptions')}</span>}
                     placeholder={t('guid.remoteWorkspace.dockerEngine')}
                     onChange={(value) => {
-                      setEngine(engineOptions?.find((item) => engineKey(item) === value));
+                      setEngine(
+                        value === MANUAL_DOCKER_ENGINE
+                          ? { kind: 'endpoint', name: '' }
+                          : engineOptions?.find((item) => engineKey(item) === value)
+                      );
                       setTarget('');
                       setError(undefined);
                     }}
-                    options={engineOptions?.map((item) => ({
-                      value: engineKey(item)!,
-                      label:
-                        item.kind === 'wsl'
-                          ? t('guid.remoteWorkspace.dockerWslEngine', { name: item.name })
-                          : item.name,
-                    }))}
+                    options={[
+                      ...(engineOptions ?? []).map((item) => ({
+                        value: engineKey(item)!,
+                        label:
+                          item.kind === 'wsl'
+                            ? t('guid.remoteWorkspace.dockerWslEngine', { name: item.name })
+                            : item.name,
+                      })),
+                      { value: MANUAL_DOCKER_ENGINE, label: t('guid.remoteWorkspace.dockerManualEngine') },
+                    ]}
                   />
                 </div>
-                <Button
-                  className={styles.secondaryButton}
-                  disabled={Boolean(stage)}
-                  onClick={() => {
-                    setEngines(undefined);
-                    setDiscovery((current) => current + 1);
-                  }}
-                >
-                  {t('common.refresh')}
-                </Button>
+                {!manualDocker && (
+                  <Button
+                    className={styles.secondaryButton}
+                    disabled={Boolean(stage)}
+                    onClick={() => {
+                      setEngines(undefined);
+                      setDiscovery((current) => current + 1);
+                    }}
+                  >
+                    {t('common.refresh')}
+                  </Button>
+                )}
               </div>
+              {manualDocker && (
+                <div className={styles.keyFields}>
+                  <label className={styles.field}>
+                    <span>{t('guid.remoteWorkspace.dockerEndpoint')}</span>
+                    <Input
+                      value={dockerAddress}
+                      onChange={setDockerAddress}
+                      disabled={Boolean(stage)}
+                      placeholder='ssh://user@host'
+                    />
+                  </label>
+                  <Button
+                    className={styles.secondaryButton}
+                    disabled={!dockerEndpoint || Boolean(stage)}
+                    onClick={loadDockerEndpoint}
+                  >
+                    {t('guid.remoteWorkspace.dockerLoadContainers')}
+                  </Button>
+                </div>
+              )}
               <div className={styles.field}>
                 <span id={headingId + '-container'}>{t('guid.remoteWorkspace.container')}</span>
                 <Select
@@ -370,7 +490,7 @@ export default function RemoteWorkspaceDialog({
                   }))}
                 />
               </div>
-              {((engines?.length === 0 && !engine) ||
+              {((!manualDocker && engines?.length === 0 && !engine) ||
                 availableContainers?.ok === false ||
                 (availableContainers?.ok === true && containerOptions.length === 0)) && (
                 <p className={styles.help} role='status'>
@@ -418,7 +538,11 @@ export default function RemoteWorkspaceDialog({
             <div className={styles.targetFields}>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.host')}</span>
-                <Input value={target} disabled={Boolean(stage)} onChange={setTarget} placeholder='user@host' />
+                <Input value={target} disabled={Boolean(stage)} onChange={setSshAddress} placeholder='192.0.2.10' />
+              </label>
+              <label className={styles.field}>
+                <span>{t('guid.remoteWorkspace.username')}</span>
+                <Input value={username} disabled={Boolean(stage)} onChange={setUsername} placeholder='root' />
               </label>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.port')}</span>
@@ -431,7 +555,7 @@ export default function RemoteWorkspaceDialog({
             <Input
               value={directory}
               disabled={Boolean(stage)}
-              onChange={setDirectory}
+              onChange={ssh ? setSshDirectory : setOtherDirectory}
               placeholder='/home/user/project'
             />
           </label>

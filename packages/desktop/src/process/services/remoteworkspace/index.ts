@@ -13,6 +13,7 @@ import {
   REMOTE_WORKSPACE_DISCONNECT,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
+  REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
   REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
   REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_IDENTITY,
@@ -25,6 +26,7 @@ import {
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
 import { install, launch, probe } from './bootstrap';
+import { listSshConfigAliases } from './sshConfig';
 import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
 import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
 import { createPasswordTarget, PasswordSshError, type PasswordTarget } from './password';
@@ -346,6 +348,7 @@ export function registerRemoteWorkspace(
   });
   ipcMain.handle(REMOTE_WORKSPACE_OPEN_WINDOWS, (event) => (isMainFrame(event) ? connectedIds() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_ENGINES, (event) => (isMainFrame(event) ? listDockerEngines() : []));
+  ipcMain.handle(REMOTE_WORKSPACE_SSH_CONFIG_ALIASES, (event) => (isMainFrame(event) ? listSshConfigAliases() : []));
   ipcMain.handle(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS, (event) => (isMainFrame(event) ? listWslDistributions() : []));
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
     isMainFrame(event) ? listDockerContainers(engine) : { ok: false }

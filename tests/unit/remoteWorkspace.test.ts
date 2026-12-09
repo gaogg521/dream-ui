@@ -1,4 +1,9 @@
 import { createHash } from 'node:crypto';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { normalizeDockerEndpoint } from '../../packages/desktop/src/common/types/dockerEndpoint';
+import { listSshConfigAliases } from '../../packages/desktop/src/process/services/remoteworkspace/sshConfig';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseKnownKeys } from '../../packages/desktop/src/process/services/remoteworkspace/password';
 import { dockerInvocation } from '../../packages/desktop/src/process/services/remoteworkspace/docker';
@@ -13,6 +18,7 @@ import {
   validateProfile,
 } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
+import { splitSshTarget } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
 
 const profile: RemoteWorkspaceProfile = {
@@ -36,6 +42,12 @@ describe('remote device connection status', () => {
 });
 
 describe('remote workspace profile', () => {
+  it('fills separate SSH fields for saved or pasted targets and leaves alias users implicit', () => {
+    expect(splitSshTarget('root@62.234.93.202')).toEqual({ username: 'root', host: '62.234.93.202' });
+    expect(splitSshTarget('onework-62')).toEqual({ username: '', host: 'onework-62' });
+    expect(splitSshTarget('root@runtime', 'wsl')).toEqual({ username: '', host: 'root@runtime' });
+  });
+
   it('accepts an SSH profile with a directory and key path containing ordinary punctuation', () => {
     expect(() => validateProfile(profile)).not.toThrow();
   });
@@ -56,6 +68,25 @@ describe('remote workspace profile', () => {
   });
 });
 
+describe('local SSH configuration import', () => {
+  it('lists literal aliases in included configs without resolving or executing directives', async () => {
+    const home = await mkdtemp(path.join(tmpdir(), 'one-work-ssh-'));
+    try {
+      const configDirectory = path.join(home, '.ssh');
+      const includeDirectory = path.join(configDirectory, 'extra hosts');
+      await mkdir(includeDirectory, { recursive: true });
+      await writeFile(
+        path.join(configDirectory, 'config'),
+        ['Host * !excluded dev DEV # comment', 'Include "extra hosts/*.conf"', 'Match exec "exit 1"'].join('\n')
+      );
+      await writeFile(path.join(includeDirectory, 'qa.conf'), 'Host qa alias-qa *.example');
+      expect(await listSshConfigAliases(home)).toEqual(['alias-qa', 'dev', 'qa']);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('Docker engine selection', () => {
   it('routes commands to the selected context while preserving the legacy default', () => {
     const args = ['exec', '-i', '--', 'project'];
@@ -64,6 +95,31 @@ describe('Docker engine selection', () => {
       file: 'docker',
       args: ['--context', 'office-lab', ...args],
     });
+  });
+
+  it('normalizes manual addresses and uses the same endpoint for discovery and exec', () => {
+    expect(normalizeDockerEndpoint('  build.example:2376  ')).toBe('tcp://build.example:2376');
+    expect(normalizeDockerEndpoint('[2001:db8::2]:2376')).toBe('tcp://[2001:db8::2]:2376');
+    const endpoint = 'ssh://builder@build.example:2222';
+    expect(normalizeDockerEndpoint(endpoint)).toBe(endpoint);
+    for (const args of [['ps'], ['exec', '-i', '--', 'project']]) {
+      expect(dockerInvocation({ kind: 'endpoint', name: endpoint }, args)).toEqual({
+        file: 'docker',
+        args: ['--host', endpoint, ...args],
+      });
+    }
+  });
+
+  it.each([
+    'https://build.example/admin',
+    'ssh://user:secret@build.example',
+    'ssh://%0auser@build.example',
+    'ssh://build.example/project',
+    'tcp://build.example',
+    'tcp://build.example:0',
+    'tcp://build.example:65536',
+  ])('rejects an invalid Docker address %s', (address) => {
+    expect(normalizeDockerEndpoint(address)).toBeUndefined();
   });
 
   it.skipIf(process.platform !== 'win32')('uses the selected WSL distribution as a single argument', () => {

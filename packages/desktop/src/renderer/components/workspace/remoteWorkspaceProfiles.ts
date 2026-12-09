@@ -55,3 +55,10 @@ export function saveRemoteProfiles(profiles: SavedRemoteWorkspaceProfile[]): voi
   localStorage.setItem(storageKey, JSON.stringify(profiles));
   window.dispatchEvent(new Event(remoteProfilesChanged));
 }
+
+export function splitSshTarget(target: string, kind: RemoteWorkspaceProfile['kind'] = 'ssh') {
+  const separator = kind === 'ssh' ? target.indexOf('@') : -1;
+  return separator > 0
+    ? { username: target.slice(0, separator), host: target.slice(separator + 1) }
+    : { username: '', host: target };
+}

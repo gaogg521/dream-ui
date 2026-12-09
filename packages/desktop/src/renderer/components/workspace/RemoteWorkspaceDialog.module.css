@@ -229,6 +229,18 @@
   border-block-end-color: var(--workspace-focus);
 }
 
+.environmentControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.environmentControls .sshConfigImport {
+  inline-size: min(100%, 190px);
+}
+
 .targetFields,
 .keyFields {
   display: grid;
@@ -242,7 +254,11 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.targetFields > :nth-child(2) {
+.targetFields > :first-child {
+  grid-column: 1 / -1;
+}
+
+.targetFields > :last-child {
   inline-size: 5.5em;
 }
 

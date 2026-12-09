@@ -21,6 +21,7 @@ import {
   REMOTE_WORKSPACE_DISCONNECT,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
+  REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
   REMOTE_WORKSPACE_WSL_DISTRIBUTIONS,
   REMOTE_WORKSPACE_WINDOWS_CHANGED,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
@@ -47,6 +48,7 @@ contextBridge.exposeInMainWorld('remoteWorkspace', {
   disconnect: (id: string) => ipcRenderer.invoke(REMOTE_WORKSPACE_DISCONNECT, id),
   openWindows: () => ipcRenderer.invoke(REMOTE_WORKSPACE_OPEN_WINDOWS),
   dockerEngines: () => ipcRenderer.invoke(REMOTE_WORKSPACE_DOCKER_ENGINES),
+  sshConfigAliases: () => ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CONFIG_ALIASES),
   wslDistributions: () => ipcRenderer.invoke(REMOTE_WORKSPACE_WSL_DISTRIBUTIONS),
   onWindowsChanged: (callback: (ids: string[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, ids: string[]) => callback(ids);
