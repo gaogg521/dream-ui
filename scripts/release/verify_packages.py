@@ -207,9 +207,27 @@ def verify(directory, version, core, cache, sevenzip, signer):
             if target.parent != Path(cache).resolve():
                 raise ValueError("Extraction escaped package verification cache")
             prefix = "resources/bundled-dreamcore/win32-x64/"
-            subprocess.run([sevenzip, "x", "-y", "-bd", str(path), "-o" + str(target),
+            # NSIS keeps the whole application tree in a nested payload archive, so the
+            # installer's own entries are only `$PLUGINSDIR/*` plus the uninstaller --
+            # extracting `resources/...` straight out of the .exe silently matches nothing.
+            # The payload is a stored zip under `useZip: true` and a solid 7z otherwise;
+            # require exactly one known name rather than falling back, so a future layout
+            # change fails loudly here instead of skipping the Core comparison.
+            listing = subprocess.run([sevenzip, "l", "-ba", "-slt", str(path)],
+                                     check=True, capture_output=True, text=True, timeout=600).stdout
+            entries = {line[len("Path = "):].strip().replace("\\", "/")
+                       for line in listing.splitlines() if line.startswith("Path = ")}
+            payloads = [name for name in ("$PLUGINSDIR/app-64.zip", "$PLUGINSDIR/app-64.7z") if name in entries]
+            if len(payloads) != 1:
+                raise ValueError("Windows installer does not carry exactly one application payload")
+            staging = target / "payload"
+            subprocess.run([sevenzip, "x", "-y", "-bd", str(path), "-o" + str(staging), payloads[0]],
+                           check=True, capture_output=True, timeout=1800)
+            archive = staging / payloads[0]
+            subprocess.run([sevenzip, "x", "-y", "-bd", str(archive), "-o" + str(target),
                             prefix + "*", "onework.exe"],
-                           check=True, capture_output=True, timeout=600)
+                           check=True, capture_output=True, timeout=1800)
+            shutil.rmtree(staging, ignore_errors=True)
             manifest((target / prefix / "manifest.json").read_bytes(), core)
             binary = (target / prefix / "dreamcore.exe").read_bytes()
             if normalized_pe(binary, len(official)) != normalized_pe(official, len(official)):

@@ -147,8 +147,16 @@ def verify_sources(plan):
         ci_commit = source.get("ciCommit", source["commit"])
         if ci_commit != source["commit"]:
             changed = command(["git", "diff", "--name-only", ci_commit, source["commit"]], source["path"]).splitlines()
-            if name != "ui" or any(not (path.startswith("docs/guides/") and path.endswith(".md")) for path in changed):
-                raise ValueError("Build source differs by more than release documentation: " + name)
+            # Release documentation and this pipeline itself cannot reach the installers:
+            # `scripts/` is outside electron-builder's explicit `files` allowlist and the
+            # client build workflow never invokes `scripts/release/*`. Without this, fixing
+            # a bug in the verifier would force a full five-platform rebuild of unchanged
+            # application code. Everything that does ship still has to match the built SHA,
+            # and the verifier itself still runs from the frozen HEAD.
+            if name != "ui" or any(not (path.startswith("scripts/release/")
+                                        or (path.startswith("docs/guides/") and path.endswith(".md")))
+                                   for path in changed):
+                raise ValueError("Build source differs by more than release documentation/tooling: " + name)
     ui = Path(plan["sources"]["ui"]["path"])
     package = json.loads((ui / "package.json").read_text())
     if (package["version"] != plan["version"] or package.get("dreamcoreVersion") != plan["coreVersion"]
@@ -275,7 +283,12 @@ class Release:
                 result = run_phase(argv, cwd, environment, step.get("timeout", 3600), remember)
             text = (result.stdout + b"\n" + result.stderr).decode("utf-8", errors="replace")
             for key, value in os.environ.items():
-                if value and re.search(r"TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY", key, re.I):
+                # `COS_ALLOC_SIGN_KEY` carries a signing secret but matched none of the
+                # earlier name fragments, so it would have reached the log verbatim. The
+                # length floor keeps a short value (`json`, a port) from redacting every
+                # unrelated occurrence of that word and mangling the whole log.
+                if len(value) >= 12 and re.search(r"TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY|SIGN_KEY|CREDENTIAL",
+                                                  key, re.I):
                     text = text.replace(value, "[REDACTED]")
             # A phase named `artifacts:<label>` made NTFS read everything after the colon
             # as an alternate data stream, so the redacted log silently became a stream on
