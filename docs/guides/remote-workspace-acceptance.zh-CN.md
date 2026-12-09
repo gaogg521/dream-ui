@@ -1,11 +1,18 @@
 # 远程工作区验收记录
 
+## Docker 手填 TCP 地址实机验收（2026-12-09）
+
+- Windows DEV 在「远程设备 → 新建连接 → Docker」选择「手动输入地址」，填写 `127.0.0.1:38762`，加载并选中 WSL Docker 引擎上实际运行的隔离容器 `onework-tcp-dev-qa`。保存后设备列表显示 `tcp://127.0.0.1:38762`。[TCP 地址与容器](remote-workspace-evidence/37-docker-tcp-address.png)
+- DEV 检测到容器为 Debian 13、x86_64、glibc 2.41，选中标准 Core v0.1.113。通过设备列表的「进入工作区」打开 `/tmp/onework-tcp-project`。新会话显示测试容器和项目名，认证接口及目录读取接口均返回 HTTP 200，目录结果包含 `TCP-DEV-QA.txt`。[实际打开的项目](remote-workspace-evidence/38-docker-tcp-workspace.png)
+- 验收使用仅监听 Windows `127.0.0.1` 的临时转发，将真实 Docker TCP 请求转到 WSL 内的 Docker Unix socket。最初通过 WSL 自带的 localhost 转发时，Windows Docker CLI 能列出容器，但 `docker exec` 未收到输出，DEV 在运行环境检查阶段报错。换用 Windows 本机转发后，CLI 与 DEV 均完成验证。未验证 TCP TLS 证书连接。
+- 同时复核了本机 WSL 发现能力，DEV 可选中 `Ubuntu-22.04`。测试完成后清理了临时容器、转发和两条测试连接，DEV 保留在远程设备页。
+
 ## SSH 表单与 Docker 手填引擎（2026-12-09）
 
 - Windows DEV 验证 SSH 主机与用户名可独立填写，粘贴 `user@host` 时自动拆分。新建 SSH 默认目录为 `/home/onework`，可修改为 `/root/backup`。[SSH 表单截图](remote-workspace-evidence/33-ssh-username-default.png)
 - 从本地 SSH config 搜索并选中 `onework-62`，按别名连接 CentOS 8 原生 SSH。DEV 检测到 glibc 2.28，并选择 `v0.1.113-glibc-2.28`。从设备列表进入 `/root/backup`，会话认证接口返回 HTTP 200。[SSH 项目截图](remote-workspace-evidence/35-imported-ssh-workspace.png)
 - Docker 选择「手动输入地址」，填入 `ssh://onework-intranet-dev`，加载并选中实际运行的企业版 `one-work-app-1` 容器，项目目录填写 `/app`。DEV 检测到 glibc 2.41，并选择标准 Core v0.1.113。从设备列表进入 `/app`，会话认证接口返回 HTTP 200。[手填引擎和容器截图](remote-workspace-evidence/34-docker-manual-engine.png) · [Docker 项目截图](remote-workspace-evidence/36-docker-manual-workspace.png)
-- 16 个受影响的 Vitest 文件共 147 项通过。TCP 地址覆盖格式校验和命令参数测试，本轮实机使用 SSH 地址连接 Docker 引擎。
+- 16 个受影响的 Vitest 文件共 147 项通过。TCP 地址的实机验证见上节。
 
 ## 主线打包的 Core v0.1.112 兼容包
 
