@@ -337,7 +337,6 @@
   overflow-wrap: anywhere;
 }
 
-.status,
 .error {
   display: flex;
   align-items: flex-start;
@@ -454,4 +453,83 @@
     outline: 1px solid Highlight;
     outline-offset: -2px;
   }
+}
+
+.layout[hidden],
+.layoutWithSaved[hidden] {
+  display: none;
+}
+
+.connectionProgress {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.progressDestination {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  padding-block-end: 10px;
+  border-block-end: 1px solid var(--workspace-line);
+  overflow-wrap: anywhere;
+}
+
+.progressDestination > span,
+.progressSteps time,
+.skippedStage {
+  color: var(--workspace-muted);
+  font-size: 0.88em;
+}
+
+.progressSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progressSteps > li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  padding: 4px 8px;
+}
+
+.progressSteps > li[data-current] {
+  border-inline-start: 2px solid var(--workspace-focus);
+  background: color-mix(in srgb, var(--workspace-focus) 10%, var(--workspace-paper));
+  font-weight: 600;
+}
+
+.progressMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--workspace-focus);
+}
+
+.progressLog {
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--workspace-line);
+}
+
+.progressLog > summary {
+  cursor: pointer;
+}
+
+.progressLogBody > button {
+  margin-block: 4px;
+}
+
+.progressLogBody > pre {
+  margin: 0;
+  padding: 8px;
+  max-block-size: 120px;
+  overflow: auto;
+  background: color-mix(in srgb, var(--workspace-muted) 9%, var(--workspace-paper));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.88em;
 }

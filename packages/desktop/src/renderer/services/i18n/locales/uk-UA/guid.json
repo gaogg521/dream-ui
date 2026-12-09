@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "Віддалені проєкти",
+    "copyDirectory": "Копіювати шлях проєкту",
+    "connectionProgress": "Перебіг підключення",
+    "stageSkipped": "Пропущено",
+    "cancelConnection": "Скасувати підключення",
     "recentProjects": "Недавні проєкти",
     "viewRecentLogs": "Переглянути останній журнал",
     "noRecentLogs": "Немає журналу підключень",

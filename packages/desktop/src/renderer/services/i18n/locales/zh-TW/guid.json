@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "遠端專案",
+    "copyDirectory": "複製專案路徑",
+    "connectionProgress": "連線進度",
+    "stageSkipped": "已略過",
+    "cancelConnection": "取消連線",
     "recentProjects": "最近專案",
     "viewRecentLogs": "查看最近記錄",
     "noRecentLogs": "暫無連線記錄",

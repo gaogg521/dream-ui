@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "リモートプロジェクト",
+    "copyDirectory": "プロジェクトパスをコピー",
+    "connectionProgress": "接続の進行状況",
+    "stageSkipped": "スキップ済み",
+    "cancelConnection": "接続をキャンセル",
     "recentProjects": "最近のプロジェクト",
     "viewRecentLogs": "最近のログを表示",
     "noRecentLogs": "接続ログはありません",

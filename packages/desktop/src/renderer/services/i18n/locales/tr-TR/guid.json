@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "Uzak projeler",
+    "copyDirectory": "Proje yolunu kopyala",
+    "connectionProgress": "Bağlantı ilerlemesi",
+    "stageSkipped": "Atlandı",
+    "cancelConnection": "Bağlantıyı iptal et",
     "recentProjects": "Son projeler",
     "viewRecentLogs": "Son günlüğü görüntüle",
     "noRecentLogs": "Bağlantı günlüğü yok",

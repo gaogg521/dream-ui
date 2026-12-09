@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "Proyectos remotos",
+    "copyDirectory": "Copiar ruta del proyecto",
+    "connectionProgress": "Progreso de conexión",
+    "stageSkipped": "Omitido",
+    "cancelConnection": "Cancelar conexión",
     "recentProjects": "Proyectos recientes",
     "viewRecentLogs": "Ver registro reciente",
     "noRecentLogs": "Sin registro de conexión",

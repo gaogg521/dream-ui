@@ -1,0 +1,85 @@
+.section {
+  margin: 4px 8px 8px;
+  min-inline-size: 0;
+}
+
+.heading {
+  padding: 5px 8px;
+  color: var(--text-secondary);
+  font-size: 0.88em;
+  cursor: pointer;
+}
+
+.projects {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 2px;
+  align-items: center;
+  border-radius: 7px;
+}
+
+.row:focus-within,
+.row:hover {
+  background: var(--fill-2, var(--color-fill-2));
+}
+
+.project {
+  display: flex;
+  min-inline-size: 0;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 7px;
+  color: var(--text-primary);
+  text-align: start;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.project > :global(.i-icon) {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.label {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.label > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label > strong {
+  font-weight: 550;
+}
+
+.label > span {
+  font-size: 0.85em;
+  color: var(--text-secondary);
+}
+
+.more {
+  padding: 0;
+  color: var(--text-secondary);
+}
+
+.metadata {
+  display: grid;
+  gap: 4px;
+  max-inline-size: 240px;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}

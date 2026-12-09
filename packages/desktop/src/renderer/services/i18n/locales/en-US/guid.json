@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "Remote projects",
+    "copyDirectory": "Copy project path",
+    "connectionProgress": "Connection progress",
+    "stageSkipped": "Skipped",
+    "cancelConnection": "Cancel connection",
     "recentProjects": "Recent projects",
     "viewRecentLogs": "View recent log",
     "noRecentLogs": "No recent connection log",

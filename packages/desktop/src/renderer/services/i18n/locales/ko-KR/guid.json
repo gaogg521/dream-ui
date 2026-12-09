@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "원격 프로젝트",
+    "copyDirectory": "프로젝트 경로 복사",
+    "connectionProgress": "연결 진행 상태",
+    "stageSkipped": "건너뜀",
+    "cancelConnection": "연결 취소",
     "recentProjects": "최근 프로젝트",
     "viewRecentLogs": "최근 로그 보기",
     "noRecentLogs": "연결 로그가 없습니다",

@@ -1,5 +1,10 @@
 {
   "remoteWorkspace": {
+    "remoteProjects": "پروژه‌های راه دور",
+    "copyDirectory": "کپی مسیر پروژه",
+    "connectionProgress": "پیشرفت اتصال",
+    "stageSkipped": "رد شد",
+    "cancelConnection": "لغو اتصال",
     "recentProjects": "پروژه‌های اخیر",
     "viewRecentLogs": "مشاهده گزارش اخیر",
     "noRecentLogs": "گزارش اتصالی وجود ندارد",

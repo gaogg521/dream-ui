@@ -1,5 +1,11 @@
 # 远程工作区验收记录
 
+## 连接进度与侧边栏远程项目
+
+- Windows DEV 在侧边栏「远程项目」查看 `onework-62 / backup`，从这里使用已保存的密码重连。连接中可展开日志，看到检查、启动等真实阶段。连接成功后从菜单进入设备设置，并核对设备显示为已连接。[连接进度与日志](remote-workspace-evidence/41-remote-connection-progress.png) · [侧边栏快捷菜单](remote-workspace-evidence/42-remote-sidebar-menu.png)
+- 在 650 × 500 深色视口，用回环地址的关闭端口验证连接失败，确认当前错误、日志和底部重试按钮可访问。测试结束后移除了这条临时记录。[深色窄视口](remote-workspace-evidence/43-remote-failed-dark-narrow.png)
+- TypeScript 检查及两组远程工作区相关测试共 55 项通过。
+
 ## SSH 凭据重连验收
 
 - Windows DEV 选择「密码」后导入 `onework-62`，认证方式保持为密码。使用已授权的 SSH 账号首次登录，断开并刷新 DEV 界面，从设备再次点击连接。密码框为空并显示已保存在本机，重连后进入 `/root/backup`，认证接口返回 HTTP 200。[保存状态](remote-workspace-evidence/39-ssh-saved-password.png) · [密码重连项目](remote-workspace-evidence/40-ssh-password-reconnect.png)

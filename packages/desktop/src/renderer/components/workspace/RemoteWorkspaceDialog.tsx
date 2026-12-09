@@ -9,12 +9,13 @@ import type {
   RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import DreamModal from '@/renderer/components/base/DreamModal';
-import { Button, Input, Radio, Select, Spin } from '@arco-design/web-react';
+import { Button, Input, Radio, Select } from '@arco-design/web-react';
 import { ArrowRight, Attention, Plus, Server } from '@icon-park/react';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import styles from './RemoteWorkspaceDialog.module.css';
 
+import RemoteConnectionProgress from './RemoteConnectionProgress';
 import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
 import {
   readRemoteProfiles,
@@ -128,7 +129,10 @@ export default function RemoteWorkspaceDialog({
   useEffect(
     () =>
       window.remoteWorkspace?.onProgress((currentStage) => {
-        connectionLog.current.push({ at: Date.now(), stage: currentStage });
+        const previousStage = connectionLog.current.at(-1);
+        if (!previousStage || !('stage' in previousStage) || previousStage.stage !== currentStage) {
+          connectionLog.current.push({ at: Date.now(), stage: currentStage });
+        }
         setStage(currentStage);
       }),
     []
@@ -290,7 +294,7 @@ export default function RemoteWorkspaceDialog({
     }
     setError(undefined);
     setStage('probe');
-    connectionLog.current = [];
+    connectionLog.current = [{ at: Date.now(), stage: 'probe' }];
     let result: RemoteWorkspaceResult;
     try {
       const next = [
@@ -344,6 +348,7 @@ export default function RemoteWorkspaceDialog({
   };
 
   const errorMessage = error ? remoteFailureMessage(t, error) : undefined;
+  const attemptLogs = stage ? connectionLog.current : previous?.recentLog;
 
   return (
     <DreamModal
@@ -359,7 +364,7 @@ export default function RemoteWorkspaceDialog({
         title: (
           <span id={headingId} className={styles.heading}>
             <Server theme='outline' size={16} strokeWidth={1.7} aria-hidden />
-            {t('guid.remoteWorkspace.title')}
+            {t(stage ? 'guid.remoteWorkspace.connectionProgress' : 'guid.remoteWorkspace.title')}
           </span>
         ),
       }}
@@ -375,23 +380,31 @@ export default function RemoteWorkspaceDialog({
         render: () => (
           <div className={styles.footer}>
             <Button className={styles.secondaryButton} onClick={cancel}>
-              {t('common.cancel')}
+              {t(stage ? 'guid.remoteWorkspace.cancelConnection' : 'common.cancel')}
             </Button>
-            <Button
-              type='primary'
-              className={styles.primaryButton}
-              htmlType='submit'
-              form='remote-workspace-form'
-              disabled={!valid || Boolean(stage)}
-            >
-              {t(editOnly ? 'common.save' : 'guid.remoteWorkspace.connect')}
-              {!editOnly && <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />}
-            </Button>
+            {!stage && (
+              <Button
+                type='primary'
+                className={styles.primaryButton}
+                htmlType='submit'
+                form='remote-workspace-form'
+                disabled={!valid}
+              >
+                {t(editOnly ? 'common.save' : error ? 'common.retry' : 'guid.remoteWorkspace.connect')}
+                {!editOnly && <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />}
+              </Button>
+            )}
           </div>
         ),
       }}
     >
-      <div className={profiles.length > 0 && !editOnly ? styles.layoutWithSaved : styles.layout}>
+      {stage && (
+        <RemoteConnectionProgress stage={stage} logs={attemptLogs ?? []} address={host} directory={directory} />
+      )}
+      <div
+        hidden={Boolean(stage)}
+        className={profiles.length > 0 && !editOnly ? styles.layoutWithSaved : styles.layout}
+      >
         <form
           id='remote-workspace-form'
           className={styles.form}
@@ -667,18 +680,13 @@ export default function RemoteWorkspaceDialog({
               </p>
             </div>
           )}
-          {stage && (
-            <div className={styles.status} role='status'>
-              <Spin size={15} />
-              {t(remoteStageKeys[stage])}
-            </div>
-          )}
           {errorMessage && (
             <div ref={errorRef} id='remote-workspace-error' className={styles.error} role='alert'>
               <Attention theme='outline' size={17} strokeWidth={1.7} aria-hidden />
               <span>{errorMessage}</span>
             </div>
           )}
+          {error && attemptLogs?.length ? <RemoteConnectionProgress logs={attemptLogs} /> : null}
         </form>
         {profiles.length > 0 && !editOnly && (
           <aside className={styles.saved} aria-labelledby='remote-workspace-saved-label'>

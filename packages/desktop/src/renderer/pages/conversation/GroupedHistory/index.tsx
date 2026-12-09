@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import RemoteSidebarProjects from '@/renderer/components/workspace/RemoteSidebarProjects';
 import { ipcBridge } from '@/common';
 import { addRecentWorkspace } from '@/renderer/components/workspace';
 import {
@@ -935,6 +936,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
             cue that there's more to scroll instead of hiding it entirely. */}
         <div ref={scrollAreaRef} className='flex-1 min-h-0 overflow-y-auto'>
           {loadErrorNotice}
+          {!collapsed && <RemoteSidebarProjects />}
           <DndContext
             sensors={sensors}
             collisionDetection={historyCollisionDetection}
