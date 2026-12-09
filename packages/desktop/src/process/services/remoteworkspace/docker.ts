@@ -30,12 +30,18 @@ export function dockerInvocation(engine: RemoteDockerEngine | undefined, args: s
 }
 
 function lines(stdout: string) {
-  // wsl.exe may return UTF-16LE on Windows when output is redirected.
-  return stdout
-    .replace(/[\u0000\uFEFF\uFFFD]/g, '')
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean);
+  // wsl.exe may return UTF-16LE on Windows when output is redirected. The NUL
+  // is the point here: it is what those bytes leave behind once decoded as
+  // UTF-8, so the rule's "that control character looks accidental" does not
+  // apply.
+  return (
+    stdout
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\u0000\uFEFF\uFFFD]/g, '')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  );
 }
 
 async function nativeContexts(): Promise<RemoteDockerEngine[]> {
