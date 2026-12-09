@@ -277,7 +277,10 @@ class Release:
             for key, value in os.environ.items():
                 if value and re.search(r"TOKEN|SECRET|PASSWORD|API_KEY|ACCESS_KEY", key, re.I):
                     text = text.replace(value, "[REDACTED]")
-            (self.state.directory / (name + ".log")).write_text(text, encoding="utf-8")
+            # A phase named `artifacts:<label>` made NTFS read everything after the colon
+            # as an alternate data stream, so the redacted log silently became a stream on
+            # a file named `artifacts` rather than a readable log of its own.
+            (self.state.directory / (name.replace(":", "-") + ".log")).write_text(text, encoding="utf-8")
             if result.returncode:
                 raise RuntimeError("Release phase failed: " + name + "; see its redacted log")
             if "Unhandled Errors" in text or "Failed to start forks worker" in text:
