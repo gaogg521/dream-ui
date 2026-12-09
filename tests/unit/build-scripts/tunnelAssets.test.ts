@@ -10,4 +10,13 @@ describe('release renderer archive validation', () => {
       })
     ).not.toThrow();
   });
+  it('resumes publication and artifact downloads without bypassing failed or invalidated checks', () => {
+    expect(() =>
+      execFileSync(
+        process.env.PYTHON || 'python',
+        ['-m', 'unittest', 'discover', '-s', 'tests/integration/release', '-p', 'test_*.py'],
+        { cwd: process.cwd(), stdio: 'pipe', timeout: 50000 }
+      )
+    ).not.toThrow();
+  }, 60000);
 });

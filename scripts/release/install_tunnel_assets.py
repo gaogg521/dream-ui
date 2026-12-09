@@ -39,6 +39,28 @@ def validate_archive(archive):
     return manifest, files
 
 
+def verify(manifest, root):
+    """Read-only proof of every expected stored byte, including missing files."""
+    if (not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict)
+            or not manifest["files"] or len(manifest["files"]) > 10000
+            or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?", manifest.get("version", ""))):
+        raise ValueError("Invalid verification manifest")
+    root = Path(root)
+    for name, digest in manifest["files"].items():
+        path = PurePosixPath(name)
+        if (not name.startswith("assets/") or path.is_absolute() or ".." in path.parts
+                or str(path) != name or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+            raise ValueError("Invalid verification path/hash")
+        destination = root / "shared" / name
+        if destination.is_symlink() or any(p.is_symlink() for p in destination.parents):
+            raise ValueError("Symlink in asset storage")
+        if not destination.is_file() or hashlib.sha256(destination.read_bytes()).hexdigest() != digest:
+            raise ValueError("Stored asset missing or changed: " + name)
+    print(json.dumps({"schema": 1, "version": manifest["version"],
+                      "filesDigest": hashlib.sha256(json.dumps(manifest["files"], sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+                      "receiverSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}))
+
+
 def install(archive, root, check_only=False):
     import fcntl
 
@@ -81,8 +103,14 @@ def install(archive, root, check_only=False):
 
 def main():
     action = os.environ.get("SSH_ORIGINAL_COMMAND", "")
+    if action == "verify":
+        data = sys.stdin.buffer.read(2 * 1024 * 1024 + 1)
+        if len(data) > 2 * 1024 * 1024:
+            raise ValueError("Verification manifest exceeds size limit")
+        verify(json.loads(data), "/opt/onework-static")
+        return
     if action not in ("check", "install"):
-        raise ValueError("Only check/install are allowed")
+        raise ValueError("Only check/install/verify are allowed")
     with tempfile.TemporaryDirectory() as temporary:
         archive = Path(temporary) / "assets.tar.gz"
         with archive.open("wb") as output:

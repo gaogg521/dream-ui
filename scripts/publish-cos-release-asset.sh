@@ -77,7 +77,8 @@ FILENAME=$(basename "$LOCAL_FILE")
 # updater manifest until both NGINX servers hold its packaged renderer assets.
 case "$FILENAME" in
   latest*.yml)
-    "${PYTHON:-python}" "$(dirname "$0")/release/tunnel_assets.py" deploy "$(dirname "$LOCAL_FILE")" "$VERSION"
+    "${PYTHON:-python}" "$(dirname "$0")/release/tunnel_assets.py" deploy "$(dirname "$LOCAL_FILE")" "$VERSION" \
+      --state-dir "${ONEWORK_RELEASE_STATE_DIR:-$(dirname "$LOCAL_FILE")/.release-state}/remote-assets"
     ;;
 esac
 

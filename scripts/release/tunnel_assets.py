@@ -13,6 +13,7 @@ import tarfile
 import tempfile
 
 from install_tunnel_assets import validate_archive
+from release_state import Checkpoints, file_hash, fingerprint, release_lock, snapshot
 
 HOSTS = ("62.234.93.202", "43.163.105.71")
 
@@ -68,7 +69,14 @@ def package(asar, output, label):
     return archive
 
 
-def deploy(directory, version, dry_run=False):
+def deploy(directory, version, dry_run=False, state_directory=None):
+    if state_directory and not dry_run:
+        with release_lock(state_directory):
+            return _deploy(directory, version, False, Checkpoints(state_directory))
+    return _deploy(directory, version, dry_run)
+
+
+def _deploy(directory, version, dry_run=False, checkpoints=None):
     archives = sorted(Path(directory).glob("remote-ui-*.tar.gz"))
     if not archives:
         raise ValueError("Missing packaged remote-ui archives; rebuild the release before publishing")
@@ -95,22 +103,36 @@ def deploy(directory, version, dry_run=False):
         ssh = ["ssh", "-T", "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
                "-o", "StrictHostKeyChecking=yes", "-o", "ConnectTimeout=10",
                "-o", "UserKnownHostsFile=" + str(Path(__file__).with_name("known_hosts")), "-i", str(key)]
-        for action in ("check", "install"):
-            for host in HOSTS:
-                for archive, _ in bundles:
-                    for attempt in range(3):
-                        with archive.open("rb") as stream:
-                            result = subprocess.run(ssh + ["root@" + host, action], stdin=stream, timeout=120)
-                        if result.returncode == 0:
-                            break
-                    else:
-                        raise RuntimeError("Static asset " + action + " failed on " + host)
-        # Check actual HTTP delivery as well as the receiver's byte-for-byte checks.
-        for host in HOSTS:
+
+        identity = {"version": version, "hosts": list(HOSTS),
+                    "files": snapshot([archive for archive, _ in bundles]
+                                      + [Path(__file__), Path(__file__).with_name("known_hosts"),
+                                         Path(__file__).with_name("install_tunnel_assets.py"),
+                                         Path(__file__).with_name("release_state.py")])}
+
+        def stored(host, hashes):
+            result = subprocess.run(ssh + ["root@" + host, "verify"],
+                                    input=json.dumps({"version": version, "files": hashes}).encode(),
+                                    capture_output=True, timeout=120)
+            if result.returncode != 0:
+                return False
+            try:
+                proof = json.loads(result.stdout)
+                return (type(proof.get("schema")) is int and proof["schema"] == 1 and proof.get("version") == version
+                        and proof.get("filesDigest") == fingerprint(hashes)
+                        and proof.get("receiverSha256") == file_hash(Path(__file__).with_name("install_tunnel_assets.py")))
+            except (ValueError, AttributeError):
+                return False
+
+        def http_checks():
+            # Platform archives often contain identical renderer chunks.
+            probes = set()
             for _, files in bundles:
                 for extension in (".js", ".css"):
-                    names = [name for name in files if name.endswith(extension)]
-                    name = max(names, key=lambda item: len(files[item]))
+                    probes.add(max((name for name in files if name.endswith(extension)),
+                                   key=lambda name: len(files[name])))
+            for host in HOSTS:
+                for name in sorted(probes):
                     result = subprocess.run(["curl", "--noproxy", "*", "-fsS", "--retry", "2",
                                              "--connect-timeout", "10", "--max-time", "30",
                                              "--resolve", "releaseassetscheck.r.1work.vip:443:" + host,
@@ -118,6 +140,62 @@ def deploy(directory, version, dry_run=False):
                                             capture_output=True, check=True, timeout=100)
                     if hashlib.sha256(result.stdout).hexdigest() != merged[name]:
                         raise RuntimeError("NGINX served different content on " + host + ": " + name)
+
+        def still_valid(_result):
+            # The restricted receiver checks ALL stored files; HTTP probes also
+            # catch routing/configuration drift. Old receivers fail closed and
+            # use the full legacy deployment instead of trusting a local flag.
+            if not all(stored(host, merged) for host in HOSTS):
+                return False
+            http_checks()
+            return True
+
+        def synchronize():
+            if checkpoints and still_valid(None):
+                print("ADOPT existing remote assets after full read-only verification", flush=True)
+                return
+            _synchronize()
+            http_checks()
+
+        def _synchronize():
+            # Validate every platform archive above, then send their immutable
+            # union once per host. Shared renderer chunks must not be installed
+            # five times merely because their source build labels differ.
+            combined = {}
+            for _, files in bundles:
+                combined.update(files)
+            batch = Path(temporary) / "release-batch.tar.gz"
+            batch_manifest = {"version": version, "label": "release-batch", "files": merged}
+            with tarfile.open(batch, "w:gz") as archive:
+                for name, data in {"manifest.json": json.dumps(batch_manifest).encode(), **combined}.items():
+                    entry = tarfile.TarInfo(name)
+                    entry.size = len(data)
+                    archive.addfile(entry, io.BytesIO(data))
+            if validate_archive(batch)[0] != batch_manifest:
+                raise ValueError("Merged resource batch differs from its platform inputs")
+            for action in ("check", "install"):
+                for host in HOSTS:
+                    for archive in (batch,):
+                        def transfer(action=action, host=host, archive=archive):
+                            for attempt in range(3):
+                                with archive.open("rb") as stream:
+                                    result = subprocess.run(ssh + ["root@" + host, action], stdin=stream, timeout=120)
+                                if result.returncode == 0:
+                                    return
+                            raise RuntimeError("Static asset " + action + " failed on " + host)
+                        if checkpoints:
+                            hashes = validate_archive(archive)[0]["files"]
+                            checkpoints.run("remote:" + action + ":" + host + ":" + archive.name,
+                                            {"batch": identity, "content": fingerprint(hashes)}, transfer,
+                                            validate=(lambda _, host=host, hashes=hashes: stored(host, hashes))
+                                            if action == "install" else None)
+                        else:
+                            transfer()
+
+        if checkpoints:
+            checkpoints.run("remote-assets", identity, synchronize, validate=still_valid)
+        else:
+            synchronize()
         print("Both NGINX servers verified; previous versions retained")
 
 
@@ -135,6 +213,7 @@ def main():
     sync.add_argument("directory")
     sync.add_argument("version")
     sync.add_argument("--dry-run", action="store_true")
+    sync.add_argument("--state-dir", default=os.environ.get("ONEWORK_RELEASE_STATE_DIR"))
     args = parser.parse_args()
     if args.command == "pack-build":
         candidates = [path for path in Path(args.directory).rglob("app.asar")
@@ -145,7 +224,7 @@ def main():
     elif args.command == "pack":
         package(args.asar, args.output, args.label)
     else:
-        deploy(args.directory, args.version, args.dry_run)
+        deploy(args.directory, args.version, args.dry_run, args.state_dir)
 
 
 if __name__ == "__main__":

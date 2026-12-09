@@ -266,3 +266,9 @@ scratch-verify-0913/
 
 # Verified local browser Office engine; prepared before packaging.
 resources/offline-office/
+
+# Local release plans and resumable publication evidence (never credentials).
+.release-state/
+/release.local.json
+scripts/release/__pycache__/
+tests/integration/release/__pycache__/
