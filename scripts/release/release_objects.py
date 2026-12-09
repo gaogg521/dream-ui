@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import urllib.error
 import urllib.request
@@ -103,12 +104,23 @@ class Publisher:
         config = self.state.directory / "aws-config"
         config.write_text("[default]\ns3 =\n    addressing_style = virtual\n", encoding="utf-8")
         environment["AWS_CONFIG_FILE"] = str(config.resolve())
+        # AWS CLI v2 >= 2.23 defaults request checksums to `when_supported`, which streams
+        # every multipart part as `aws-chunked` with a trailing checksum and therefore sends
+        # no Content-Length. COS rejects that with `MissingContentLength` on UploadPart, so
+        # any file over the multipart threshold fails while small single-PUT objects succeed.
+        environment["AWS_REQUEST_CHECKSUM_CALCULATION"] = "when_required"
+        environment["AWS_RESPONSE_CHECKSUM_VALIDATION"] = "when_required"
         # Never print credentials or command output (providers may echo secrets).
         result = subprocess.run(["aws", "s3", "cp", str(path), "s3://" + bucket + "/" + key,
                                  "--acl", "public-read", "--no-progress", "--endpoint-url", ENDPOINT],
                                 env=environment, capture_output=True, timeout=3600)
         if result.returncode:
-            raise RuntimeError("COS upload failed for " + bucket + "/" + key + "; check credential lifetime/network")
+            # Quote only the provider's error code: a bounded identifier can carry no secret,
+            # while the blanket "credential lifetime/network" hint sent the last failure
+            # (`MissingContentLength`) off in two wrong directions before anyone reproduced it.
+            code = re.search(rb"An error occurred \(([A-Za-z]{1,64})\)", result.stderr or b"")
+            detail = "; provider reported " + code[1].decode() if code else "; check credential lifetime/network"
+            raise RuntimeError("COS upload failed for " + bucket + "/" + key + detail)
 
     def publish(self, path, bucket, key, mutable=False):
         path = Path(path)
