@@ -68,21 +68,30 @@ function splitConnections(projects: SavedRemoteWorkspaceProfile[], openIds: stri
 }
 
 function RemoteDeviceRow({
+  deviceId,
   projects,
   openIds,
   onConfigure,
 }: {
+  deviceId: string;
   projects: SavedRemoteWorkspaceProfile[];
   openIds: string[];
   onConfigure: (profileId: string, editOnly?: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const id = useId();
-  const [expanded, setExpanded] = useState(false);
+  const connected = projects.some((profile) => openIds.includes(profile.id));
+  // A connected device opens by default — that is the one being worked in — and a card
+  // the person opened or closed by hand keeps that choice across visits.
+  const stored = readRemotePreferences().expandedDevices[deviceId];
+  const [expanded, setExpanded] = useState(stored ?? connected);
+  const remember = (open: boolean) => {
+    const preferences = readRemotePreferences();
+    saveRemotePreferences({ ...preferences, expandedDevices: { ...preferences.expandedDevices, [deviceId]: open } });
+  };
   const [showLogs, setShowLogs] = useState(false);
   const [device] = projects;
   const address = device.port ? `${device.target}:${device.port}` : device.target;
-  const connected = projects.some((profile) => openIds.includes(profile.id));
   const lastAttempt = projects.reduce<SavedRemoteWorkspaceProfile | undefined>(
     (latest, profile) =>
       (profile.recentLog?.at(-1)?.at ?? 0) > (latest?.recentLog?.at(-1)?.at ?? 0) ? profile : latest,
@@ -173,6 +182,7 @@ function RemoteDeviceRow({
         aria-controls={id}
         onClick={() => {
           setExpanded(!expanded);
+          remember(!expanded);
           if (expanded) setShowLogs(false);
         }}
       >
@@ -466,6 +476,7 @@ export default function RemoteDevicesPanel() {
                   {devices.map(({ key, projects }) => (
                     <RemoteDeviceRow
                       key={key}
+                      deviceId={key}
                       projects={projects}
                       openIds={openIds}
                       onConfigure={(profileId, editOnly) => setEdit({ profileId, editOnly })}

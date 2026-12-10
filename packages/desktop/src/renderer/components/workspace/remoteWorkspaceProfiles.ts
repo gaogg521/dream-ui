@@ -29,6 +29,12 @@ export type RemoteWorkspacePreferences = {
   hideDeviceNameOnProjects: boolean;
   /** Reconnect devices seen online recently when the app starts. */
   reconnectOnStart: boolean;
+  /**
+   * Devices whose card the user opened or closed by hand, by {@link deviceKey}. Only
+   * explicit choices are stored, so a device left alone still follows the default of
+   * being open while it is connected. A key for a device that is gone is simply unused.
+   */
+  expandedDevices: Record<string, boolean>;
 };
 
 /**
@@ -39,6 +45,7 @@ export type RemoteWorkspacePreferences = {
 const preferenceDefaults: RemoteWorkspacePreferences = {
   hideDeviceNameOnProjects: false,
   reconnectOnStart: false,
+  expandedDevices: {},
 };
 
 export function readRemotePreferences(): RemoteWorkspacePreferences {
@@ -53,6 +60,10 @@ export function readRemotePreferences(): RemoteWorkspacePreferences {
           : preferenceDefaults.hideDeviceNameOnProjects,
       reconnectOnStart:
         typeof saved.reconnectOnStart === 'boolean' ? saved.reconnectOnStart : preferenceDefaults.reconnectOnStart,
+      expandedDevices:
+        saved.expandedDevices && typeof saved.expandedDevices === 'object'
+          ? Object.fromEntries(Object.entries(saved.expandedDevices).filter(([, open]) => typeof open === 'boolean'))
+          : {},
     };
   } catch {
     return preferenceDefaults;

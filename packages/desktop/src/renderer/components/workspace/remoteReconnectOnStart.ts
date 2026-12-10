@@ -38,6 +38,13 @@ export function reconnectable(
   return [...best.values()].sort((a, b) => b.at - a.at).map((entry) => entry.profile);
 }
 
+let attempted = false;
+
+/** Lets a test run the pass again; nothing else should need it. */
+export function resetReconnectOnStart(): void {
+  attempted = false;
+}
+
 /**
  * Reopen recently used remote workspaces once, in the background, when the app starts.
  *
@@ -45,6 +52,11 @@ export function reconnectable(
  * connection's state, and a popup about a machine nobody asked to reach would be noise.
  */
 export async function reconnectOnStart(): Promise<number> {
+  // Once per app start, not once per mount: the caller lives inside the sidebar, which is
+  // unmounted whenever it is collapsed, so without this a person who collapses and
+  // reopens the sidebar sets off another round of SSH connections every time.
+  if (attempted) return 0;
+  attempted = true;
   if (!readRemotePreferences().reconnectOnStart || !window.remoteWorkspace) return 0;
   const bridge = window.remoteWorkspace;
   const profiles = readRemoteProfiles();

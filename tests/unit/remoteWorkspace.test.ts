@@ -24,8 +24,13 @@ import { providerPayload, providersToCopy } from '../../packages/desktop/src/pro
 import {
   connectionKey,
   deviceKey,
+  readRemotePreferences,
 } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
-import { reconnectable } from '../../packages/desktop/src/renderer/components/workspace/remoteReconnectOnStart';
+import {
+  reconnectOnStart,
+  reconnectable,
+  resetReconnectOnStart,
+} from '../../packages/desktop/src/renderer/components/workspace/remoteReconnectOnStart';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 import { splitSshTarget } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
@@ -570,5 +575,64 @@ describe('choosing what to reconnect at start', () => {
     const older = { ...withSuccess('old', now - 2 * day), target: 'same' };
     const newer = { ...withSuccess('new', now - day), target: 'same' };
     expect(reconnectable([older, newer], () => true, now).map((p) => p.id)).toEqual(['new']);
+  });
+});
+
+/** These modules persist through the renderer's localStorage, which node does not have. */
+function stubLocalStorage() {
+  const store = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => void store.set(key, value),
+    removeItem: (key: string) => void store.delete(key),
+  });
+}
+
+describe('running the reconnect pass only once', () => {
+  it('does nothing on a second call, however often its caller is mounted', async () => {
+    // The caller lives in the sidebar, which unmounts every time it is collapsed; without
+    // the guard, collapsing and reopening it fires another round of SSH connections.
+    stubLocalStorage();
+    resetReconnectOnStart();
+    localStorage.setItem('onework.remoteWorkspacePreferences', JSON.stringify({ reconnectOnStart: true }));
+    const savedSshCredentialHint = vi.fn(async () => null);
+    const connect = vi.fn(async () => ({ ok: false as const, reason: 'probe' as const }));
+    vi.stubGlobal('window', {
+      ...globalThis.window,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => true,
+      remoteWorkspace: { savedSshCredentialHint, connect, onProgress: () => () => {} },
+    });
+    localStorage.setItem(
+      'onework.remoteWorkspaces',
+      JSON.stringify([{ id: 'a', target: 'h', directory: '/x', recentLog: [{ at: Date.now(), result: 'success' }] }])
+    );
+    await reconnectOnStart();
+    expect(connect).toHaveBeenCalledTimes(1);
+    await reconnectOnStart();
+    expect(connect).toHaveBeenCalledTimes(1);
+    resetReconnectOnStart();
+  });
+});
+
+describe('remembering which device cards are open', () => {
+  it('keeps only the choices a person actually made', () => {
+    stubLocalStorage();
+    localStorage.setItem(
+      'onework.remoteWorkspacePreferences',
+      JSON.stringify({ expandedDevices: { 'id:a': true, 'id:b': false, 'id:junk': 'yes' } })
+    );
+    // A device nobody touched has no entry, so it still follows the connected default.
+    expect(readRemotePreferences().expandedDevices).toEqual({ 'id:a': true, 'id:b': false });
+    localStorage.removeItem('onework.remoteWorkspacePreferences');
+  });
+
+  it('survives a preferences blob that is not an object', () => {
+    stubLocalStorage();
+    localStorage.setItem('onework.remoteWorkspacePreferences', '"nonsense"');
+    expect(readRemotePreferences().expandedDevices).toEqual({});
+    expect(readRemotePreferences().reconnectOnStart).toBe(false);
+    localStorage.removeItem('onework.remoteWorkspacePreferences');
   });
 });
