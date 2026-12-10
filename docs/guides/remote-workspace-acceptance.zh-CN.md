@@ -28,6 +28,19 @@
 - Windows DEV 选择「密码」后导入 `onework-62`，认证方式保持为密码。使用已授权的 SSH 账号首次登录，断开并刷新 DEV 界面，从设备再次点击连接。密码框为空并显示已保存在本机，重连后进入 `/root/backup`，认证接口返回 HTTP 200。[保存状态](remote-workspace-evidence/39-ssh-saved-password.png) · [密码重连项目](remote-workspace-evidence/40-ssh-password-reconnect.png)
 - 通过独立记录手动指定私钥文件并连接同一服务器。断开后无需再次选择文件即可重连。验证密码及私钥路径存于主进程的系统加密文件中，浏览器连接记录没有明文密码或迁移后的私钥路径。修改目标后无法读取原连接的凭据。
 
+## 正式版 3.0.23 连接记录恢复与远程会话复验（2026-12-10）
+
+DEV 和正式版的 `onework.remoteWorkspaces` 先后丢过一次，远端工作区数据都没丢。远端目录按本地 profile 的 UUID 命名（`~/.local/share/one-work/remote-workspaces/<id>`），记录没了只是找不到路，目录和其中的会话仍在。逐个清点 onework-62 上的九个工作区，只有 `4342a952…` 有会话（`backup` 项目，2 条）。
+
+- 恢复做法：localStorage 的 leveldb 是追加写，删除只是追加一条新值，旧值还留在 `*.log` 里。从 `%APPDATA%\One Work\Local Storage\leveldb\*.log`（DEV 则是 `%APPDATA%\dream-ui-Dev\…`）里取回原记录再写回，比重建一条可靠——**必须沿用原 `id`**，换了 id 等于指向一个空工作区。
+- 复验结果：点侧边栏会话弹出预填好的连接表单，按「连接」约 5 秒开出远程窗口（复用远端已有 Core，下载与安装跳过），落在 `#/conversation/729dae33`，原文完整；「项目 → backup」下两条会话，「历史对话」为空、没有重复。
+
+### 验证方法上的坑
+
+- **不要用 `Stop-Process -Force` 结束桌面端。** localStorage 的 leveldb 按批刷盘，强杀会在日志尾部留下半条记录，下次启动时 CRC 对不上，**该条之后的写入全部被丢弃**——数据还在 `.log` 文件里，应用却读不到。本次就是这样把刚恢复的连接记录又弄丢了一次。要结束进程，先确认目标键已落盘（`grep -a <key> "…\Local Storage\leveldb\"*`），或给窗口发 `WM_CLOSE` 让应用自己退。
+- **远程工作区窗口在「进入」之前没有尺寸。** 连接阶段只创建 `WebContentsView`，`addChildView` 和 `setBounds` 发生在 `REMOTE_WORKSPACE_ENTER`（`packages/desktop/src/process/services/remoteworkspace/index.ts`）。所以连接成功后直接对它截图会得到 `innerWidth: 0`、CDP 报 `Cannot take screenshot with 0 width`，这不是故障。
+- **从非交互 PowerShell 启动的 Electron 主窗口是不可见的。** `Start-Process` 起的实例 `IsWindowVisible` 为 false，CDP 能连上、截图却超时。改从终端面板的交互式 shell 启动即正常。
+
 ## Docker 手填 TCP 地址实机验收（2026-12-09）
 
 - Windows DEV 在「远程设备 → 新建连接 → Docker」选择「手动输入地址」，填写 `127.0.0.1:38762`，加载并选中 WSL Docker 引擎上实际运行的隔离容器 `onework-tcp-dev-qa`。保存后设备列表显示 `tcp://127.0.0.1:38762`。[TCP 地址与容器](remote-workspace-evidence/37-docker-tcp-address.png)
