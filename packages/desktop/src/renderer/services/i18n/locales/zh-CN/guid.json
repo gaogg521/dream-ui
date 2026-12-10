@@ -84,7 +84,8 @@
     "hideDeviceName": "隐藏项目行设备名",
     "hideDeviceNameHint": "在侧边栏的项目行中隐藏远程设备名，悬停仍可查看。",
     "reconnectOnStart": "启动时自动重连",
-    "reconnectOnStartHint": "启动时自动重连最近 7 天内连接成功过的设备。修改在下次启动时生效。"
+    "reconnectOnStartHint": "启动时自动重连最近 7 天内连接成功过的设备。修改在下次启动时生效。",
+    "forgetWarning": "远端那台机器上的工作区会保留其中的会话，但应用是靠这条记录找到它的——记录删掉后就再也找不回那些会话了。"
   },
   "promptExamplesHint": "试试这些指令",
   "defaultPrompts": {

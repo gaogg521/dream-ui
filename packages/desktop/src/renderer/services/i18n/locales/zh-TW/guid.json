@@ -84,7 +84,8 @@
     "hideDeviceName": "隱藏專案列裝置名稱",
     "hideDeviceNameHint": "在側邊欄的專案列中隱藏遠端裝置名稱，停留仍可查看。",
     "reconnectOnStart": "啟動時自動重新連線",
-    "reconnectOnStartHint": "啟動時自動重新連線最近 7 天內連線成功過的裝置。變更於下次啟動生效。"
+    "reconnectOnStartHint": "啟動時自動重新連線最近 7 天內連線成功過的裝置。變更於下次啟動生效。",
+    "forgetWarning": "遠端機器上的工作區會保留其中的對話，但應用程式是靠這筆記錄找到它的——記錄刪除後就再也找不回那些對話了。"
   },
   "promptExamplesHint": "試試這些指令",
   "defaultPrompts": {

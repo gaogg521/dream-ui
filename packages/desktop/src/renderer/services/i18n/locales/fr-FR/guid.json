@@ -84,7 +84,8 @@
     "hideDeviceName": "Masquer le nom de l'appareil sur les lignes de projet",
     "hideDeviceNameHint": "Masqué dans les lignes de projet de la barre latérale ; le survol le montre toujours.",
     "reconnectOnStart": "Se reconnecter au démarrage",
-    "reconnectOnStartHint": "Rouvre les appareils connectés ces 7 derniers jours. Effectif au prochain démarrage."
+    "reconnectOnStartHint": "Rouvre les appareils connectés ces 7 derniers jours. Effectif au prochain démarrage.",
+    "forgetWarning": "L'espace de travail sur l'hôte conserve ses conversations, mais l'application le retrouve grâce à cet enregistrement : sans lui, elles deviennent inaccessibles."
   },
   "promptExamplesHint": "Essayez ces exemples de prompts :",
   "defaultPrompts": {

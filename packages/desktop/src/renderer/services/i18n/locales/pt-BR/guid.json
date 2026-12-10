@@ -84,7 +84,8 @@
     "hideDeviceName": "Ocultar o nome do dispositivo nas linhas de projeto",
     "hideDeviceNameHint": "Oculto nas linhas de projeto da barra lateral; ao passar o cursor ainda aparece.",
     "reconnectOnStart": "Reconectar ao iniciar",
-    "reconnectOnStartHint": "Reabre dispositivos conectados nos últimos 7 dias. Vale a partir do próximo início."
+    "reconnectOnStartHint": "Reabre dispositivos conectados nos últimos 7 dias. Vale a partir do próximo início.",
+    "forgetWarning": "O espaço de trabalho no host mantém suas conversas, mas o aplicativo o encontra por meio deste registro: sem ele, não há como acessá-las novamente."
   },
   "promptExamplesHint": "Experimente estas instruções",
   "defaultPrompts": {

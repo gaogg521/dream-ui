@@ -84,7 +84,8 @@
     "hideDeviceName": "プロジェクト行のデバイス名を隠す",
     "hideDeviceNameHint": "サイドバーのプロジェクト行で隠します。ホバーすれば表示されます。",
     "reconnectOnStart": "起動時に再接続",
-    "reconnectOnStartHint": "過去 7 日間に接続できたデバイスを起動時に開き直します。次回の起動から有効です。"
+    "reconnectOnStartHint": "過去 7 日間に接続できたデバイスを起動時に開き直します。次回の起動から有効です。",
+    "forgetWarning": "ホスト上のワークスペースと会話は残りますが、アプリはこの記録を頼りに見つけています。削除すると会話にたどり着けなくなります。"
   },
   "promptExamplesHint": "これらの指示を試す",
   "defaultPrompts": {

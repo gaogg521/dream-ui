@@ -8,7 +8,7 @@ import type {
 } from '@/common/types/remoteWorkspace';
 import DreamModal from '@/renderer/components/base/DreamModal';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
-import { Button, Input, Radio, Select } from '@arco-design/web-react';
+import { Button, Input, Modal, Radio, Select } from '@arco-design/web-react';
 import type { RefInputType } from '@arco-design/web-react/es/Input';
 import { ArrowRight, Attention, Plus, Server } from '@icon-park/react';
 import React, { useEffect, useId, useRef, useState } from 'react';
@@ -341,11 +341,24 @@ export default function RemoteWorkspaceDialog({
   };
   const remove = () => {
     const removed = profiles.find((profile) => profile.id === selected);
-    if (removed) void window.remoteWorkspace?.forgetSshCredential(removed);
-    const next = profiles.filter((profile) => profile.id !== selected);
-    saveRemoteProfiles(next);
-    setProfiles(next);
-    select('');
+    if (!removed) return;
+    Modal.confirm({
+      title: t('guid.remoteWorkspace.forget'),
+      // Name the destination and what forgetting costs: the workspace on the host keeps
+      // its conversations, but it is addressed by this record's id, so without it the app
+      // cannot find them again and the next connection starts an empty one.
+      content: `${removed.target} · ${removed.directory}\n${t('guid.remoteWorkspace.forgetWarning')}`,
+      okButtonProps: { status: 'danger' },
+      onOk: () => {
+        void window.remoteWorkspace?.forgetSshCredential(removed);
+        // Re-read rather than writing back this dialog's own snapshot: it was taken when
+        // the dialog opened, so saving it would undo anything saved in the meantime.
+        const next = readRemoteProfiles().filter((profile) => profile.id !== removed.id);
+        saveRemoteProfiles(next);
+        setProfiles(next);
+        select('');
+      },
+    });
   };
   const disconnect = async () => {
     await window.remoteWorkspace?.disconnect(selected);
@@ -638,7 +651,10 @@ export default function RemoteWorkspaceDialog({
                   value={username}
                   disabled={Boolean(stage)}
                   onChange={setUsername}
-                  placeholder={defaultUser || undefined}
+                  // When editing a saved connection, the account it actually logged in
+                  // as beats this computer's login name: that is the thing someone needs
+                  // to recognise, and it is what a blank field resolved to last time.
+                  placeholder={previous?.device?.user || defaultUser || undefined}
                 />
               </label>
               <label className={styles.field}>
@@ -702,7 +718,9 @@ export default function RemoteWorkspaceDialog({
                       value={identityFile}
                       disabled={Boolean(stage)}
                       onChange={setIdentityFile}
-                      placeholder={credentialSaved ? t('guid.remoteWorkspace.credentialSaved') : undefined}
+                      placeholder={
+                        credentialSaved ? (credentialHint ?? t('guid.remoteWorkspace.credentialSaved')) : undefined
+                      }
                     />
                   </label>
                   <Button

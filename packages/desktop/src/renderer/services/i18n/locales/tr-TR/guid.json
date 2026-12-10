@@ -84,7 +84,8 @@
     "hideDeviceName": "Proje satırlarında cihaz adını gizle",
     "hideDeviceNameHint": "Kenar çubuğundaki proje satırlarında gizlenir; üzerine gelince yine görünür.",
     "reconnectOnStart": "Başlangıçta yeniden bağlan",
-    "reconnectOnStartHint": "Son 7 günde bağlanan cihazları yeniden açar. Sonraki başlangıçta geçerli olur."
+    "reconnectOnStartHint": "Son 7 günde bağlanan cihazları yeniden açar. Sonraki başlangıçta geçerli olur.",
+    "forgetWarning": "Sunucudaki çalışma alanı sohbetlerini korur, ancak uygulama onu bu kayıt üzerinden bulur; kayıt silinince sohbetlere bir daha ulaşılamaz."
   },
   "promptExamplesHint": "Bu talimatları deneyin",
   "defaultPrompts": {

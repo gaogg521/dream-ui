@@ -187,23 +187,34 @@
 .choices {
   display: inline-flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 2px;
   max-inline-size: 100%;
+  padding: 2px;
+  border: 1px solid var(--workspace-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text-primary) 5%, var(--workspace-paper));
 }
 
+/*
+ * A segmented control, not three bare words: without a container these read as loose
+ * labels rather than something you pick between, and the selected one had nothing but an
+ * underline to carry it.
+ */
 .dialog .choices :global(.arco-radio-button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-block-size: 32px;
+  min-block-size: 28px;
   block-size: auto;
-  padding: 4px;
+  padding: 3px 14px;
   border: 0;
-  border-block-end: 2px solid transparent;
-  border-radius: 0;
+  border-radius: 6px;
   background: transparent !important;
   color: var(--workspace-muted);
   font: inherit;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .dialog .choices :global(.arco-radio-button)::before,
@@ -220,9 +231,27 @@
   color: inherit;
 }
 
-.dialog .choices :global(.arco-radio-button):hover,
+.dialog .choices :global(.arco-radio-button):hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent) !important;
+}
+
 .dialog .choices :global(.arco-radio-checked) {
   color: var(--text-primary);
+  background: var(--workspace-paper) !important;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  font-weight: 500;
+}
+
+/* Keyboard focus has to stay visible, but as a ring on the segment, not Arco's box. */
+.dialog .choices :global(.arco-radio-button):focus-visible,
+.dialog .choices :global(.arco-radio-button):focus-within {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--workspace-focus);
+}
+
+.dialog .choices :global(.arco-radio-button):has(:disabled) {
+  opacity: 0.5;
 }
 
 .dialog .choices :global(.arco-radio-checked) {
@@ -532,20 +561,4 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: 0.88em;
-}
-
-/*
- * These radios are painted as tabs, so Arco's own focus treatment -- a 2px outline plus a
- * grey inset ring on the inner element -- reads as a stray box drawn around one word.
- * Keyboard focus still has to be visible, so it reuses the tab's own underline.
- */
-.dialog .choices :global(.arco-radio-button):focus-visible,
-.dialog .choices :global(.arco-radio-button):focus-within {
-  outline: none;
-  border-block-end-color: currentColor;
-}
-
-.dialog .choices :global(.arco-radio-button) :global(.arco-radio-button-inner),
-.dialog .choices :global(.arco-radio-button):focus-within :global(.arco-radio-button-inner) {
-  box-shadow: none;
 }

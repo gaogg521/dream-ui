@@ -457,7 +457,10 @@ export function registerRemoteWorkspace(
     if (!isMainFrame(event)) return null;
     // Masked here rather than in the renderer: the secret itself never leaves this process.
     const secret = await loadSshCredential(profile);
-    return secret ? maskSecret(secret) : null;
+    if (!secret) return null;
+    // A key path is not a secret and is the only way to tell which key is on file, so it
+    // comes back as it is; a password is masked to its ends.
+    return profile.authentication === 'password' ? maskSecret(secret) : secret;
   });
   // An empty user field does not mean root: OpenSSH falls back to this account's own login
   // name, so the field has to say which name a blank will actually connect as.

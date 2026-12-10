@@ -2117,6 +2117,7 @@ export type I18nKey =
   | 'guid.remoteWorkspace.error'
   | 'guid.remoteWorkspace.failedConnection'
   | 'guid.remoteWorkspace.forget'
+  | 'guid.remoteWorkspace.forgetWarning'
   | 'guid.remoteWorkspace.help'
   | 'guid.remoteWorkspace.hideDeviceName'
   | 'guid.remoteWorkspace.hideDeviceNameHint'

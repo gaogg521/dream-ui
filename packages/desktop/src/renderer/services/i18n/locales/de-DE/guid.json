@@ -84,7 +84,8 @@
     "hideDeviceName": "Gerätenamen in Projektzeilen ausblenden",
     "hideDeviceNameHint": "In den Projektzeilen der Seitenleiste ausgeblendet; beim Daraufzeigen weiterhin sichtbar.",
     "reconnectOnStart": "Beim Start neu verbinden",
-    "reconnectOnStartHint": "Öffnet Geräte wieder, die in den letzten 7 Tagen verbunden waren. Gilt ab dem nächsten Start."
+    "reconnectOnStartHint": "Öffnet Geräte wieder, die in den letzten 7 Tagen verbunden waren. Gilt ab dem nächsten Start.",
+    "forgetWarning": "Der Arbeitsbereich auf dem Host behält seine Unterhaltungen, doch die App findet ihn nur über diesen Eintrag — ohne ihn sind sie nicht mehr erreichbar."
   },
   "agentFallbackNotice": "{{original}} ist nicht verfügbar, stattdessen wird {{fallback}} verwendet.",
   "noAgentAvailable": "Kein Hauptagent verfügbar. Bitte bei Google anmelden oder Claude/Codex CLI installieren. Zu den Einstellungen?",

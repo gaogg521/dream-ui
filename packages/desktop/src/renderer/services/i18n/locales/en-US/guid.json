@@ -84,7 +84,8 @@
     "hideDeviceName": "Hide the device name on project rows",
     "hideDeviceNameHint": "Hidden on sidebar project rows; hovering still shows it.",
     "reconnectOnStart": "Reconnect on start",
-    "reconnectOnStartHint": "Reopen devices that connected in the last 7 days. Takes effect at the next start."
+    "reconnectOnStartHint": "Reopen devices that connected in the last 7 days. Takes effect at the next start.",
+    "forgetWarning": "The workspace on the host keeps its conversations, but it is found through this record — without it the app cannot reach them again."
   },
   "promptExamplesHint": "Try these instructions",
   "defaultPrompts": {

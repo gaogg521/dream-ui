@@ -84,7 +84,8 @@
     "hideDeviceName": "Ocultar el nombre del dispositivo en las filas de proyecto",
     "hideDeviceNameHint": "Oculto en las filas de proyecto de la barra lateral; al pasar el cursor sigue viéndose.",
     "reconnectOnStart": "Reconectar al iniciar",
-    "reconnectOnStartHint": "Vuelve a abrir los dispositivos conectados en los últimos 7 días. Se aplica al próximo inicio."
+    "reconnectOnStartHint": "Vuelve a abrir los dispositivos conectados en los últimos 7 días. Se aplica al próximo inicio.",
+    "forgetWarning": "El espacio de trabajo del host conserva sus conversaciones, pero la aplicación lo localiza mediante este registro: sin él no podrá volver a abrirlas."
   },
   "agentFallbackNotice": "{{original}} no está disponible, usando {{fallback}} en su lugar.",
   "noAgentAvailable": "No hay ningún agente principal disponible. Inicia sesión en Google o instala Claude/Codex CLI. ¿Ir a configuración?",
