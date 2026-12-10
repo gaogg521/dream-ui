@@ -73,7 +73,7 @@ const GuidInputCard: React.FC<GuidInputCardProps> = ({
   const { compositionHandlers, isComposing } = useCompositionInput();
   const inputRef = useRef<RefTextAreaType | null>(null);
   // Taller at rest on desktop: the home composer is the page's main target, and two rows read as an afterthought.
-  const textareaAutoSize = isMobile ? { minRows: 2, maxRows: 8 } : { minRows: 4, maxRows: 20 };
+  const textareaAutoSize = isMobile ? { minRows: 2, maxRows: 8 } : { minRows: 5, maxRows: 20 };
 
   useEffect(() => {
     if (!focusRequestKey || isMobile) return;

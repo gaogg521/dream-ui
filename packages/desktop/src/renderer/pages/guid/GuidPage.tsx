@@ -978,107 +978,109 @@ const GuidPage: React.FC = () => {
           </div>
         </Modal>
       )}
-      <div ref={guidContainerRef} className={styles.guidContainer}>
-        <div className={styles.guidLayout}>
-          <div className={styles.heroHeader}>
-            <p className={styles.heroTitle}>{t('conversation.welcome.title')}</p>
-          </div>
-
-          <BackendSelectionArea
-            assistants={agentSelection.assistants}
-            selectedBackendAgentId={agentSelection.selectedBackendAgentId}
-            localeKey={localeKey}
-            onSelectBackend={handleSelectBackend}
-            preferredOrder={assistantOrder}
-          />
-
-          <GuidInputCard
-            focusRequestKey={navState?.focusPrefill && navState.prefillPrompt ? location.key : undefined}
-            input={guidInput.input}
-            onInputChange={handleInputChange}
-            onKeyDown={handleInputKeyDown}
-            onPaste={guidInput.onPaste}
-            onFocus={guidInput.handleTextareaFocus}
-            onBlur={guidInput.handleTextareaBlur}
-            placeholder={typewriterPlaceholder || t('conversation.welcome.placeholder')}
-            isInputActive={guidInput.isInputFocused}
-            isFileDragging={guidInput.isFileDragging}
-            activeBorderColor={activeBorderColor}
-            inactiveBorderColor={inactiveBorderColor}
-            activeShadow={activeShadow}
-            dragHandlers={guidInput.dragHandlers}
-            files={displayFilePaths}
-            onRemoveFile={guidInput.handleRemoveFile}
-            actionRow={actionRowNode}
-            slashCommandMenu={slashCommandMenuNode}
-            workspaceDir={guidInput.dir}
-            onSelectWorkspace={(dir) => guidInput.setDir(dir)}
-            onClearWorkspace={() => guidInput.setDir('')}
-          />
-
-          <SceneGrid
-            onOpenScene={handleOpenScene}
-            onCreateScene={handleCreateScene}
-            workspaceDir={guidInput.dir}
-            agentNote={isGeminiMode ? undefined : t('common.scenes.usesDefaultEngine')}
-            modelSelector={
-              <GuidModelSelector
-                isGeminiMode
-                backend='dream'
-                modelList={sceneModelSelection.modelList}
-                current_model={sceneModel}
-                setCurrentModel={(model) => sceneModelSelection.setCurrentModel(model, { persistPreference: true })}
-                currentAcpCachedModelInfo={null}
-                selectedAcpModel={null}
-                setSelectedAcpModel={setGuidSelectedAcpModel}
-              />
-            }
-            // Wait for initial selection/catalog loading before opening a scene from another page.
-            autoOpenKey={
-              sceneModel && modelSettled
-                ? ((location.state as GuidNavigationState | null)?.openSceneKey ?? undefined)
-                : undefined
-            }
-          />
-
-          {selectedAssistantPrompts.length > 0 ? (
-            <div className='mt-40px w-full animate-fade-in ps-20px'>
-              <div className={`${styles.assistantPromptHint} mb-6px text-start`}>
-                {t('guid.promptExamplesHint', { defaultValue: 'Try these example prompts:' })}
-              </div>
-              {/* Two to a row (one when the column is narrow): four prompts take two rows, not four. */}
-              <div
-                className='grid gap-x-16px gap-y-4px'
-                style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}
-              >
-                {selectedAssistantPrompts.slice(0, MAX_EXAMPLE_PROMPTS).map((prompt, index) => (
-                  <Button
-                    key={`${index}-${prompt}`}
-                    type='text'
-                    className='group !h-auto !w-full !border-none !bg-transparent !px-0 !py-6px !text-start !text-12.5px !text-t-secondary !whitespace-normal !break-words transition-colors hover:!bg-transparent hover:!text-t-primary'
-                    onClick={() => {
-                      guidInput.setInput(prompt);
-                      guidInput.handleTextareaFocus();
-                    }}
-                  >
-                    <span>{prompt}</span>
-                    <ArrowRightUp
-                      theme='outline'
-                      size='13'
-                      className='ms-6px inline-flex flex-shrink-0 align-[-1px] text-t-primary opacity-0 transition-opacity group-hover:opacity-100'
-                    />
-                  </Button>
-                ))}
-              </div>
+      <div className={styles.guidViewport}>
+        <div ref={guidContainerRef} className={styles.guidContainer}>
+          <div className={styles.guidLayout}>
+            <div className={styles.heroHeader}>
+              <p className={styles.heroTitle}>{t('conversation.welcome.title')}</p>
             </div>
-          ) : null}
-        </div>
-        {/* Outside the content column on purpose. It is a standing promotion,
+
+            <BackendSelectionArea
+              assistants={agentSelection.assistants}
+              selectedBackendAgentId={agentSelection.selectedBackendAgentId}
+              localeKey={localeKey}
+              onSelectBackend={handleSelectBackend}
+              preferredOrder={assistantOrder}
+            />
+
+            <GuidInputCard
+              focusRequestKey={navState?.focusPrefill && navState.prefillPrompt ? location.key : undefined}
+              input={guidInput.input}
+              onInputChange={handleInputChange}
+              onKeyDown={handleInputKeyDown}
+              onPaste={guidInput.onPaste}
+              onFocus={guidInput.handleTextareaFocus}
+              onBlur={guidInput.handleTextareaBlur}
+              placeholder={typewriterPlaceholder || t('conversation.welcome.placeholder')}
+              isInputActive={guidInput.isInputFocused}
+              isFileDragging={guidInput.isFileDragging}
+              activeBorderColor={activeBorderColor}
+              inactiveBorderColor={inactiveBorderColor}
+              activeShadow={activeShadow}
+              dragHandlers={guidInput.dragHandlers}
+              files={displayFilePaths}
+              onRemoveFile={guidInput.handleRemoveFile}
+              actionRow={actionRowNode}
+              slashCommandMenu={slashCommandMenuNode}
+              workspaceDir={guidInput.dir}
+              onSelectWorkspace={(dir) => guidInput.setDir(dir)}
+              onClearWorkspace={() => guidInput.setDir('')}
+            />
+
+            <SceneGrid
+              onOpenScene={handleOpenScene}
+              onCreateScene={handleCreateScene}
+              workspaceDir={guidInput.dir}
+              agentNote={isGeminiMode ? undefined : t('common.scenes.usesDefaultEngine')}
+              modelSelector={
+                <GuidModelSelector
+                  isGeminiMode
+                  backend='dream'
+                  modelList={sceneModelSelection.modelList}
+                  current_model={sceneModel}
+                  setCurrentModel={(model) => sceneModelSelection.setCurrentModel(model, { persistPreference: true })}
+                  currentAcpCachedModelInfo={null}
+                  selectedAcpModel={null}
+                  setSelectedAcpModel={setGuidSelectedAcpModel}
+                />
+              }
+              // Wait for initial selection/catalog loading before opening a scene from another page.
+              autoOpenKey={
+                sceneModel && modelSettled
+                  ? ((location.state as GuidNavigationState | null)?.openSceneKey ?? undefined)
+                  : undefined
+              }
+            />
+
+            {selectedAssistantPrompts.length > 0 ? (
+              <div className='mt-40px w-full animate-fade-in ps-20px'>
+                <div className={`${styles.assistantPromptHint} mb-6px text-start`}>
+                  {t('guid.promptExamplesHint', { defaultValue: 'Try these example prompts:' })}
+                </div>
+                {/* Two to a row (one when the column is narrow): four prompts take two rows, not four. */}
+                <div
+                  className='grid gap-x-16px gap-y-4px'
+                  style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))' }}
+                >
+                  {selectedAssistantPrompts.slice(0, MAX_EXAMPLE_PROMPTS).map((prompt, index) => (
+                    <Button
+                      key={`${index}-${prompt}`}
+                      type='text'
+                      className='group !h-auto !w-full !border-none !bg-transparent !px-0 !py-6px !text-start !text-12.5px !text-t-secondary !whitespace-normal !break-words transition-colors hover:!bg-transparent hover:!text-t-primary'
+                      onClick={() => {
+                        guidInput.setInput(prompt);
+                        guidInput.handleTextareaFocus();
+                      }}
+                    >
+                      <span>{prompt}</span>
+                      <ArrowRightUp
+                        theme='outline'
+                        size='13'
+                        className='ms-6px inline-flex flex-shrink-0 align-[-1px] text-t-primary opacity-0 transition-opacity group-hover:opacity-100'
+                      />
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+          {/* Outside the content column on purpose. It is a standing promotion,
             not part of the hero → agent → composer flow, and pinning it to the
             corner keeps that flow uninterrupted. Visibility is decided inside
             the component: it hides once any provider already serves the free
             models, and a dismissal sticks across launches. */}
-        {isGeminiMode ? <TrialModelBanner providers={mediaProviders} /> : null}
+          {isGeminiMode ? <TrialModelBanner providers={mediaProviders} /> : null}
+        </div>
         <GuidAuthorTip />
       </div>
     </ConfigProvider>

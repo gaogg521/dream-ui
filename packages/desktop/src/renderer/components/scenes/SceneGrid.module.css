@@ -47,12 +47,17 @@
   gap: 4px;
 }
 
-/* The home column is about 770px wide, and 176px is the narrowest a card can
-   be before its resource line starts to clip, so the row holds four there and
-   falls back to three, two and one as the window narrows. */
+/* 176px is the narrowest a card can be before its resource line starts to
+   clip, so the row sheds columns as the window narrows.
+   auto-FIT, not auto-fill: auto-fill keeps the empty tracks it laid out, which
+   on a wide home column left the preview's four cards hunched on the left with
+   a blank fifth slot beside them. auto-fit collapses the empty tracks so the
+   cards present stretch across the row instead.
+   The max stays 1fr: a fixed ceiling pins each track to that width, so the
+   leftover is simply left blank and a card wraps to a second row instead. */
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
   gap: 10px;
 }
 .card {

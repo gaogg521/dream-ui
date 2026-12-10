@@ -1,5 +1,5 @@
 .guidLayout {
-  width: clamp(var(--app-min-width, 360px), calc(100% - 32px), 800px);
+  width: clamp(var(--app-min-width, 360px), calc(100% - 32px), 960px);
   max-width: 100%;
   padding: 0 16px;
   box-sizing: border-box;
@@ -500,9 +500,24 @@
   }
 }
 
+/* Page viewport: the scrolling content on top, the author tip as its own strip
+   underneath. The tip used to be absolutely pinned inside the scroll container
+   with 64px of padding meant to keep clear of it — which only reserves space at
+   the END of the scroll content, so anything scrolling *past* it still ran
+   underneath (the suggestion row did, every time the window was short). Giving
+   the tip a row of its own makes the overlap structurally impossible. */
+.guidViewport {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 /* 移动端容器滚动支持 */
 .guidContainer {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -510,8 +525,7 @@
   /* Short windows: scroll instead of clipping the hero off the top. */
   overflow-y: auto;
   overflow-x: hidden;
-  /* Room under the content for the pinned author tip, so they never overlap. */
-  padding: 10px 10px 64px;
+  padding: 10px 10px 8px;
   position: relative;
 }
 
@@ -534,10 +548,10 @@
 }
 
 .authorTip {
-  position: absolute;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  z-index: 1;
+  flex: none;
+  align-self: flex-end;
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   max-width: min(360px, calc(100% - 32px));
   text-align: right;
   user-select: text;
