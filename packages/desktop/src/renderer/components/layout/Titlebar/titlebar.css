@@ -247,6 +247,22 @@
   background-color: transparent;
 }
 
+/* Toolbar button that carries a text label (back-to-chat). The icon-only rule
+   above pins the button to a square, so width/padding have to be reset here. */
+.app-titlebar__button--labeled {
+  width: auto;
+  gap: 6px;
+  margin-left: 6px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.app-titlebar__button-label {
+  line-height: 1;
+}
+
 .app-titlebar__button--mobile {
   width: 32px;
   height: 32px;

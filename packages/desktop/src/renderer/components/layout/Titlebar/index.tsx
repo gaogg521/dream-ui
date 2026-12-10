@@ -172,12 +172,14 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
   const desktopIconStroke = layout?.isMobile ? undefined : 2.5;
   // 统一在标题栏左侧展示主侧栏开关 / Always expose sidebar toggle on titlebar left side
   const showSiderToggle = Boolean(layout?.setSiderCollapsed) && !(layout?.isMobile && isSettingsRoute);
-  const showBackToChatButton = Boolean(layout?.isMobile && isSettingsRoute);
+  // Back-to-chat lives in the titlebar on every platform: the sidebar footer entry
+  // sat at the bottom-left, where people do not look for a way out of settings.
+  const showBackToChatButton = isSettingsRoute;
   const siderTooltip = layout?.siderCollapsed
     ? t('common.expandMore', { defaultValue: 'Expand sidebar' })
     : t('common.collapse', { defaultValue: 'Collapse sidebar' });
-  // 前进/后退仅在桌面端显示（移动端空间有限，保留原有的返回到聊天按钮）
-  // Show back/forward on desktop only; mobile keeps the existing back-to-chat button.
+  // 前进/后退仅在桌面端显示（移动端空间有限，只留返回聊天按钮）
+  // Show back/forward on desktop only; mobile keeps just the back-to-chat button.
   const showHistoryNav = Boolean(navigationHistory) && !layout?.isMobile;
   const historyBackTooltip = t('common.historyBack', { defaultValue: 'Back' });
   const historyForwardTooltip = t('common.forward', { defaultValue: 'Forward' });
@@ -337,16 +339,6 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
       })}
     >
       <div ref={menuRef} className='app-titlebar__menu' style={menuStyle}>
-        {showBackToChatButton && (
-          <button
-            type='button'
-            className={classNames('app-titlebar__button', layout?.isMobile && 'app-titlebar__button--mobile')}
-            onClick={handleBackToChat}
-            aria-label={backToChatTooltip}
-          >
-            <ArrowCircleLeft theme='outline' size={iconSize} fill='currentColor' />
-          </button>
-        )}
         {showSiderToggle && (
           <button
             type='button'
@@ -402,6 +394,22 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
               <ArrowRight theme='outline' size={iconSize} fill='currentColor' strokeWidth={desktopIconStroke} />
             </button>
           </>
+        )}
+        {showBackToChatButton && (
+          <button
+            type='button'
+            className={classNames(
+              'app-titlebar__button',
+              layout?.isMobile ? 'app-titlebar__button--mobile' : 'app-titlebar__button--labeled'
+            )}
+            onClick={handleBackToChat}
+            aria-label={backToChatTooltip}
+            title={backToChatTooltip}
+            data-testid='titlebar-back-to-chat'
+          >
+            <ArrowCircleLeft theme='outline' size={iconSize} fill='currentColor' />
+            {!layout?.isMobile && <span className='app-titlebar__button-label'>{backToChatTooltip}</span>}
+          </button>
         )}
       </div>
       <div

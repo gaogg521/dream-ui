@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@arco-design/web-react';
 import { IconMoonFill, IconSunFill } from '@arco-design/web-react/icon';
-import { ArrowCircleLeft, CloseOne, SettingTwo } from '@icon-park/react';
+import { CloseOne, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
 import type { ThemeAppearance } from '@/common/theme/types';
@@ -128,15 +128,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     onThemeToggle();
   }, [applySwatch, currentTheme, onThemeToggle, theme]);
 
-  const settingsIcon = isSettings ? (
-    <ArrowCircleLeft
-      theme='outline'
-      size='16'
-      fill='currentColor'
-      className='block leading-none'
-      style={{ lineHeight: 0 }}
-    />
-  ) : (
+  const settingsIcon = (
     <SettingTwo
       theme='outline'
       size='16'
@@ -146,61 +138,62 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     />
   );
 
+  // On a settings route the way out now lives in the titlebar (top-left), where
+  // people look for it; keep the row only for what still belongs here.
+  const showSettingsRow = !isSettings || Boolean(showLogout && onLogoutClick);
+
   return (
     <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
       <div className='flex flex-col gap-2px'>
-        <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
-          <Tooltip
-            {...siderTooltipProps}
-            content={isSettings ? t('common.back') : t('common.settings')}
-            position='right'
-          >
-            <div
-              onClick={onSettingsClick}
-              className={classNames(
-                'group h-34px flex items-center rd-0.5rem cursor-pointer transition-colors',
-                collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-8px pl-10px pr-8px',
-                isMobile && 'sider-footer-btn-mobile',
-                {
-                  'bg-fill-3': isSettings,
-                  'hover:bg-fill-3 active:bg-fill-4': !isSettings,
-                }
-              )}
-            >
-              <span className='size-22px flex items-center justify-center shrink-0 text-t-secondary'>
-                {settingsIcon}
-              </span>
-              <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                {isSettings ? t('common.back') : t('common.settings')}
-              </span>
-            </div>
-          </Tooltip>
-          {showLogout && onLogoutClick && (
-            <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='right'>
-              <div
-                onClick={onLogoutClick}
-                className={classNames(
-                  'h-32px flex items-center rd-0.5rem cursor-pointer transition-colors hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
-                  collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-10px px-14px',
-                  isMobile && 'sider-footer-btn-mobile'
-                )}
-              >
-                <span className='size-20px flex items-center justify-center shrink-0'>
-                  <CloseOne
-                    theme='outline'
-                    size='16'
-                    fill={iconColors.primary}
-                    className='block leading-none'
-                    style={{ lineHeight: 0 }}
-                  />
-                </span>
-                <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                  {t('settings.googleLogout')}
-                </span>
-              </div>
-            </Tooltip>
-          )}
-        </div>
+        {showSettingsRow && (
+          <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
+            {!isSettings && (
+              <Tooltip {...siderTooltipProps} content={t('common.settings')} position='right'>
+                <div
+                  onClick={onSettingsClick}
+                  className={classNames(
+                    'group h-34px flex items-center rd-0.5rem cursor-pointer transition-colors',
+                    collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-8px pl-10px pr-8px',
+                    isMobile && 'sider-footer-btn-mobile',
+                    'hover:bg-fill-3 active:bg-fill-4'
+                  )}
+                >
+                  <span className='size-22px flex items-center justify-center shrink-0 text-t-secondary'>
+                    {settingsIcon}
+                  </span>
+                  <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
+                    {t('common.settings')}
+                  </span>
+                </div>
+              </Tooltip>
+            )}
+            {showLogout && onLogoutClick && (
+              <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='right'>
+                <div
+                  onClick={onLogoutClick}
+                  className={classNames(
+                    'h-32px flex items-center rd-0.5rem cursor-pointer transition-colors hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
+                    collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-10px px-14px',
+                    isMobile && 'sider-footer-btn-mobile'
+                  )}
+                >
+                  <span className='size-20px flex items-center justify-center shrink-0'>
+                    <CloseOne
+                      theme='outline'
+                      size='16'
+                      fill={iconColors.primary}
+                      className='block leading-none'
+                      style={{ lineHeight: 0 }}
+                    />
+                  </span>
+                  <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
+                    {t('settings.googleLogout')}
+                  </span>
+                </div>
+              </Tooltip>
+            )}
+          </div>
+        )}
 
         <div
           className={classNames(
