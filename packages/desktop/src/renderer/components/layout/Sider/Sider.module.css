@@ -142,3 +142,20 @@
 :global([data-theme='dark']) .workspaceFolderName {
   color: #ffc36b;
 }
+
+/* The history list is clipped by the footer, so its last visible row is sliced
+   flush against the border and reads as covered rather than scrollable. Fade
+   the final rows into the sidebar background instead.
+   Deliberately an overlay element, not a mask on the scroll container: the
+   drag overlay lives inside that container and a mask would clip and fade that
+   fixed-position element while a conversation is being dragged. */
+.scrollFade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent 0%, var(--bg-2) 85%);
+}

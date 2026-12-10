@@ -249,10 +249,13 @@ const Sider: React.FC<SiderProps> = ({ onSessionClick, collapsed = false }) => {
               siderTooltipProps={siderTooltipProps}
               onClick={handleKnowledgeClick}
             />
-            <div className={classNames('flex-1 min-h-0 flex flex-col overflow-hidden', siderStyles.scrollArea)}>
+            <div
+              className={classNames('relative flex-1 min-h-0 flex flex-col overflow-hidden', siderStyles.scrollArea)}
+            >
               <Suspense fallback={null}>
                 <WorkspaceGroupedHistory {...workspaceHistoryProps} />
               </Suspense>
+              <div className={siderStyles.scrollFade} aria-hidden='true' />
             </div>
           </div>
         )}

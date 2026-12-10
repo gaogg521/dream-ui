@@ -940,7 +940,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
             now that this area holds more than fits, the app's default
             hover-reveal scrollbar (styles/themes/base.css) gives a visible
             cue that there's more to scroll instead of hiding it entirely. */}
-        <div ref={scrollAreaRef} className='flex-1 min-h-0 overflow-y-auto'>
+        <div ref={scrollAreaRef} className='flex-1 min-h-0 overflow-y-auto pb-18px'>
           {loadErrorNotice}
           {!collapsed && <RemoteSidebarProjects />}
           <DndContext
