@@ -1,5 +1,5 @@
 import { Server } from '@icon-park/react';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import DreamModal from '@/renderer/components/base/DreamModal';
 import RemoteDevicesPanel from './RemoteDevicesPanel';
@@ -14,12 +14,15 @@ import styles from './RemoteDevicesModal.module.css';
  */
 export default function RemoteDevicesModal({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
+  // Kept mounted, only hidden: unmounting would throw away the list's state -- which card
+  // is open, what was searched -- every time someone edits a connection.
+  const [formOpen, setFormOpen] = useState(false);
   return (
     <DreamModal
       visible
       variant='standard'
       alignCenter
-      className={styles.modal}
+      className={`${styles.modal} ${formOpen ? styles.behindForm : ''}`}
       style={{ width: 'min(880px, calc(100vw - 24px))' }}
       contentStyle={{ padding: '14px 20px' }}
       header={{
@@ -33,7 +36,7 @@ export default function RemoteDevicesModal({ onClose }: { onClose: () => void })
       onCancel={onClose}
       footer={null}
     >
-      <RemoteDevicesPanel />
+      <RemoteDevicesPanel onFormOpenChange={setFormOpen} />
     </DreamModal>
   );
 }

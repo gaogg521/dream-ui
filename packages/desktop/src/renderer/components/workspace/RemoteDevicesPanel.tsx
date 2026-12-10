@@ -400,13 +400,16 @@ function RemoteDeviceRow({
   );
 }
 
-export default function RemoteDevicesPanel() {
+export default function RemoteDevicesPanel({ onFormOpenChange }: { onFormOpenChange?: (open: boolean) => void } = {}) {
   const { t } = useTranslation();
   const [profiles, setProfiles] = useState(readRemoteProfiles);
   const [openIds, setOpenIds] = useState<string[]>();
   const [query, setQuery] = useState('');
   const [edit, setEdit] = useState<{ profileId?: string; editOnly?: boolean }>();
   const [preferences, setPreferences] = useState(readRemotePreferences);
+  // Lets a host dialog step aside while the connection form is up, rather than stacking
+  // two dimmed layers with the same saved-workspace list showing through from behind.
+  useEffect(() => onFormOpenChange?.(Boolean(edit)), [edit, onFormOpenChange]);
 
   useEffect(() => {
     const bridge = window.remoteWorkspace;

@@ -8,3 +8,12 @@
   align-items: center;
   gap: 8px;
 }
+
+/*
+ * While the connection form is up, this dialog steps aside instead of sitting behind it:
+ * two dimmed layers stack into a much darker backdrop, and the form carries its own list
+ * of saved workspaces, so the one behind it was the same content showing through twice.
+ */
+:global(.arco-modal-wrapper):has(.behindForm) {
+  visibility: hidden;
+}

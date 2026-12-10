@@ -9,6 +9,7 @@ import type {
 import DreamModal from '@/renderer/components/base/DreamModal';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
 import { Button, Input, Radio, Select } from '@arco-design/web-react';
+import type { RefInputType } from '@arco-design/web-react/es/Input';
 import { ArrowRight, Attention, Plus, Server } from '@icon-park/react';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -48,6 +49,7 @@ export default function RemoteWorkspaceDialog({
   const { t } = useTranslation();
   const headingId = useId();
   const errorRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<RefInputType>(null);
   const location = useLocation();
   const layout = useLayoutContext();
   const navigate = useNavigate();
@@ -352,6 +354,15 @@ export default function RemoteWorkspaceDialog({
 
   const errorMessage = error ? remoteFailureMessage(t, error) : undefined;
   const attemptLogs = stage ? task?.logs : previous?.recentLog;
+  // Otherwise the dialog's own autofocus lands on the first focusable thing, the run-time
+  // tabs, which is neither where anyone types nor somewhere a focus ring belongs.
+  useEffect(() => {
+    if (stage) return;
+    const timer = setTimeout(() => hostRef.current?.focus(), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const reopenedTask = useRef(task?.id === profileId && Boolean(task));
   useEffect(() => {
     if (!reopenedTask.current || stage) return;
@@ -613,7 +624,13 @@ export default function RemoteWorkspaceDialog({
             <div className={styles.targetFields}>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.host')}</span>
-                <Input value={target} disabled={Boolean(stage)} onChange={setSshAddress} placeholder='192.0.2.10' />
+                <Input
+                  ref={hostRef}
+                  value={target}
+                  disabled={Boolean(stage)}
+                  onChange={setSshAddress}
+                  placeholder='192.0.2.10'
+                />
               </label>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.username')}</span>
