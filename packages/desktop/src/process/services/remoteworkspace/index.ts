@@ -1,8 +1,9 @@
 import path from 'node:path';
+import { userInfo } from 'node:os';
 import { createHash } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { app, ipcMain, session, WebContentsView, type BrowserWindow, type WebContents } from 'electron';
-import { findAvailablePort, startStaticServer, type StaticServerHandle } from '@dream/web-host';
+import { findAvailablePort, resolveTrialBrokerUrl, startStaticServer, type StaticServerHandle } from '@dream/web-host';
 import {
   REMOTE_WORKSPACE_ACTIVE,
   REMOTE_WORKSPACE_ACTIVE_CHANGED,
@@ -12,6 +13,7 @@ import {
   REMOTE_WORKSPACE_LEAVE,
   REMOTE_WORKSPACE_CANCEL,
   REMOTE_WORKSPACE_CHANNEL,
+  REMOTE_WORKSPACE_DEFAULT_SSH_USER,
   REMOTE_WORKSPACE_DISCONNECT,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
@@ -30,8 +32,8 @@ import {
   type RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
-import { install, launch, probe } from './bootstrap';
-import { forgetSshCredential, loadSshCredential, saveSshCredential } from './credentials';
+import { install, launch, probe, stop } from './bootstrap';
+import { forgetSshCredential, loadSshCredential, maskSecret, saveSshCredential } from './credentials';
 import { listProjectConversations } from './conversations';
 import { listSshConfigAliases } from './sshConfig';
 import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
@@ -47,7 +49,13 @@ import {
   type WorkspaceForward,
 } from './ssh';
 
-type Workspace = { view: WebContentsView; origin: string; identity: RemoteWorkspaceIdentity; ready: boolean };
+type Workspace = {
+  view: WebContentsView;
+  origin: string;
+  identity: RemoteWorkspaceIdentity;
+  ready: boolean;
+  stopRemote: () => Promise<void>;
+};
 
 const workspaces = new Map<string, Workspace>();
 const connecting = new Set<string>();
@@ -154,7 +162,14 @@ async function openWorkspace(
 
     report('start');
     const { port, username, password } = parseLaunchOutput(
-      await run(launch, [profile.id, slot, profile.directory, app.getVersion(), version.slice(1)])
+      await run(launch, [
+        profile.id,
+        slot,
+        profile.directory,
+        app.getVersion(),
+        version.slice(1),
+        resolveTrialBrokerUrl(app.isPackaged) ?? '',
+      ])
     );
     const localPort = await findAvailablePort();
     forward = await startForward(profile, localPort, port, signal, passwordTarget);
@@ -195,11 +210,25 @@ async function openWorkspace(
     });
     const remoteContents = view.webContents;
     contents = remoteContents;
+    const stopRemote = async () => {
+      try {
+        // A fresh signal and password target: the connection's own ones are tied to the
+        // ten-minute connect budget and are long gone by the time a user disconnects.
+        const signal = AbortSignal.timeout(60_000);
+        const target = sshPassword === undefined ? undefined : await createPasswordTarget(profile, sshPassword, signal);
+        await runTargetCommand(profile, stop, [profile.id, slot], signal, undefined, target);
+      } catch (error) {
+        // A host that is already unreachable has nothing left to clean up, and the local
+        // side has to disconnect either way.
+        console.warn('[remote-workspace] could not stop the remote Core:', error);
+      }
+    };
     const workspace = {
       view,
       origin,
       identity: { target: profile.target, directory: profile.directory },
       ready: false,
+      stopRemote,
     };
     workspaces.set(profile.id, workspace);
     remoteContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -391,10 +420,15 @@ export function registerRemoteWorkspace(
   ipcMain.on(REMOTE_WORKSPACE_CANCEL, (event) => {
     if (isMainFrame(event)) pending.get(event.sender.id)?.abort();
   });
-  ipcMain.handle(
-    REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
-    async (event, profile: RemoteWorkspaceProfile) => isMainFrame(event) && Boolean(await loadSshCredential(profile))
-  );
+  ipcMain.handle(REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS, async (event, profile: RemoteWorkspaceProfile) => {
+    if (!isMainFrame(event)) return null;
+    // Masked here rather than in the renderer: the secret itself never leaves this process.
+    const secret = await loadSshCredential(profile);
+    return secret ? maskSecret(secret) : null;
+  });
+  // An empty user field does not mean root: OpenSSH falls back to this account's own login
+  // name, so the field has to say which name a blank will actually connect as.
+  ipcMain.handle(REMOTE_WORKSPACE_DEFAULT_SSH_USER, (event) => (isMainFrame(event) ? userInfo().username : ''));
   ipcMain.handle(REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE, (event, profile: RemoteWorkspaceProfile, secret: string) =>
     isMainFrame(event) ? saveSshCredential(profile, secret) : false
   );
@@ -408,8 +442,17 @@ export function registerRemoteWorkspace(
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
     isMainFrame(event) ? listDockerContainers(engine) : { ok: false }
   );
-  ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, (event, id: string) => {
-    if (isMainFrame(event)) workspaces.get(id)?.view.webContents.close();
+  ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, async (event, id: string) => {
+    if (!isMainFrame(event)) return;
+    const workspace = workspaces.get(id);
+    if (!workspace) return;
+    // Read the stop handle before closing: `destroyed` drops the entry from the map.
+    const { stopRemote } = workspace;
+    workspace.view.webContents.close();
+    // Closing the view only tears down this side. Disconnecting is the user saying they
+    // are done with this workspace, so the detached Core on the host goes too -- quitting
+    // the app deliberately leaves it up instead, so the next connection is immediate.
+    await stopRemote();
   });
   ipcMain.on(REMOTE_WORKSPACE_IDENTITY, (event) => {
     event.returnValue =
@@ -418,6 +461,11 @@ export function registerRemoteWorkspace(
   app.once('before-quit', () => {
     pending.forEach((controller) => controller.abort());
     leave();
+    // Only the local side is torn down here. The remote Core is left running on purpose:
+    // quitting is not "I am done with this host", and reusing the live Core is what makes
+    // the next connection immediate. Electron does not wait for async work in this event
+    // anyway, so an SSH round trip here could not be relied on. Users end a remote Core
+    // through "disconnect".
     workspaces.forEach(({ view }) => view.webContents.close());
   });
 }

@@ -47,6 +47,40 @@ export const install =
     'if [ ! -x "$release/dreamcore" ]; then mv -T -- "$stage" "$release"; fi',
   ].join('\n');
 
+// `launch` deliberately detaches the Core with nohup so it survives the SSH session
+// and a later connection can reuse it, which is what makes reconnecting fast. Nothing
+// else ever stops it, though, so without this script every workspace a user ever opens
+// leaves a Core running on that host for good -- still holding its database open and
+// still running that project's cron jobs and idle scanner.
+export const stop =
+  environment +
+  '\n' +
+  [
+    'binary=$(readlink -f "$release/dreamcore" 2>/dev/null || true)',
+    'test -d "$root" || exit 0',
+    'exec 9>"$root/launch.lock"',
+    // Take the lock before reading the pid: a launch racing this would otherwise have
+    // its freshly started Core killed by the pid we read a moment earlier.
+    'flock -w 30 9',
+    'test -s "$root/pid" || exit 0',
+    'pid=$(cat "$root/pid")',
+    'case "$pid" in "" | *[!0-9]*) rm -f -- "$root/pid" "$root/port"; exit 0 ;; esac',
+    // Never signal a pid that is not this workspace's own Core: pids are reused, and the
+    // recorded one may long since belong to something else on a long-lived host.
+    'if [ -z "$binary" ] || [ "$(readlink "/proc/$pid/exe" 2>/dev/null)" != "$binary" ]; then',
+    '  rm -f -- "$root/pid" "$root/port"',
+    '  exit 0',
+    'fi',
+    'kill "$pid" 2>/dev/null || true',
+    'tries=0',
+    'while kill -0 "$pid" 2>/dev/null; do',
+    '  tries=$((tries+1))',
+    '  if [ "$tries" -ge 30 ]; then kill -9 "$pid" 2>/dev/null || true; break; fi',
+    '  sleep 1',
+    'done',
+    'rm -f -- "$root/pid" "$root/port"',
+  ].join('\n');
+
 export const launch =
   environment +
   '\n' +
@@ -54,6 +88,10 @@ export const launch =
     'directory=$3',
     'app_version=$4',
     'health_version=$5',
+    // The local Core is handed this by the launcher; the remote one is started by this
+    // script and inherits nothing, so without it dreamcore keeps the trial-key endpoint
+    // closed and the remote window only ever says the trial is unavailable.
+    'trial_broker=${6-}',
     'test -d "$directory" && test -x "$directory"',
     'binary=$(readlink -f "$release/dreamcore")',
     'mkdir -p "$root/data"',
@@ -70,6 +108,7 @@ export const launch =
     '  if [ -s "$root/pid" ] && kill -0 "$(cat "$root/pid")" 2>/dev/null &&',
     '     test "$(readlink "/proc/$(cat "$root/pid")/exe" 2>/dev/null)" = "$binary"; then exit 1; fi',
     '  port=""',
+    '  if [ -n "$trial_broker" ]; then export DREAM_TRIAL_BROKER_URL="$trial_broker"; fi',
     '  nohup "$binary" --host 127.0.0.1 --port 0 --data-dir "$root/data" \\',
     '    --work-dir "$directory" --app-version "$app_version" > "$root/start.log" 2>&1 < /dev/null 9>&- &',
     '  printf "%s\\n" "$!" > "$root/pid"',

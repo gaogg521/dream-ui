@@ -18,6 +18,8 @@ import {
   downloadCore,
   validateProfile,
 } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
+import { launch, stop } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
+import { maskSecret } from '../../packages/desktop/src/process/services/remoteworkspace/credentials';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 import { splitSshTarget } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
@@ -294,5 +296,76 @@ describe('remote workspace release verification', () => {
     vi.stubGlobal('fetch', fetcher);
     await expect(downloadCore(version, '../unexpected', new AbortController().signal)).rejects.toThrow();
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe('stopping a remote workspace Core', () => {
+  // These run on the host, not here, so the checks that keep them from killing the wrong
+  // process are asserted on the script itself; the behaviour is verified on a real host.
+  const lines = stop.split('\n').map((line) => line.trim());
+  const indexOf = (needle: string) => lines.findIndex((line) => line.includes(needle));
+
+  it('takes the launch lock before reading the recorded pid', () => {
+    // Reading first would let a launch that is starting a replacement Core in parallel
+    // have that brand new process killed by the pid this script read a moment earlier.
+    expect(indexOf('flock -w 30 9')).toBeGreaterThan(-1);
+    expect(indexOf('flock -w 30 9')).toBeLessThan(indexOf('pid=$(cat "$root/pid")'));
+  });
+
+  it('signals nothing until the recorded pid is still this workspace’s own Core', () => {
+    // Pids are reused, and a host can keep a stale pid file for weeks.
+    const guard = indexOf('readlink "/proc/$pid/exe"');
+    expect(guard).toBeGreaterThan(-1);
+    expect(guard).toBeLessThan(indexOf('kill "$pid"'));
+    expect(indexOf('binary=$(readlink -f "$release/dreamcore"')).toBeLessThan(guard);
+  });
+
+  it('clears the recorded pid and port instead of killing a stranger', () => {
+    const guard = indexOf('readlink "/proc/$pid/exe"');
+    const clear = lines.findIndex((line, index) => index > guard && line.includes('rm -f -- "$root/pid"'));
+    expect(clear).toBeGreaterThan(guard);
+    expect(lines[clear + 1]).toBe('exit 0');
+  });
+
+  it('escalates to SIGKILL only after waiting, and always clears the recorded pid', () => {
+    expect(indexOf('kill "$pid"')).toBeLessThan(indexOf('kill -9 "$pid"'));
+    expect(lines.at(-1)).toBe('rm -f -- "$root/pid" "$root/port"');
+  });
+
+  it('resolves the same per-workspace paths the launch script writes', () => {
+    for (const shared of ['root="$HOME/.local/share/one-work/remote-workspaces/$id"', 'exec 9>"$root/launch.lock"']) {
+      expect(launch).toContain(shared);
+      expect(stop).toContain(shared);
+    }
+  });
+});
+
+describe('saved SSH password hint', () => {
+  it('shows only the ends of a password so a mistyped one is recognisable', () => {
+    const masked = maskSecret('Correct-Horse-9');
+    expect(masked.startsWith('C')).toBe(true);
+    expect(masked.endsWith('-9')).toBe(true);
+    expect(masked).not.toContain('orrect');
+  });
+
+  it('hides the length, so the mask never grows with the secret', () => {
+    expect(maskSecret('Correct-Horse-9')).toHaveLength(maskSecret('Correct-Horse-Battery-Staple-9').length);
+  });
+
+  it('masks a short secret completely, where the ends would be most of it', () => {
+    expect(maskSecret('abcdefgh')).toBe('*****');
+    expect(maskSecret('')).toBe('*****');
+  });
+});
+
+describe('remote Core environment', () => {
+  it('exports the trial broker URL before starting the Core, and only when one is given', () => {
+    // The remote Core inherits nothing from the desktop launcher, so dreamcore keeps the
+    // trial-key endpoint closed and the remote window reports the trial as unavailable.
+    const lines = launch.split('\n').map((line) => line.trim());
+    const exported = lines.findIndex((line) => line.includes('export DREAM_TRIAL_BROKER_URL'));
+    expect(exported).toBeGreaterThan(-1);
+    expect(lines[exported]).toContain('if [ -n "$trial_broker" ]');
+    expect(exported).toBeLessThan(lines.findIndex((line) => line.startsWith('nohup "$binary"')));
   });
 });
