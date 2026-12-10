@@ -237,7 +237,13 @@ function RemoteDeviceRow({
                     </Button>
                     <Dropdown
                       trigger='click'
-                      position='br'
+                      // Opens upward. The list also runs inside a dialog, and a menu long
+                      // enough to reach past the dialog's edge still painted but could not
+                      // be clicked: the dialog's full-screen wrapper took those clicks, so
+                      // the last item was dead (measured — elementFromPoint landed on
+                      // `arco-modal-wrapper`). Raising the popup's z-index did not help;
+                      // growing away from the edge keeps every item inside the dialog.
+                      position='tr'
                       droplist={
                         <Menu>
                           {projectOpen && (
