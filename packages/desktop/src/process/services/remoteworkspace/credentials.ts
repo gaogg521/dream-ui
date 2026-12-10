@@ -21,6 +21,18 @@ function available() {
   );
 }
 
+/**
+ * A saved secret shown as its first and last characters only, so somebody can tell which
+ * password is on file without revealing it. The middle is a fixed run of stars rather
+ * than one star per character, so the length stays hidden too. Anything short enough that
+ * the ends would give most of it away is masked completely.
+ */
+export function maskSecret(secret: string): string {
+  const visibleEnds = 3;
+  if (secret.length < visibleEnds * 3) return '*'.repeat(5);
+  return secret[0] + '*'.repeat(5) + secret.slice(-2);
+}
+
 export async function loadSshCredential(profile: RemoteWorkspaceProfile): Promise<string | undefined> {
   try {
     if (!available()) return undefined;

@@ -232,14 +232,31 @@ export default function RemoteWorkspaceDialog({
     (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
       (docker && !item.dockerEngine && item.id === selected));
   const previous = profiles.find(sameDestination);
+  const [defaultUser, setDefaultUser] = useState('');
+  useEffect(() => {
+    let active = true;
+    void window.remoteWorkspace?.defaultSshUser().then(
+      (name) => {
+        if (active) setDefaultUser(name);
+      },
+      () => {}
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
   const [credentialProfile, setCredentialProfile] = useState<RemoteWorkspaceProfile>();
+  const [credentialHint, setCredentialHint] = useState<string>();
   useEffect(() => {
     setCredentialProfile(undefined);
+    setCredentialHint(undefined);
     if (!ssh || !previous || (previous.authentication ?? 'key') !== authentication) return;
     let active = true;
-    void window.remoteWorkspace?.hasSshCredential(previous).then(
+    void window.remoteWorkspace?.savedSshCredentialHint(previous).then(
       (saved) => {
-        if (active && saved) setCredentialProfile(previous);
+        if (!active || !saved) return;
+        setCredentialProfile(previous);
+        setCredentialHint(saved);
       },
       () => {}
     );
@@ -600,7 +617,12 @@ export default function RemoteWorkspaceDialog({
               </label>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.username')}</span>
-                <Input value={username} disabled={Boolean(stage)} onChange={setUsername} placeholder='root' />
+                <Input
+                  value={username}
+                  disabled={Boolean(stage)}
+                  onChange={setUsername}
+                  placeholder={defaultUser || undefined}
+                />
               </label>
               <label className={styles.field}>
                 <span>{t('guid.remoteWorkspace.port')}</span>
@@ -644,7 +666,9 @@ export default function RemoteWorkspaceDialog({
                     value={password}
                     placeholder={
                       credentialSaved && error !== 'passwordRejected' && error !== 'passwordRequired'
-                        ? t('guid.remoteWorkspace.credentialSaved')
+                        ? // The masked saved password, so a mistyped one is recognisable before
+                          // another rejected attempt. Falls back to the plain "saved" wording.
+                          (credentialHint ?? t('guid.remoteWorkspace.credentialSaved'))
                         : undefined
                     }
                     disabled={Boolean(stage)}

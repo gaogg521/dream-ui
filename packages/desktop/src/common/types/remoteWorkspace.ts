@@ -1,6 +1,7 @@
 export const REMOTE_WORKSPACE_CONVERSATIONS = 'remote-workspace:conversations';
 export const REMOTE_WORKSPACE_OPEN_CONVERSATION = 'remote-workspace:open-conversation';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS = 'remote-workspace:ssh-credential-status';
+export const REMOTE_WORKSPACE_DEFAULT_SSH_USER = 'remote-workspace:default-ssh-user';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE = 'remote-workspace:ssh-credential-save';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET = 'remote-workspace:ssh-credential-forget';
 export const REMOTE_WORKSPACE_CHANNEL = 'remote-workspace:connect';
@@ -56,7 +57,9 @@ declare global {
         password?: string,
         conversationId?: string
       ) => Promise<RemoteWorkspaceResult>;
-      hasSshCredential: (profile: RemoteWorkspaceProfile) => Promise<boolean>;
+      /** The saved secret masked to its first and last characters, or null when none is saved. */
+      savedSshCredentialHint: (profile: RemoteWorkspaceProfile) => Promise<string | null>;
+      defaultSshUser: () => Promise<string>;
       saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) => Promise<boolean>;
       forgetSshCredential: (profile: RemoteWorkspaceProfile) => Promise<void>;
       cancel: () => void;

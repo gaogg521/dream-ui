@@ -23,6 +23,7 @@ import {
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
+  REMOTE_WORKSPACE_DEFAULT_SSH_USER,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET,
@@ -39,8 +40,9 @@ import {
 contextBridge.exposeInMainWorld('remoteWorkspace', {
   connect: (profile: RemoteWorkspaceProfile, password?: string, conversationId?: string) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password, conversationId),
-  hasSshCredential: (profile: RemoteWorkspaceProfile) =>
+  savedSshCredentialHint: (profile: RemoteWorkspaceProfile) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS, profile),
+  defaultSshUser: () => ipcRenderer.invoke(REMOTE_WORKSPACE_DEFAULT_SSH_USER),
   saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE, profile, secret),
   forgetSshCredential: (profile: RemoteWorkspaceProfile) =>
