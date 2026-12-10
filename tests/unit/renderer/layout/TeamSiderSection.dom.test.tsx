@@ -167,7 +167,9 @@ describe('TeamSiderSection running state', () => {
     renderSection(false);
 
     const spinnerSlot = screen.getByTestId('team-spinner-running-team');
-    expect(within(spinnerSlot).getByTestId('spin')).toHaveAttribute('data-size', '16');
+    // 14, not 16: the sidebar type scale shrank the icon frame this spinner
+    // sits in from 22px to 20px, and the spinner follows it.
+    expect(within(spinnerSlot).getByTestId('spin')).toHaveAttribute('data-size', '14');
     expect(screen.queryByTestId('team-icon-running-team')).not.toBeInTheDocument();
     expect(screen.getByTestId('sider-item-Running team')).toHaveAttribute('data-pinned', 'false');
   });
@@ -208,7 +210,9 @@ describe('TeamSiderSection running state', () => {
     renderSection(true);
 
     const spinnerSlot = screen.getByTestId('collapsed-team-spinner-running-team');
-    expect(within(spinnerSlot).getByTestId('spin')).toHaveAttribute('data-size', '16');
+    // 14, not 16: the sidebar type scale shrank the icon frame this spinner
+    // sits in from 22px to 20px, and the spinner follows it.
+    expect(within(spinnerSlot).getByTestId('spin')).toHaveAttribute('data-size', '14');
     expect(screen.queryByTestId('collapsed-team-icon-running-team')).not.toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
   });

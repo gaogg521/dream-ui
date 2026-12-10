@@ -78,16 +78,16 @@ const SiderEnterpriseEntry: React.FC<SiderEnterpriseEntryProps> = ({
         )}
         onClick={onClick}
       >
-        <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>
+        <span className='size-20px flex items-center justify-center shrink-0 text-t-primary'>
           <BuildingOne
             theme='outline'
-            size='16'
+            size='14'
             fill='currentColor'
             className='block leading-none shrink-0'
             style={{ lineHeight: 0 }}
           />
         </span>
-        <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>{label}</span>
+        <span className='collapsed-hidden text-t-primary sider-type-title font-[500] leading-24px'>{label}</span>
         <span
           className='collapsed-hidden ml-auto shrink-0 text-10px font-500 leading-none px-6px py-2px rounded-999px'
           style={{ color: modeColor, backgroundColor: 'var(--color-fill-2)' }}

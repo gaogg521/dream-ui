@@ -314,3 +314,20 @@
 [dir='rtl'] .rtl-text-right {
   text-align: right;
 }
+
+/* Sidebar type scale. Three steps, set together with the user:
+   section titles + folder names > list rows > sub-labels. Plain CSS rather
+   than UnoCSS literals because the top step is fractional and the preset only
+   generates integer-px utilities — a `text-12.5px` class would silently
+   generate nothing. Icon sizes next to each step live in the components. */
+.sider-type-title {
+  font-size: 12.5px;
+}
+
+.sider-type-row {
+  font-size: 12px;
+}
+
+.sider-type-sub {
+  font-size: 11.33px;
+}

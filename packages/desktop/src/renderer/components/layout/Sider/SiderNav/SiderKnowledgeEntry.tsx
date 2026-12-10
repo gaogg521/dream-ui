@@ -73,13 +73,13 @@ const SiderKnowledgeEntry: React.FC<SiderKnowledgeEntryProps> = ({
         >
           <BookOne
             theme='outline'
-            size='14'
+            size='13'
             fill='currentColor'
             className='block leading-none'
             style={{ lineHeight: 0 }}
           />
         </span>
-        <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>{label}</span>
+        <span className='collapsed-hidden text-t-primary sider-type-title font-[500] leading-24px'>{label}</span>
       </div>
     </Tooltip>
   );

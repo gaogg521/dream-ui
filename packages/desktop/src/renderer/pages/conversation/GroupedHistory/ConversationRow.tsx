@@ -38,7 +38,7 @@ export const DETAILED_MODE_COL_WIDTH = 76;
 export const DETAILED_MODEL_COL_WIDTH = 140;
 export const DETAILED_DATE_COL_WIDTH = 160;
 // Matches the row's own left padding (pl-10px) + leading-icon width
-// (size-22px) + gap (gap-8px) — the offset before the title column starts.
+// (size-20px) + gap (gap-8px) — the offset before the title column starts.
 export const DETAILED_LEADING_OFFSET = 40;
 // Single source of truth for the detailed row's column layout — the header
 // (SessionCenter/index.tsx's `ConversationColumnHeader`) renders this exact
@@ -193,7 +193,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
         <ThemedLogo
           src={leadingMark.value}
           alt={leadingMark.label}
-          className={classNames('w-16px h-16px rounded-50% flex-shrink-0', composedClass)}
+          className={classNames('w-14px h-14px rounded-50% flex-shrink-0', composedClass)}
         />
       );
     }
@@ -201,7 +201,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
       return (
         <Robot
           theme='outline'
-          size='16'
+          size='14'
           className={classNames('line-height-0 flex-shrink-0 text-t-secondary', composedClass)}
         />
       );
@@ -210,7 +210,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
     return (
       <MessageOne
         theme='outline'
-        size='16'
+        size='14'
         className={classNames('line-height-0 flex-shrink-0 text-t-secondary', composedClass)}
       />
     );
@@ -287,16 +287,16 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
             <Checkbox checked={checked} />
           </span>
         )}
-        <span className='size-22px flex items-center justify-center shrink-0 relative'>
+        <span className='size-20px flex items-center justify-center shrink-0 relative'>
           {showWaitingConfirmation ? (
             <Attention
               theme='filled'
-              size='16'
+              size='14'
               className='line-height-0 flex-shrink-0 text-warning animate-wiggle'
               data-testid={`conversation-waiting-confirmation-${conversation.id}`}
             />
           ) : isGenerating && !batchMode ? (
-            <Spin size={16} />
+            <Spin size={14} />
           ) : (
             renderLeadingIcon()
           )}
@@ -318,7 +318,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
           // it. `pe-20px` keeps both lines clear of the absolutely-positioned
           // more-button (end-8px + size-20px) that is always visible on touch.
           <div className='flex flex-col justify-center gap-2px min-w-0 flex-1 collapsed-hidden pe-20px'>
-            <div className='flex items-center gap-4px min-w-0 text-13px font-[500] lh-18px'>
+            <div className='flex items-center gap-4px min-w-0 sider-type-row font-[500] lh-18px'>
               <span className='block overflow-hidden text-ellipsis whitespace-nowrap min-w-0 text-t-primary'>
                 {conversation.name}
               </span>
@@ -363,7 +363,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               popupHoverStay={false}
               position='top'
             >
-              <div className='chat-history__item-name overflow-hidden text-ellipsis flex items-center gap-4px min-w-0 text-13px font-[500] lh-20px whitespace-nowrap text-t-primary'>
+              <div className='chat-history__item-name overflow-hidden text-ellipsis flex items-center gap-4px min-w-0 sider-type-row font-[500] lh-20px whitespace-nowrap text-t-primary'>
                 <span className='block overflow-hidden text-ellipsis whitespace-nowrap min-w-0'>
                   {conversation.name}
                 </span>
@@ -400,7 +400,7 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
               popupHoverStay={false}
               position='top'
             >
-              <div className='chat-history__item-name overflow-hidden text-ellipsis flex items-center gap-4px w-full text-13px font-[500] lh-24px whitespace-nowrap min-w-0 text-t-primary'>
+              <div className='chat-history__item-name overflow-hidden text-ellipsis flex items-center gap-4px w-full sider-type-row font-[500] lh-24px whitespace-nowrap min-w-0 text-t-primary'>
                 <span className='block overflow-hidden text-ellipsis whitespace-nowrap min-w-0'>
                   {conversation.name}
                 </span>

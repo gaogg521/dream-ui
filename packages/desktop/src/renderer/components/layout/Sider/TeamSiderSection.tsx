@@ -204,7 +204,7 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
                         data-testid={`collapsed-team-spinner-${team.id}`}
                         className='flex items-center justify-center'
                       >
-                        <Spin size={16} />
+                        <Spin size={14} />
                       </span>
                     ) : (
                       <span
@@ -244,9 +244,9 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
                 siderStyles.teamSectionIcon
               )}
             >
-              <Peoples theme='outline' size='13' fill='currentColor' style={{ lineHeight: 0 }} />
+              <Peoples theme='outline' size='12' fill='currentColor' style={{ lineHeight: 0 }} />
             </span>
-            <span className='text-14px text-t-primary sider-section-title transition-colors font-[600] leading-none'>
+            <span className='sider-type-title text-t-primary sider-section-title transition-colors font-[600] leading-none'>
               {t('team.sider.title')}
             </span>
             <span className='ms-2px flex items-center justify-center opacity-0 group-hover/label:opacity-100 transition-opacity text-t-tertiary shrink-0'>
@@ -330,7 +330,7 @@ const TeamSiderSection: React.FC<TeamSiderSectionProps> = ({
                       icon={
                         isRunning ? (
                           <span data-testid={`team-spinner-${team.id}`} className='flex items-center justify-center'>
-                            <Spin size={16} />
+                            <Spin size={14} />
                           </span>
                         ) : (
                           <span

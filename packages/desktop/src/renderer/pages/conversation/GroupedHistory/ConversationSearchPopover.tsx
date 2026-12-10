@@ -452,10 +452,10 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
           disabled={disabled}
         >
           {fullWidth ? (
-            <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>
+            <span className='size-20px flex items-center justify-center shrink-0 text-t-primary'>
               <Search
                 theme='outline'
-                size='16'
+                size='14'
                 fill='currentColor'
                 className='block leading-none'
                 style={{ lineHeight: 0 }}
@@ -464,14 +464,14 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
           ) : (
             <Search
               theme='outline'
-              size='16'
+              size='14'
               fill='currentColor'
               className='block leading-none shrink-0'
               style={{ lineHeight: 0 }}
             />
           )}
           {fullWidth && label ? (
-            <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>{label}</span>
+            <span className='collapsed-hidden text-t-primary sider-type-title font-[500] leading-24px'>{label}</span>
           ) : null}
         </button>
       )}

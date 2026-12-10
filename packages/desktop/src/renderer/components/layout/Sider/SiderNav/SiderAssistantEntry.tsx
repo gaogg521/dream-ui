@@ -52,10 +52,10 @@ const SiderAssistantEntry: React.FC<SiderAssistantEntryProps> = ({
         )}
         onClick={onClick}
       >
-        <span className='size-22px flex items-center justify-center shrink-0 text-t-primary'>
-          <img src={assistantEntryIcon} alt='' className='block h-16px w-16px rounded-full object-cover' />
+        <span className='size-20px flex items-center justify-center shrink-0 text-t-primary'>
+          <img src={assistantEntryIcon} alt='' className='block h-14px w-14px rounded-full object-cover' />
         </span>
-        <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px'>
+        <span className='collapsed-hidden text-t-primary sider-type-title font-[500] leading-24px'>
           {t('settings.assistants')}
         </span>
       </div>

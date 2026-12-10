@@ -397,7 +397,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
         const groupHeaderKey = groupHeaderAt.get(index);
         const groupHeader =
           groupHeaderKey && !collapsed ? (
-            <div className='settings-sider__group-header px-12px mt-8px h-28px flex items-center text-14px font-[500] text-t-tertiary select-none'>
+            <div className='settings-sider__group-header px-12px mt-8px h-28px flex items-center sider-type-title font-[500] text-t-tertiary select-none'>
               {t(groupHeaderKey)}
             </div>
           ) : null;
@@ -427,9 +427,9 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
                 }}
               >
                 {/* Leading icon — 22px slot to align with main sider rows */}
-                <span className='size-22px flex items-center justify-center shrink-0 line-height-0'>
+                <span className='size-20px flex items-center justify-center shrink-0 line-height-0'>
                   {item.isImageIcon ? (
-                    <span className='w-16px h-16px flex items-center justify-center'>{item.icon}</span>
+                    <span className='w-14px h-14px flex items-center justify-center'>{item.icon}</span>
                   ) : (
                     React.cloneElement(
                       item.icon as React.ReactElement<{
@@ -440,7 +440,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
                       }>,
                       {
                         theme: 'outline',
-                        size: '16',
+                        size: '14',
                         strokeWidth: 3,
                         className: 'block leading-none text-t-secondary',
                       }
@@ -448,7 +448,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
                   )}
                 </span>
                 <FlexFullContainer className='h-24px collapsed-hidden'>
-                  <div className='settings-sider__item-label text-nowrap overflow-hidden inline-block w-full text-14px font-[500] lh-24px whitespace-nowrap text-t-primary'>
+                  <div className='settings-sider__item-label text-nowrap overflow-hidden inline-block w-full sider-type-title font-[500] lh-24px whitespace-nowrap text-t-primary'>
                     {item.label}
                   </div>
                 </FlexFullContainer>

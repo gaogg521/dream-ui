@@ -39,7 +39,7 @@ const DragOverlayContent: React.FC<DragOverlayContentProps> = ({ conversation })
       ) : (
         <MessageOne theme='outline' size='20' className='line-height-0 flex-shrink-0' />
       )}
-      <div className='text-14px lh-24px text-t-primary truncate flex-1'>{conversation.name}</div>
+      <div className='sider-type-row lh-24px text-t-primary truncate flex-1'>{conversation.name}</div>
     </div>
   );
 };
