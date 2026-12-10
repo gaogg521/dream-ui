@@ -282,7 +282,15 @@ function RemoteDeviceRow({
                               onClick={() =>
                                 Modal.confirm({
                                   title: t('guid.remoteWorkspace.forget'),
-                                  content: profile.directory,
+                                  // Same warning as the dialog's own forget button: the
+                                  // workspace on the host keeps its conversations, but it is
+                                  // addressed by this record's id, so without it they are lost.
+                                  content: (
+                                    <>
+                                      <div>{profile.target + ' · ' + profile.directory}</div>
+                                      <div>{t('guid.remoteWorkspace.forgetWarning')}</div>
+                                    </>
+                                  ),
                                   okButtonProps: { status: 'danger' },
                                   onOk: async () => {
                                     await window.remoteWorkspace?.forgetSshCredential(profile);

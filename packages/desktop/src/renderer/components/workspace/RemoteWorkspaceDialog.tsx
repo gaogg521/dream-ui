@@ -347,7 +347,12 @@ export default function RemoteWorkspaceDialog({
       // Name the destination and what forgetting costs: the workspace on the host keeps
       // its conversations, but it is addressed by this record's id, so without it the app
       // cannot find them again and the next connection starts an empty one.
-      content: `${removed.target} · ${removed.directory}\n${t('guid.remoteWorkspace.forgetWarning')}`,
+      content: (
+        <>
+          <div>{removed.target + ' · ' + removed.directory}</div>
+          <div>{t('guid.remoteWorkspace.forgetWarning')}</div>
+        </>
+      ),
       okButtonProps: { status: 'danger' },
       onOk: () => {
         void window.remoteWorkspace?.forgetSshCredential(removed);
