@@ -20,6 +20,7 @@ import {
 } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
 import { launch, stop } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
 import { maskSecret } from '../../packages/desktop/src/process/services/remoteworkspace/credentials';
+import { providerPayload, providersToCopy } from '../../packages/desktop/src/process/services/remoteworkspace/models';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 import { splitSshTarget } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
@@ -367,5 +368,75 @@ describe('remote Core environment', () => {
     expect(exported).toBeGreaterThan(-1);
     expect(lines[exported]).toContain('if [ -n "$trial_broker" ]');
     expect(exported).toBeLessThan(lines.findIndex((line) => line.startsWith('nohup "$binary"')));
+  });
+});
+
+describe('copying model providers into a remote workspace', () => {
+  const local = [
+    { id: 'own', platform: 'openai', name: 'Mine', base_url: 'https://api.example', api_key: 'sk-real' },
+    { id: 'company', platform: 'openai', name: 'Channel', api_key: 'token', managed_by: 'enterprise' },
+    { id: 'broken', platform: 'openai', name: 'Lost', api_key: 'cipher', key_status: 'unrecoverable' },
+  ];
+
+  it('leaves a company-provisioned channel behind', () => {
+    // Its key is a revocable token issued to this client, and the remote host is not
+    // enrolled in that company, so copying it would leak a company credential.
+    expect(providersToCopy(local, []).map((provider) => provider.id)).not.toContain('company');
+  });
+
+  it('skips a provider whose stored key could not be decrypted', () => {
+    expect(providersToCopy(local, []).map((provider) => provider.id)).not.toContain('broken');
+  });
+
+  it('copies the user’s own provider', () => {
+    expect(providersToCopy(local, []).map((provider) => provider.id)).toEqual(['own']);
+  });
+
+  it('never overwrites what the remote already has', () => {
+    expect(providersToCopy(local, [{ id: 'own' }])).toEqual([]);
+  });
+
+  it('sends the key and the per-model settings, not the read-only status fields', () => {
+    const payload = providerPayload({
+      ...local[0],
+      models: ['gpt-x'],
+      model_settings: { 'gpt-x': { temperature: 1 } },
+      key_status: 'ok',
+      created_at: 1,
+    });
+    expect(payload.api_key).toBe('sk-real');
+    expect(payload.models).toEqual(['gpt-x']);
+    expect(payload.model_settings).toEqual({ 'gpt-x': { temperature: 1 } });
+    expect(payload).not.toHaveProperty('key_status');
+    expect(payload).not.toHaveProperty('created_at');
+  });
+});
+
+describe('the request that copies a provider', () => {
+  const provider = { id: 'own', platform: 'openai', name: 'Mine', base_url: 'https://api.example', api_key: 'sk' };
+  const envelope = (data: unknown) =>
+    ({ ok: true, json: async () => ({ success: true, data }), body: undefined }) as unknown as Response;
+
+  it('carries the CSRF token the Core requires for a state change', async () => {
+    // Without the header the Core answers 403 CSRF_INVALID and the remote stays empty.
+    const calls: RequestInit[] = [];
+    const remoteFetch = vi.fn(async (_url: string, options?: RequestInit) => {
+      if (options?.method === 'POST') {
+        calls.push(options);
+        return { ok: true, body: undefined } as unknown as Response;
+      }
+      return envelope([]);
+    });
+    // syncModelProviders reads this machine's providers off the co-located Core.
+    vi.stubGlobal('__backendPort', 1234);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => envelope([provider]))
+    );
+    const { syncModelProviders } = await import('../../packages/desktop/src/process/services/remoteworkspace/models');
+    const result = await syncModelProviders(remoteFetch, 'http://127.0.0.1:1', AbortSignal.timeout(5_000), 'tok3n');
+    expect(result.copied).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect((calls[0].headers as Record<string, string>)['x-csrf-token']).toBe('tok3n');
   });
 });

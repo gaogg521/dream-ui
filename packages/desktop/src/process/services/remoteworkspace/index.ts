@@ -35,6 +35,7 @@ import rootPackage from '../../../../../../package.json';
 import { install, launch, probe, stop } from './bootstrap';
 import { forgetSshCredential, loadSshCredential, maskSecret, saveSshCredential } from './credentials';
 import { listProjectConversations } from './conversations';
+import { syncModelProviders } from './models';
 import { listSshConfigAliases } from './sshConfig';
 import { newestBaseline, parseRuntime, standardGlibc, suitableGlibc, selectCompatibilityBuild } from './compatibility';
 import { listDockerContainers, listDockerEngines, listWslDistributions } from './docker';
@@ -196,6 +197,20 @@ async function openWorkspace(
     const identity = (await user.json()) as { success?: boolean; user?: { username?: string } };
     if (!user.ok || !identity.success || identity.user?.username !== username) {
       throw new Error('Remote workspace login was not verified');
+    }
+
+    // Before the window loads: a remote Core is a bare install, so without this the
+    // remote window opens on "no model configured" while the same person has models
+    // set up right here.
+    const [csrfCookie] = await isolatedSession.cookies.get({ url: origin, name: 'dream-csrf-token' });
+    const synced = await syncModelProviders(
+      (url, options) => isolatedSession.fetch(url, options),
+      origin,
+      signal,
+      csrfCookie && decodeURIComponent(csrfCookie.value)
+    );
+    if (synced.copied > 0) {
+      console.info('[remote-workspace] copied %d model provider(s) to the remote Core', synced.copied);
     }
 
     signal.throwIfAborted();
