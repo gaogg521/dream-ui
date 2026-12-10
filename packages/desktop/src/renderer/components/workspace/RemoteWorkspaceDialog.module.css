@@ -243,19 +243,29 @@
   font-weight: 500;
 }
 
-/* Keyboard focus has to stay visible, but as a ring on the segment, not Arco's box. */
-.dialog .choices :global(.arco-radio-button):focus-visible,
-.dialog .choices :global(.arco-radio-button):focus-within {
+/*
+ * One focus ring, around the segment, and only for the keyboard.
+ *
+ * Arco draws its own 2px inset ring on the inner span, which hugs the word instead of
+ * the segment; left alongside the ring below it read as a box inside a box. And
+ * `:focus-within` fires when a click moves focus to the hidden radio, so simply picking
+ * SSH left the ring on for good -- `:has(:focus-visible)` keeps it to keyboard use.
+ */
+.dialog
+  .choices
+  :global(.arco-radio-button)
+  > :global(input[type='radio']:focus-visible)
+  + :global(.arco-radio-button-inner) {
+  box-shadow: none;
+}
+
+.dialog .choices :global(.arco-radio-button):has(:global(input:focus-visible)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--workspace-focus);
 }
 
 .dialog .choices :global(.arco-radio-button):has(:disabled) {
   opacity: 0.5;
-}
-
-.dialog .choices :global(.arco-radio-checked) {
-  border-block-end-color: var(--workspace-focus);
 }
 
 .environmentControls {
