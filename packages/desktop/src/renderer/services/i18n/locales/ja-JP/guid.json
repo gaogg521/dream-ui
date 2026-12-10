@@ -73,7 +73,18 @@
     "reinstallServiceHint": "このパソコンのバージョンで再インストールします。プロジェクトと会話は保持されます。",
     "stopService": "リモートサービスを停止",
     "stopServiceHint": "このウィンドウを閉じ、ホスト上で実行中の処理を終了します。",
-    "serviceActionFailed": "リモートサービスから応答がありません。"
+    "serviceActionFailed": "リモートサービスから応答がありません。",
+    "currentConnection": "現在",
+    "defaultConnection": "既定",
+    "otherConnections": "その他の保存済み接続",
+    "makeDefault": "既定の接続にする",
+    "copyDeviceId": "デバイス ID をコピー",
+    "lastSucceeded": "最終成功 {{date}}",
+    "preferences": "環境設定",
+    "hideDeviceName": "プロジェクト行のデバイス名を隠す",
+    "hideDeviceNameHint": "サイドバーのプロジェクト行で隠します。ホバーすれば表示されます。",
+    "reconnectOnStart": "起動時に再接続",
+    "reconnectOnStartHint": "過去 7 日間に接続できたデバイスを起動時に開き直します。次回の起動から有効です。"
   },
   "promptExamplesHint": "これらの指示を試す",
   "defaultPrompts": {

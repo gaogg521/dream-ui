@@ -73,7 +73,18 @@
     "reinstallServiceHint": "以本機版本重新安裝，保留專案與對話。",
     "stopService": "停止遠端服務",
     "stopServiceHint": "會關閉目前視窗，並結束遠端正在執行的工作。",
-    "serviceActionFailed": "遠端服務沒有回應。"
+    "serviceActionFailed": "遠端服務沒有回應。",
+    "currentConnection": "目前",
+    "defaultConnection": "預設",
+    "otherConnections": "其他已儲存連線",
+    "makeDefault": "設為預設連線",
+    "copyDeviceId": "複製裝置 ID",
+    "lastSucceeded": "上次成功 {{date}}",
+    "preferences": "偏好設定",
+    "hideDeviceName": "隱藏專案列裝置名稱",
+    "hideDeviceNameHint": "在側邊欄的專案列中隱藏遠端裝置名稱，停留仍可查看。",
+    "reconnectOnStart": "啟動時自動重新連線",
+    "reconnectOnStartHint": "啟動時自動重新連線最近 7 天內連線成功過的裝置。變更於下次啟動生效。"
   },
   "promptExamplesHint": "試試這些指令",
   "defaultPrompts": {

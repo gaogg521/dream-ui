@@ -28,6 +28,11 @@ export const probe =
     // is exactly what people get wrong.
     'printf "%s\\n" "$(uname -n)"',
     'printf "%s\\n" "$(id -un)"',
+    // A stable id for the machine, hashed here so the raw machine-id never leaves it:
+    // systemd requires that value be treated as confidential and never used directly.
+    'if [ -r /etc/machine-id ]; then',
+    '  printf "%sone-work-remote-device" "$(cat /etc/machine-id)" | sha256sum | cut -c1-32',
+    'else printf "\\n"; fi',
     'for candidate in "$release" "$release"-glibc-*; do',
     '  if [ -x "$candidate/dreamcore" ]; then printf "%s\\n" "${candidate##*/}"; fi',
     'done',

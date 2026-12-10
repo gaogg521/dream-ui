@@ -73,7 +73,18 @@
     "reinstallServiceHint": "Reinstalls the service using this computer's version. Projects and conversations are kept.",
     "stopService": "Stop remote service",
     "stopServiceHint": "Closes this window and ends work running on the host.",
-    "serviceActionFailed": "The remote service did not respond."
+    "serviceActionFailed": "The remote service did not respond.",
+    "currentConnection": "Current",
+    "defaultConnection": "Default",
+    "otherConnections": "Other saved connections",
+    "makeDefault": "Make default",
+    "copyDeviceId": "Copy device ID",
+    "lastSucceeded": "Last succeeded {{date}}",
+    "preferences": "Preferences",
+    "hideDeviceName": "Hide the device name on project rows",
+    "hideDeviceNameHint": "Hidden on sidebar project rows; hovering still shows it.",
+    "reconnectOnStart": "Reconnect on start",
+    "reconnectOnStartHint": "Reopen devices that connected in the last 7 days. Takes effect at the next start."
   },
   "promptExamplesHint": "Try these instructions",
   "defaultPrompts": {

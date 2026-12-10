@@ -73,7 +73,18 @@
     "reinstallServiceHint": "سرویس را با نسخه این رایانه دوباره نصب می‌کند. پروژه‌ها و گفتگوها حفظ می‌شوند.",
     "stopService": "توقف سرویس راه دور",
     "stopServiceHint": "این پنجره را می‌بندد و کارهای در حال اجرا روی میزبان را پایان می‌دهد.",
-    "serviceActionFailed": "سرویس راه دور پاسخ نداد."
+    "serviceActionFailed": "سرویس راه دور پاسخ نداد.",
+    "currentConnection": "فعلی",
+    "defaultConnection": "پیش‌فرض",
+    "otherConnections": "اتصال‌های ذخیره‌شده دیگر",
+    "makeDefault": "تنظیم به‌عنوان پیش‌فرض",
+    "copyDeviceId": "رونوشت شناسه دستگاه",
+    "lastSucceeded": "آخرین موفقیت {{date}}",
+    "preferences": "ترجیحات",
+    "hideDeviceName": "پنهان کردن نام دستگاه در ردیف پروژه‌ها",
+    "hideDeviceNameHint": "در ردیف پروژه‌های نوار کناری پنهان می‌شود؛ با نگه داشتن نشانگر همچنان دیده می‌شود.",
+    "reconnectOnStart": "اتصال دوباره هنگام شروع",
+    "reconnectOnStartHint": "دستگاه‌هایی را که در ۷ روز گذشته وصل شده‌اند دوباره باز می‌کند. از شروع بعدی اعمال می‌شود."
   },
   "promptExamplesHint": "نمونه پرامپت‌ها را امتحان کنید:",
   "defaultPrompts": {

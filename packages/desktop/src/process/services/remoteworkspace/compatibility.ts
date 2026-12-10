@@ -26,9 +26,10 @@ export function parseRuntime(output: string): {
   distribution?: string;
   hostname?: string;
   user?: string;
+  deviceId?: string;
   installed: string[];
 } {
-  const [target, libc, osRelease, hostname, user, ...installed] = output.trim().split(/\r?\n/);
+  const [target, libc, osRelease, hostname, user, deviceId, ...installed] = output.split(/\r?\n/);
   if (target !== 'x86_64-unknown-linux-gnu' && target !== 'aarch64-unknown-linux-gnu') {
     throw new Error('Unsupported remote target');
   }
@@ -42,7 +43,9 @@ export function parseRuntime(output: string): {
     distribution,
     hostname: reportedName(hostname),
     user: reportedName(user),
-    installed,
+    deviceId: /^[a-f0-9]{32}$/.test(deviceId ?? '') ? deviceId : undefined,
+    // A host with no readable machine-id still reports the line, as a blank one.
+    installed: installed.filter((name) => name.length > 0),
   };
 }
 

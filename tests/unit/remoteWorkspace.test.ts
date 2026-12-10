@@ -21,6 +21,11 @@ import {
 import { launch, stop, uninstall } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
 import { maskSecret } from '../../packages/desktop/src/process/services/remoteworkspace/credentials';
 import { providerPayload, providersToCopy } from '../../packages/desktop/src/process/services/remoteworkspace/models';
+import {
+  connectionKey,
+  deviceKey,
+} from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
+import { reconnectable } from '../../packages/desktop/src/renderer/components/workspace/remoteReconnectOnStart';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
 import { splitSshTarget } from '../../packages/desktop/src/renderer/components/workspace/remoteWorkspaceProfiles';
 import { connectionStatus } from '../../packages/desktop/src/renderer/components/workspace/RemoteConnectionStatus';
@@ -194,15 +199,19 @@ describe('remote workspace runtime selection', () => {
     `${checksum}  dreamcore-${version}-${target}-glibc-2.25/../unexpected.tar.gz`,
   ].join('\n');
 
+  const id = 'f43a0ba084b4f4a5d96ab0382afe7b7b';
   it('reads the actual libc version and preserves valid installed build names', () => {
     expect(
-      parseRuntime(target + '\r\nglibc 2.28.1\r\ncentos:8\r\nbuild-01\r\nbuilder\r\nv0.1.109-glibc-2.28\r\n')
+      parseRuntime(
+        target + '\r\nglibc 2.28.1\r\ncentos:8\r\nbuild-01\r\nbuilder\r\n' + id + '\r\nv0.1.109-glibc-2.28\r\n'
+      )
     ).toEqual({
       target,
       glibc: '2.28',
       distribution: 'centos:8',
       hostname: 'build-01',
       user: 'builder',
+      deviceId: id,
       installed: ['v0.1.109-glibc-2.28'],
     });
     expect(parseRuntime(target + '\nunknown').glibc).toBeUndefined();
@@ -450,19 +459,37 @@ describe('what the host reports about itself', () => {
 
   it('reads the hostname and the account the connection resolved to', () => {
     const runtime = parseRuntime(
-      probeOutput(['x86_64-unknown-linux-gnu', 'glibc 2.35', 'ubuntu:22.04', 'VM-0-7-centos', 'root', 'v0.1.113'])
+      probeOutput([
+        'x86_64-unknown-linux-gnu',
+        'glibc 2.35',
+        'ubuntu:22.04',
+        'VM-0-7-centos',
+        'root',
+        'f43a0ba084b4f4a5d96ab0382afe7b7b',
+        'v0.1.113',
+      ])
     );
     expect(runtime.hostname).toBe('VM-0-7-centos');
     expect(runtime.user).toBe('root');
+    expect(runtime.deviceId).toBe('f43a0ba084b4f4a5d96ab0382afe7b7b');
     expect(runtime.installed).toEqual(['v0.1.113']);
   });
 
   it('drops a name the host did not report plainly, rather than rendering it', () => {
     const runtime = parseRuntime(
-      probeOutput(['x86_64-unknown-linux-gnu', 'glibc 2.35', 'ubuntu:22.04', 'a b; rm -rf /', '', 'v0.1.113'])
+      probeOutput([
+        'x86_64-unknown-linux-gnu',
+        'glibc 2.35',
+        'ubuntu:22.04',
+        'a b; rm -rf /',
+        '',
+        'not-a-digest',
+        'v0.1.113',
+      ])
     );
     expect(runtime.hostname).toBeUndefined();
     expect(runtime.user).toBeUndefined();
+    expect(runtime.deviceId).toBeUndefined();
     expect(runtime.installed).toEqual(['v0.1.113']);
   });
 });
@@ -476,5 +503,62 @@ describe('reinstalling the remote service', () => {
     expect(uninstall).toContain('flock -w 30 9');
     expect(uninstall).toContain('rm -rf -- "$release"');
     expect(uninstall).not.toContain('"$root"');
+  });
+});
+
+describe('grouping saved connections into devices', () => {
+  const facts = { deviceId: 'f43a0ba084b4f4a5d96ab0382afe7b7b' };
+
+  it('treats an SSH alias and the address it resolves to as one machine', () => {
+    // They were two cards before: the id the host derives for itself is the only thing
+    // that holds across two spellings of the same destination.
+    const alias = { id: 'a', target: 'onework-62', directory: '/root/backup', device: facts };
+    const address = { id: 'b', target: '62.234.93.202', port: 22, directory: '/root/other', device: facts };
+    expect(deviceKey(alias)).toBe(deviceKey(address));
+  });
+
+  it('falls back to the address when the host never reported an id', () => {
+    expect(deviceKey({ id: 'a', target: 'host-a', directory: '/x' })).not.toBe(
+      deviceKey({ id: 'b', target: 'host-b', directory: '/x' })
+    );
+  });
+
+  it('keeps different ports apart as separate connections to one device', () => {
+    const base = { id: 'a', target: 'h', directory: '/x', device: facts };
+    expect(connectionKey(base)).not.toBe(connectionKey({ ...base, port: 2222 }));
+  });
+});
+
+describe('choosing what to reconnect at start', () => {
+  const now = 1_700_000_000_000;
+  const day = 24 * 60 * 60 * 1000;
+  const withSuccess = (id: string, at: number, extra = {}) => ({
+    id,
+    target: 'h-' + id,
+    directory: '/x',
+    recentLog: [{ at, result: 'success' as const }],
+    ...extra,
+  });
+
+  it('skips a device that has not connected within the window', () => {
+    const profiles = [withSuccess('fresh', now - day), withSuccess('stale', now - 8 * day)];
+    expect(reconnectable(profiles, () => true, now).map((p) => p.id)).toEqual(['fresh']);
+  });
+
+  it('skips a password connection with no saved secret, rather than prompting at launch', () => {
+    const profiles = [withSuccess('needs-typing', now - day, { authentication: 'password' })];
+    expect(reconnectable(profiles, () => false, now)).toEqual([]);
+    expect(reconnectable(profiles, () => true, now).map((p) => p.id)).toEqual(['needs-typing']);
+  });
+
+  it('never reopens a connection that only ever failed', () => {
+    const profiles = [{ id: 'x', target: 'h', directory: '/x', recentLog: [{ at: now, result: 'probe' as const }] }];
+    expect(reconnectable(profiles, () => true, now)).toEqual([]);
+  });
+
+  it('opens one project per device, the most recent one', () => {
+    const older = { ...withSuccess('old', now - 2 * day), target: 'same' };
+    const newer = { ...withSuccess('new', now - day), target: 'same' };
+    expect(reconnectable([older, newer], () => true, now).map((p) => p.id)).toEqual(['new']);
   });
 });

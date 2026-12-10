@@ -73,7 +73,18 @@
     "reinstallServiceHint": "Перевстановлює службу версією з цього комп’ютера. Проєкти та розмови зберігаються.",
     "stopService": "Зупинити віддалену службу",
     "stopServiceHint": "Закриє це вікно та завершить роботу, що виконується на хості.",
-    "serviceActionFailed": "Віддалена служба не відповіла."
+    "serviceActionFailed": "Віддалена служба не відповіла.",
+    "currentConnection": "Поточне",
+    "defaultConnection": "За умовчанням",
+    "otherConnections": "Інші збережені підключення",
+    "makeDefault": "Зробити основним",
+    "copyDeviceId": "Скопіювати ID пристрою",
+    "lastSucceeded": "Останній успіх {{date}}",
+    "preferences": "Налаштування",
+    "hideDeviceName": "Приховувати назву пристрою в рядках проєктів",
+    "hideDeviceNameHint": "Приховано в рядках проєктів на бічній панелі; під час наведення все одно видно.",
+    "reconnectOnStart": "Перепідключатися під час запуску",
+    "reconnectOnStartHint": "Відкриває пристрої, які підключалися за останні 7 днів. Діє з наступного запуску."
   },
   "promptExamplesHint": "Спробуйте ці інструкції",
   "defaultPrompts": {

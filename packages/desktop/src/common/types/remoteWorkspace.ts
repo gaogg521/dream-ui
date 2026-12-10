@@ -53,6 +53,12 @@ export type RemoteDeviceFacts = {
   user?: string;
   /** Core release running on the host, e.g. `v0.1.113-glibc-2.28`. */
   coreVersion?: string;
+  /**
+   * Stable id for the machine, derived on the host from its machine-id. systemd requires
+   * that value be treated as confidential and never used directly, so the host hashes it
+   * and the raw one never crosses the connection.
+   */
+  deviceId?: string;
 };
 export type RemoteWorkspaceResult =
   | { ok: true; credentialSaved?: boolean; device?: RemoteDeviceFacts }

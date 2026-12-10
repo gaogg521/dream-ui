@@ -73,7 +73,18 @@
     "reinstallServiceHint": "Reinstala o serviço com a versão deste computador. Projetos e conversas são mantidos.",
     "stopService": "Parar o serviço remoto",
     "stopServiceHint": "Fecha esta janela e encerra o trabalho em execução no host.",
-    "serviceActionFailed": "O serviço remoto não respondeu."
+    "serviceActionFailed": "O serviço remoto não respondeu.",
+    "currentConnection": "Atual",
+    "defaultConnection": "Padrão",
+    "otherConnections": "Outras conexões salvas",
+    "makeDefault": "Definir como padrão",
+    "copyDeviceId": "Copiar ID do dispositivo",
+    "lastSucceeded": "Último sucesso em {{date}}",
+    "preferences": "Preferências",
+    "hideDeviceName": "Ocultar o nome do dispositivo nas linhas de projeto",
+    "hideDeviceNameHint": "Oculto nas linhas de projeto da barra lateral; ao passar o cursor ainda aparece.",
+    "reconnectOnStart": "Reconectar ao iniciar",
+    "reconnectOnStartHint": "Reabre dispositivos conectados nos últimos 7 dias. Vale a partir do próximo início."
   },
   "promptExamplesHint": "Experimente estas instruções",
   "defaultPrompts": {

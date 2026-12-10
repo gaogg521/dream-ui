@@ -16,7 +16,76 @@ export type SavedRemoteWorkspaceProfile = RemoteWorkspaceProfile & {
   recentLog?: RemoteConnectionLog[];
   conversations?: RemoteWorkspaceConversation[];
   device?: RemoteDeviceFacts;
+  /** The connection this device opens by default when more than one is saved for it. */
+  isDefault?: boolean;
 };
+
+const preferencesKey = 'onework.remoteWorkspacePreferences';
+
+export const remotePreferencesChanged = 'onework:remote-preferences-changed';
+
+export type RemoteWorkspacePreferences = {
+  /** Leave the device name off project rows in the sidebar; hovering still shows it. */
+  hideDeviceNameOnProjects: boolean;
+  /** Reconnect devices seen online recently when the app starts. */
+  reconnectOnStart: boolean;
+};
+
+/**
+ * Off by default, deliberately. Reconnecting reaches out over SSH and starts a Core on
+ * someone else's machine; doing that unasked the first time an existing install launches
+ * would be a surprise, so it stays something a person turns on.
+ */
+const preferenceDefaults: RemoteWorkspacePreferences = {
+  hideDeviceNameOnProjects: false,
+  reconnectOnStart: false,
+};
+
+export function readRemotePreferences(): RemoteWorkspacePreferences {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(preferencesKey) ?? '{}');
+    if (!stored || typeof stored !== 'object') return preferenceDefaults;
+    const saved = stored as Partial<RemoteWorkspacePreferences>;
+    return {
+      hideDeviceNameOnProjects:
+        typeof saved.hideDeviceNameOnProjects === 'boolean'
+          ? saved.hideDeviceNameOnProjects
+          : preferenceDefaults.hideDeviceNameOnProjects,
+      reconnectOnStart:
+        typeof saved.reconnectOnStart === 'boolean' ? saved.reconnectOnStart : preferenceDefaults.reconnectOnStart,
+    };
+  } catch {
+    return preferenceDefaults;
+  }
+}
+
+export function saveRemotePreferences(preferences: RemoteWorkspacePreferences): void {
+  localStorage.setItem(preferencesKey, JSON.stringify(preferences));
+  window.dispatchEvent(new Event(remotePreferencesChanged));
+}
+
+/**
+ * Key that decides which saved connections belong to the same machine.
+ *
+ * The id the host derives for itself is the only one that holds when the same machine is
+ * saved twice under different spellings -- an SSH config alias and the address it resolves
+ * to are one device, and were two cards before. Everything else falls back to the address.
+ */
+export function deviceKey(profile: SavedRemoteWorkspaceProfile): string {
+  if (profile.device?.deviceId) return 'id:' + profile.device.deviceId;
+  return JSON.stringify([
+    profile.kind ?? 'ssh',
+    profile.target,
+    profile.port ?? (profile.kind === undefined || profile.kind === 'ssh' ? 22 : null),
+    profile.dockerEngine?.kind,
+    profile.dockerEngine?.name,
+  ]);
+}
+
+/** Saved connections to one device, told apart by how the host is addressed. */
+export function connectionKey(profile: SavedRemoteWorkspaceProfile): string {
+  return JSON.stringify([profile.kind ?? 'ssh', profile.target, profile.port ?? null, profile.dockerEngine?.name]);
+}
 
 export type RemoteConnectionLog =
   | { at: number; stage: RemoteWorkspaceStage }

@@ -73,7 +73,18 @@
     "reinstallServiceHint": "用本机版本重新安装，保留项目和会话。",
     "stopService": "停止远端服务",
     "stopServiceHint": "会关闭当前窗口，并结束远端正在运行的任务。",
-    "serviceActionFailed": "远端服务没有响应。"
+    "serviceActionFailed": "远端服务没有响应。",
+    "currentConnection": "当前",
+    "defaultConnection": "默认",
+    "otherConnections": "其他已保存连接",
+    "makeDefault": "设为默认连接",
+    "copyDeviceId": "复制设备 ID",
+    "lastSucceeded": "上次成功 {{date}}",
+    "preferences": "偏好设置",
+    "hideDeviceName": "隐藏项目行设备名",
+    "hideDeviceNameHint": "在侧边栏的项目行中隐藏远程设备名，悬停仍可查看。",
+    "reconnectOnStart": "启动时自动重连",
+    "reconnectOnStartHint": "启动时自动重连最近 7 天内连接成功过的设备。修改在下次启动时生效。"
   },
   "promptExamplesHint": "试试这些指令",
   "defaultPrompts": {

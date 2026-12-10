@@ -73,7 +73,18 @@
     "reinstallServiceHint": "Réinstalle le service avec la version de cet ordinateur. Les projets et les conversations sont conservés.",
     "stopService": "Arrêter le service distant",
     "stopServiceHint": "Ferme cette fenêtre et met fin au travail en cours sur l'hôte.",
-    "serviceActionFailed": "Le service distant n'a pas répondu."
+    "serviceActionFailed": "Le service distant n'a pas répondu.",
+    "currentConnection": "Actuelle",
+    "defaultConnection": "Par défaut",
+    "otherConnections": "Autres connexions enregistrées",
+    "makeDefault": "Définir par défaut",
+    "copyDeviceId": "Copier l'ID de l'appareil",
+    "lastSucceeded": "Dernière réussite {{date}}",
+    "preferences": "Préférences",
+    "hideDeviceName": "Masquer le nom de l'appareil sur les lignes de projet",
+    "hideDeviceNameHint": "Masqué dans les lignes de projet de la barre latérale ; le survol le montre toujours.",
+    "reconnectOnStart": "Se reconnecter au démarrage",
+    "reconnectOnStartHint": "Rouvre les appareils connectés ces 7 derniers jours. Effectif au prochain démarrage."
   },
   "promptExamplesHint": "Essayez ces exemples de prompts :",
   "defaultPrompts": {

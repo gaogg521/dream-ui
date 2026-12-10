@@ -73,7 +73,18 @@
     "reinstallServiceHint": "Hizmeti bu bilgisayardaki sürümle yeniden kurar. Projeler ve sohbetler korunur.",
     "stopService": "Uzak hizmeti durdur",
     "stopServiceHint": "Bu pencereyi kapatır ve sunucuda süren işleri sonlandırır.",
-    "serviceActionFailed": "Uzak hizmet yanıt vermedi."
+    "serviceActionFailed": "Uzak hizmet yanıt vermedi.",
+    "currentConnection": "Geçerli",
+    "defaultConnection": "Varsayılan",
+    "otherConnections": "Kayıtlı diğer bağlantılar",
+    "makeDefault": "Varsayılan yap",
+    "copyDeviceId": "Cihaz kimliğini kopyala",
+    "lastSucceeded": "Son başarı {{date}}",
+    "preferences": "Tercihler",
+    "hideDeviceName": "Proje satırlarında cihaz adını gizle",
+    "hideDeviceNameHint": "Kenar çubuğundaki proje satırlarında gizlenir; üzerine gelince yine görünür.",
+    "reconnectOnStart": "Başlangıçta yeniden bağlan",
+    "reconnectOnStartHint": "Son 7 günde bağlanan cihazları yeniden açar. Sonraki başlangıçta geçerli olur."
   },
   "promptExamplesHint": "Bu talimatları deneyin",
   "defaultPrompts": {

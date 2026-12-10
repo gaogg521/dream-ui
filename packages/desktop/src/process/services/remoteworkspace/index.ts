@@ -295,7 +295,10 @@ async function openWorkspace(
     signal.throwIfAborted();
     workspace.ready = true;
     if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, connectedIds());
-    return { ok: true, device: { hostname: runtime.hostname, user: runtime.user, coreVersion: slot } };
+    return {
+      ok: true,
+      device: { hostname: runtime.hostname, user: runtime.user, deviceId: runtime.deviceId, coreVersion: slot },
+    };
   } catch (error) {
     if (contents && !contents.isDestroyed()) contents.close();
     cleanup();

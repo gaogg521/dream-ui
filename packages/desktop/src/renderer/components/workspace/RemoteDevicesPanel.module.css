@@ -293,3 +293,72 @@
   line-height: 1.4;
   color: var(--text-secondary);
 }
+
+.connectionLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.protocolBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: rgba(var(--primary-6), 0.12);
+  color: rgb(var(--primary-6));
+}
+
+.connectionAddress {
+  font-family: var(--font-mono, monospace);
+}
+
+.tag {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: var(--fill-2);
+}
+
+.copyId {
+  margin-inline-start: auto;
+}
+
+.otherConnections {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.otherConnections > summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.lastSuccess {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.preference {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+}
+
+.preferenceText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.preferenceHint {
+  font-size: 12px;
+  color: var(--text-secondary);
+}

@@ -7,13 +7,31 @@ import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
 import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
 import { useRemoteConnectionTask } from './remoteConnectionTask';
 import RemoteProjectConversations from './RemoteProjectConversations';
-import { readRemoteProfiles, remoteProfilesChanged, remoteStageKeys } from './remoteWorkspaceProfiles';
+import { reconnectOnStart } from './remoteReconnectOnStart';
+import {
+  readRemotePreferences,
+  readRemoteProfiles,
+  remotePreferencesChanged,
+  remoteProfilesChanged,
+  remoteStageKeys,
+} from './remoteWorkspaceProfiles';
 import styles from './RemoteSidebarProjects.module.css';
 
 export default function RemoteSidebarProjects() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const bridge = window.remoteWorkspace;
+  const [preferences, setPreferences] = useState(readRemotePreferences);
+  useEffect(() => {
+    const refresh = () => setPreferences(readRemotePreferences());
+    window.addEventListener(remotePreferencesChanged, refresh);
+    return () => window.removeEventListener(remotePreferencesChanged, refresh);
+  }, []);
+  // Once per app start, from the one component that is always mounted alongside the
+  // remote projects it reopens. Deliberately not awaited: startup must not wait on SSH.
+  useEffect(() => {
+    void reconnectOnStart();
+  }, []);
   const [profiles, setProfiles] = useState(readRemoteProfiles);
   const [openIds, setOpenIds] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ profileId: string; editOnly?: boolean; conversationId?: string }>();
@@ -74,7 +92,9 @@ export default function RemoteSidebarProjects() {
                     <Server size={15} aria-hidden />
                     <span className={styles.label}>
                       <strong>{directory}</strong>
-                      <span>{address}</span>
+                      {/* The device name is still on the row's title, so hiding it here
+                          trades a glance for a hover rather than losing the information. */}
+                      {!preferences.hideDeviceNameOnProjects && <span>{address}</span>}
                     </span>
                     {running ? (
                       <Spin size={13} />

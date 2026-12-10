@@ -1,15 +1,20 @@
-import { Button, Dropdown, Input, Menu, Message, Modal } from '@arco-design/web-react';
+import { Button, Dropdown, Input, Menu, Message, Modal, Switch } from '@arco-design/web-react';
 import { Down, FolderOpen, MoreOne, Plus, Search, Server } from '@icon-park/react';
 import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
 import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
 import {
+  connectionKey,
+  deviceKey,
   readRemoteProfiles,
+  readRemotePreferences,
   remoteFailureMessage,
   remoteProfilesChanged,
   remoteStageKeys,
+  remotePreferencesChanged,
   saveRemoteProfiles,
+  saveRemotePreferences,
   type SavedRemoteWorkspaceProfile,
 } from './remoteWorkspaceProfiles';
 import type { RemoteDeviceFacts, RemoteServiceAction } from '@/common/types/remoteWorkspace';
@@ -26,18 +31,39 @@ const serviceLabels = {
 function groupByDevice(profiles: SavedRemoteWorkspaceProfile[]) {
   const groups = new Map<string, SavedRemoteWorkspaceProfile[]>();
   for (const profile of profiles) {
-    const key = JSON.stringify([
-      profile.kind ?? 'ssh',
-      profile.target,
-      profile.port ?? (profile.kind === undefined || profile.kind === 'ssh' ? 22 : null),
-      profile.dockerEngine?.kind,
-      profile.dockerEngine?.name,
-    ]);
+    const key = deviceKey(profile);
     const group = groups.get(key);
     if (group) group.push(profile);
     else groups.set(key, [profile]);
   }
   return [...groups].map(([key, projects]) => ({ key, projects }));
+}
+
+/**
+ * Splits a device's saved profiles into the connection in play and the rest.
+ *
+ * `current` is the connection an open workspace is using, otherwise the one marked
+ * default, otherwise the most recently attempted — the same order a person reads the card
+ * in. The others collapse out of the way instead of sitting among the projects.
+ */
+function splitConnections(projects: SavedRemoteWorkspaceProfile[], openIds: string[]) {
+  const byConnection = new Map<string, SavedRemoteWorkspaceProfile[]>();
+  for (const profile of projects) {
+    const key = connectionKey(profile);
+    byConnection.set(key, [...(byConnection.get(key) ?? []), profile]);
+  }
+  const connections = [...byConnection].map(([key, members]) => ({
+    key,
+    members,
+    open: members.some((profile) => openIds.includes(profile.id)),
+    isDefault: members.some((profile) => profile.isDefault),
+    lastAttempt: Math.max(...members.map((profile) => profile.recentLog?.at(-1)?.at ?? 0)),
+  }));
+  const current =
+    connections.find((connection) => connection.open) ??
+    connections.find((connection) => connection.isDefault) ??
+    [...connections].sort((a, b) => b.lastAttempt - a.lastAttempt)[0];
+  return { current, others: connections.filter((connection) => connection !== current) };
 }
 
 function RemoteDeviceRow({
@@ -89,6 +115,23 @@ function RemoteDeviceRow({
   // resolved to is exactly what people get wrong when a connection is refused.
   const facts = projects.reduce<RemoteDeviceFacts | undefined>((best, profile) => best ?? profile.device, undefined);
   const title = facts?.hostname ? (facts.user ? `${facts.hostname} · ${facts.user}` : facts.hostname) : address;
+  const { current, others } = splitConnections(projects, openIds);
+  // One connection per device is the default; marking a new one clears the old mark on
+  // this device only, so two devices never fight over a single flag.
+  const makeDefault = (members: SavedRemoteWorkspaceProfile[]) => {
+    const chosen = new Set(members.map((profile) => profile.id));
+    const within = new Set(projects.map((profile) => profile.id));
+    saveRemoteProfiles(
+      readRemoteProfiles().map((profile) =>
+        within.has(profile.id) ? { ...profile, isDefault: chosen.has(profile.id) } : profile
+      )
+    );
+  };
+  const currentConnection = current?.members[0] ?? device;
+  const currentAddress = currentConnection.port
+    ? `${currentConnection.target}:${currentConnection.port}`
+    : currentConnection.target;
+  const shownProjects = current?.members ?? projects;
   const header = (
     <>
       <Server theme='outline' size={17} aria-hidden />
@@ -128,9 +171,30 @@ function RemoteDeviceRow({
       </Button>
       {expanded && (
         <div className={styles.deviceContent} id={id}>
+          <p className={styles.connectionLine}>
+            <span className={styles.protocolBadge}>{protocols[device.kind ?? 'ssh']}</span>
+            <span className={styles.connectionAddress}>{currentAddress}</span>
+            {current?.open && <span className={styles.tag}>{t('guid.remoteWorkspace.currentConnection')}</span>}
+            {current?.isDefault && <span className={styles.tag}>{t('guid.remoteWorkspace.defaultConnection')}</span>}
+            {facts?.deviceId && (
+              <Button
+                size='mini'
+                type='text'
+                className={styles.copyId}
+                onClick={() =>
+                  void navigator.clipboard.writeText(facts.deviceId ?? '').then(
+                    () => Message.success(t('common.copySuccess')),
+                    () => Message.error(t('common.copyFailed'))
+                  )
+                }
+              >
+                {t('guid.remoteWorkspace.copyDeviceId')}
+              </Button>
+            )}
+          </p>
           {connected && <h4 className={styles.subheading}>{t('guid.remoteWorkspace.recentProjects')}</h4>}
           <ul className={styles.rows}>
-            {projects.map((profile) => {
+            {shownProjects.map((profile) => {
               const projectOpen = openIds.includes(profile.id);
               const failure = profile.lastResult && profile.lastResult !== 'success' ? profile.lastResult : undefined;
               return (
@@ -221,6 +285,50 @@ function RemoteDeviceRow({
               );
             })}
           </ul>
+          {others.length > 0 && (
+            <details className={styles.otherConnections}>
+              <summary>
+                {t('guid.remoteWorkspace.otherConnections')} <span>{others.length}</span>
+              </summary>
+              <ul className={styles.rows}>
+                {others.map((connection) => {
+                  const [first] = connection.members;
+                  const otherAddress = first.port ? `${first.target}:${first.port}` : first.target;
+                  const lastSuccess = connection.members
+                    .flatMap((profile) => profile.recentLog ?? [])
+                    .filter((entry) => 'result' in entry && entry.result === 'success')
+                    .map((entry) => entry.at)
+                    .sort((a, b) => b - a)[0];
+                  return (
+                    <li className={styles.project} key={connection.key}>
+                      <span className={styles.protocolBadge}>{protocols[first.kind ?? 'ssh']}</span>
+                      <span className={styles.projectPath} title={otherAddress}>
+                        {otherAddress}
+                      </span>
+                      {lastSuccess !== undefined && (
+                        <span className={styles.lastSuccess}>
+                          {t('guid.remoteWorkspace.lastSucceeded', { date: date.format(lastSuccess) })}
+                        </span>
+                      )}
+                      <div className={styles.projectActions}>
+                        <Button size='small' onClick={() => onConfigure(first.id)}>
+                          {t('guid.remoteWorkspace.connect')}
+                        </Button>
+                        <Button size='small' type='text' onClick={() => onConfigure(first.id, true)}>
+                          {t('common.edit')}
+                        </Button>
+                        {!connection.isDefault && (
+                          <Button size='small' type='text' onClick={() => makeDefault(connection.members)}>
+                            {t('guid.remoteWorkspace.makeDefault')}
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          )}
           <Button
             type='text'
             className={styles.logToggle}
@@ -272,6 +380,7 @@ export default function RemoteDevicesPanel() {
   const [openIds, setOpenIds] = useState<string[]>();
   const [query, setQuery] = useState('');
   const [edit, setEdit] = useState<{ profileId?: string; editOnly?: boolean }>();
+  const [preferences, setPreferences] = useState(readRemotePreferences);
 
   useEffect(() => {
     const bridge = window.remoteWorkspace;
@@ -360,6 +469,30 @@ export default function RemoteDevicesPanel() {
           );
         })
       )}
+      <section className={styles.group} aria-label={t('guid.remoteWorkspace.preferences')}>
+        <h3 className={styles.heading}>{t('guid.remoteWorkspace.preferences')}</h3>
+        {(
+          [
+            ['hideDeviceNameOnProjects', 'hideDeviceName', 'hideDeviceNameHint'],
+            ['reconnectOnStart', 'reconnectOnStart', 'reconnectOnStartHint'],
+          ] as const
+        ).map(([key, label, hint]) => (
+          <label className={styles.preference} key={key}>
+            <span className={styles.preferenceText}>
+              <span>{t(`guid.remoteWorkspace.${label}`)}</span>
+              <span className={styles.preferenceHint}>{t(`guid.remoteWorkspace.${hint}`)}</span>
+            </span>
+            <Switch
+              checked={preferences[key]}
+              onChange={(checked) => {
+                const next = { ...preferences, [key]: checked };
+                setPreferences(next);
+                saveRemotePreferences(next);
+              }}
+            />
+          </label>
+        ))}
+      </section>
       {edit && (
         <RemoteWorkspaceDialog profileId={edit.profileId} editOnly={edit.editOnly} onClose={() => setEdit(undefined)} />
       )}
