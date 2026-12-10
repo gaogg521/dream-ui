@@ -4,6 +4,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
 import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
+import { connectRemoteProject } from './remoteConnectionTask';
 import {
   connectionKey,
   deviceKey,
@@ -94,7 +95,13 @@ function RemoteDeviceRow({
     const confirmed = action === 'restart';
     const act = async () => {
       const ok = await window.remoteWorkspace?.remoteService(profile.id, action);
-      if (!ok) Message.error(t('guid.remoteWorkspace.serviceActionFailed'));
+      if (!ok) {
+        Message.error(t('guid.remoteWorkspace.serviceActionFailed'));
+        return;
+      }
+      // Restarting and reinstalling close the window along with the Core they replace,
+      // so bring the workspace back rather than leaving the person to reopen it by hand.
+      if (action !== 'stop') await connectRemoteProject(profile);
     };
     // Stopping and reinstalling close the open window and end work running on the host,
     // so they ask first; restarting is recoverable on its own.
@@ -115,6 +122,9 @@ function RemoteDeviceRow({
   // resolved to is exactly what people get wrong when a connection is refused.
   const facts = projects.reduce<RemoteDeviceFacts | undefined>((best, profile) => best ?? profile.device, undefined);
   const title = facts?.hostname ? (facts.user ? `${facts.hostname} · ${facts.user}` : facts.hostname) : address;
+  // The release slot carries the baseline it was built for (`v0.1.113-glibc-2.28`),
+  // which says nothing to someone reading a device card; the full value stays on hover.
+  const coreVersion = facts?.coreVersion?.replace(/-glibc-[\d.]+$/, '');
   const { current, others } = splitConnections(projects, openIds);
   // One connection per device is the default; marking a new one clears the old mark on
   // this device only, so two devices never fight over a single flag.
@@ -139,11 +149,11 @@ function RemoteDeviceRow({
         <span className={styles.address} title={title}>
           {title}
         </span>
-        <span className={styles.directory}>
+        <span className={styles.directory} title={facts?.coreVersion}>
           {protocols[device.kind ?? 'ssh']}
           {facts?.hostname ? ` · ${address}` : ''}
           {device.dockerEngine?.name ? ` · ${device.dockerEngine.name}` : ''}
-          {facts?.coreVersion ? ` · ${facts.coreVersion}` : ''}
+          {coreVersion ? ` · ${coreVersion}` : ''}
         </span>
       </span>
       <span className={styles.projectCount} title={t('guid.remoteWorkspace.recentProjects')}>

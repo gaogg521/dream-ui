@@ -517,6 +517,16 @@ describe('grouping saved connections into devices', () => {
     expect(deviceKey(alias)).toBe(deviceKey(address));
   });
 
+  it('ignores the reported id for WSL and Docker, which are addressed by a local name', () => {
+    // A container's machine-id usually comes from its image or is minted per container,
+    // so grouping on it would split the card in two on every rebuild.
+    const container = { id: 'a', kind: 'docker' as const, target: 'web', directory: '/x', device: facts };
+    const other = { id: 'b', kind: 'docker' as const, target: 'api', directory: '/x', device: facts };
+    expect(deviceKey(container)).not.toBe(deviceKey(other));
+    const distro = { id: 'c', kind: 'wsl' as const, target: 'Ubuntu', directory: '/x', device: facts };
+    expect(deviceKey(distro)).not.toBe(deviceKey({ ...distro, id: 'd', target: 'Debian' }));
+  });
+
   it('falls back to the address when the host never reported an id', () => {
     expect(deviceKey({ id: 'a', target: 'host-a', directory: '/x' })).not.toBe(
       deviceKey({ id: 'b', target: 'host-b', directory: '/x' })

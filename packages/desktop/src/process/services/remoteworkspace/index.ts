@@ -486,9 +486,11 @@ export function registerRemoteWorkspace(
     const workspace = workspaces.get(id);
     if (!workspace) return false;
     const { service } = workspace;
-    // Stopping or reinstalling pulls the Core out from under the open window, so close it
-    // first rather than leaving a view pointed at a port that is about to go away.
-    if (action !== 'restart') workspace.view.webContents.close();
+    // Every action pulls the Core out from under the open window. A restart is no
+    // exception: the Core binds an ephemeral port, so the one that comes back is not the
+    // one this window's SSH forward points at (measured: 34325 -> 39791). Close the view
+    // rather than leave it aimed at a dead port; the caller reconnects afterwards.
+    workspace.view.webContents.close();
     return service(action);
   });
   ipcMain.on(REMOTE_WORKSPACE_IDENTITY, (event) => {

@@ -72,7 +72,12 @@ export function saveRemotePreferences(preferences: RemoteWorkspacePreferences): 
  * to are one device, and were two cards before. Everything else falls back to the address.
  */
 export function deviceKey(profile: SavedRemoteWorkspaceProfile): string {
-  if (profile.device?.deviceId) return 'id:' + profile.device.deviceId;
+  // SSH only. A WSL distro and a Docker container are already addressed by a name that is
+  // unique on this machine, and a container's machine-id usually comes from its image or
+  // is minted per container -- grouping on it would split one card in two every rebuild
+  // and orphan the old one.
+  const ssh = !profile.kind || profile.kind === 'ssh';
+  if (ssh && profile.device?.deviceId) return 'id:' + profile.device.deviceId;
   return JSON.stringify([
     profile.kind ?? 'ssh',
     profile.target,
