@@ -917,7 +917,7 @@ const SendBox: React.FC<{
               conversationExport.showMenu();
             }}
           >
-            {t('common.back')}
+            {t('common.goBack')}
           </Button>
           <Button
             size='small'

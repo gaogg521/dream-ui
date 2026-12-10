@@ -354,10 +354,10 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
 
   if (collapsed) {
     return (
-      <div className={styles.root}>
+      <div className={`${styles.root} ${styles.rootCollapsed}`}>
         <Dropdown droplist={menu} trigger='click' position='tr'>
-          <div className={styles.trigger} style={{ justifyContent: 'center', padding: '8px 0' }}>
-            <Avatar size={28} style={{ backgroundColor: 'rgb(var(--primary-6))' }}>
+          <div className={styles.trigger} style={{ justifyContent: 'center', padding: '4px 0' }}>
+            <Avatar size={26} style={{ backgroundColor: 'rgb(var(--primary-6))' }}>
               {avatarSeed}
             </Avatar>
           </div>
@@ -369,8 +369,8 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
   return (
     <div className={styles.root}>
       <Dropdown droplist={menu} trigger='click' position='tr'>
-        <div className={styles.trigger}>
-          <Avatar size={32} className={styles.avatar} style={{ backgroundColor: 'rgb(var(--primary-6))' }}>
+        <div className={styles.trigger} data-testid='sider-identity-trigger'>
+          <Avatar size={26} className={styles.avatar} style={{ backgroundColor: 'rgb(var(--primary-6))' }}>
             {loading ? '…' : avatarSeed}
           </Avatar>
           <div className={styles.meta}>

@@ -182,7 +182,7 @@ const MobileActionSheet: React.FC<MobileActionSheetProps> = ({ open, onClose, ti
               <div className={styles.subbar}>
                 <button className={styles.back} onClick={() => setActiveSubKey(null)} type='button'>
                   <Left theme='outline' size='16' />
-                  <span>{t('common.back', { defaultValue: 'Back' })}</span>
+                  <span>{t('common.goBack', { defaultValue: 'Back' })}</span>
                 </button>
                 <div className={styles.subtitle}>{renderedSub.title}</div>
               </div>

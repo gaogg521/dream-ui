@@ -227,7 +227,7 @@
     "minute_short": "m",
     "second_short": "s"
   },
-  "goBack": "Back",
+  "goBack": "Volver",
   "selectedCount": "{{count}} seleccionado(s)",
   "selectedSkills": "Habilidades seleccionadas",
   "fileAttach.addReferenceImage": "Añadir imagen de referencia",

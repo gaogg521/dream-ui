@@ -4,11 +4,12 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@arco-design/web-react';
+import { Popover, Tooltip } from '@arco-design/web-react';
 import { IconMoonFill, IconSunFill } from '@arco-design/web-react/icon';
 import { CloseOne, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
+import WorkspaceIdentityEntry from '../WorkspaceIdentityEntry';
 import type { ThemeAppearance } from '@/common/theme/types';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import {
@@ -70,6 +71,10 @@ const THEME_SWATCHES: ThemeSwatch[] = [
   },
 ];
 
+/** Square icon affordance shared by every action in the footer row. */
+const FOOTER_ACTION_CLASS =
+  'size-28px shrink-0 flex items-center justify-center rd-0.5rem cursor-pointer transition-colors';
+
 const SiderFooter: React.FC<SiderFooterProps> = ({
   isMobile,
   isSettings,
@@ -83,6 +88,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   onLogoutClick,
 }) => {
   const { t } = useTranslation();
+  const [themePanelOpen, setThemePanelOpen] = useState(false);
 
   const [currentTheme, setCurrentTheme] = useState<ThemeSwatch>(() => {
     const saved = readStoredOneThemePresetId();
@@ -128,151 +134,154 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     onThemeToggle();
   }, [applySwatch, currentTheme, onThemeToggle, theme]);
 
-  const settingsIcon = (
-    <SettingTwo
-      theme='outline'
-      size='16'
-      fill='currentColor'
-      className='block leading-none'
-      style={{ lineHeight: 0 }}
-    />
+  const appearanceLabel = theme === 'dark' ? t('settings.darkMode') : t('settings.lightMode');
+  const appearanceToggleLabel = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
+  const themeTooltip = `${t('settings.theme')} · ${appearanceLabel}`;
+
+  // Theme picker: the light/dark switch plus the preset swatches used to be a
+  // permanently expanded row of their own at the bottom of the sidebar. They
+  // are a once-in-a-while choice, so they live behind this single icon now and
+  // the footer gets back the vertical space.
+  const themePanel = (
+    <div className='flex flex-col gap-10px' style={{ minWidth: 172 }}>
+      <div
+        role='button'
+        tabIndex={0}
+        onClick={() => {
+          handleLightDarkClick();
+          setThemePanelOpen(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            handleLightDarkClick();
+            setThemePanelOpen(false);
+          }
+        }}
+        className='h-30px flex items-center gap-8px px-6px rd-0.5rem cursor-pointer transition-colors hover:bg-fill-3 active:bg-fill-4'
+        aria-label={appearanceToggleLabel}
+      >
+        {theme === 'dark' ? (
+          <IconSunFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
+        ) : (
+          <IconMoonFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
+        )}
+        <span className='text-13px text-t-primary'>{appearanceToggleLabel}</span>
+      </div>
+      <div className='flex items-center gap-6px px-6px pb-2px'>
+        {THEME_SWATCHES.map((th) => (
+          <Tooltip key={th.id} content={th.label} position='top' mini>
+            <div
+              onClick={() => handleSelectTheme(th)}
+              data-theme-swatch={th.id}
+              style={{
+                width: 16,
+                height: 16,
+                borderRadius: '50%',
+                background: th.gradient,
+                cursor: 'pointer',
+                border:
+                  currentTheme.id === th.id
+                    ? `2px solid ${th.theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.9)'}`
+                    : `2px solid rgba(128,128,128,0.2)`,
+                boxShadow:
+                  currentTheme.id === th.id ? `0 0 0 1px rgba(255,255,255,0.2), 0 0 6px rgba(255,255,255,0.2)` : 'none',
+                transition: 'all 0.15s ease',
+                flexShrink: 0,
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.transform = 'scale(1.25)';
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
+              }}
+            />
+          </Tooltip>
+        ))}
+      </div>
+    </div>
   );
 
-  // On a settings route the way out now lives in the titlebar (top-left), where
-  // people look for it; keep the row only for what still belongs here.
-  const showSettingsRow = !isSettings || Boolean(showLogout && onLogoutClick);
-
   return (
-    <div className='shrink-0 sider-footer mt-auto pt-8px pb-8px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
-      <div className='flex flex-col gap-2px'>
-        {showSettingsRow && (
-          <div className={classNames('flex', collapsed ? 'flex-col gap-2px' : 'items-center gap-2px')}>
-            {!isSettings && (
-              <Tooltip {...siderTooltipProps} content={t('common.settings')} position='right'>
-                <div
-                  onClick={onSettingsClick}
-                  className={classNames(
-                    'group h-34px flex items-center rd-0.5rem cursor-pointer transition-colors',
-                    collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-8px pl-10px pr-8px',
-                    isMobile && 'sider-footer-btn-mobile',
-                    'hover:bg-fill-3 active:bg-fill-4'
-                  )}
-                >
-                  <span className='size-22px flex items-center justify-center shrink-0 text-t-secondary'>
-                    {settingsIcon}
-                  </span>
-                  <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                    {t('common.settings')}
-                  </span>
-                </div>
-              </Tooltip>
+    <div className='shrink-0 sider-footer mt-auto px-6px py-4px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
+      <div className={classNames('flex gap-2px', collapsed ? 'flex-col items-center' : 'items-center')}>
+        <WorkspaceIdentityEntry collapsed={collapsed} />
+
+        <Popover
+          content={themePanel}
+          trigger='click'
+          position={collapsed ? 'right' : 'tr'}
+          popupVisible={themePanelOpen}
+          onVisibleChange={setThemePanelOpen}
+        >
+          <div
+            role='button'
+            tabIndex={0}
+            aria-label={themeTooltip}
+            title={themeTooltip}
+            data-testid='sider-footer-theme'
+            className={classNames(
+              FOOTER_ACTION_CLASS,
+              'text-t-secondary hover:bg-fill-3 active:bg-fill-4',
+              isMobile && 'sider-footer-btn-mobile'
             )}
-            {showLogout && onLogoutClick && (
-              <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='right'>
-                <div
-                  onClick={onLogoutClick}
-                  className={classNames(
-                    'h-32px flex items-center rd-0.5rem cursor-pointer transition-colors hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
-                    collapsed ? 'w-full justify-center' : 'flex-1 min-w-0 justify-start gap-10px px-14px',
-                    isMobile && 'sider-footer-btn-mobile'
-                  )}
-                >
-                  <span className='size-20px flex items-center justify-center shrink-0'>
-                    <CloseOne
-                      theme='outline'
-                      size='16'
-                      fill={iconColors.primary}
-                      className='block leading-none'
-                      style={{ lineHeight: 0 }}
-                    />
-                  </span>
-                  <span className='collapsed-hidden text-t-primary text-14px font-[500] leading-24px truncate'>
-                    {t('settings.googleLogout')}
-                  </span>
-                </div>
-              </Tooltip>
+          >
+            {theme === 'dark' ? (
+              <IconSunFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
+            ) : (
+              <IconMoonFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
             )}
           </div>
-        )}
+        </Popover>
 
-        <div
-          className={classNames(
-            'flex items-center justify-between py-6px rd-0.5rem',
-            collapsed ? 'justify-center px-0' : 'px-10px',
-            isMobile && 'sider-footer-btn-mobile'
-          )}
-        >
-          <Tooltip
-            {...siderTooltipProps}
-            content={theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode')}
-            position='right'
+        <Tooltip {...siderTooltipProps} content={t('common.settings')} position='top'>
+          <div
+            onClick={onSettingsClick}
+            role='button'
+            tabIndex={0}
+            aria-label={t('common.settings')}
+            data-testid='sider-footer-settings'
+            className={classNames(
+              FOOTER_ACTION_CLASS,
+              'text-t-secondary',
+              isSettings ? 'bg-fill-3 text-t-primary' : 'hover:bg-fill-3 active:bg-fill-4',
+              isMobile && 'sider-footer-btn-mobile'
+            )}
           >
+            <SettingTwo
+              theme='outline'
+              size='16'
+              fill='currentColor'
+              className='block leading-none'
+              style={{ lineHeight: 0 }}
+            />
+          </div>
+        </Tooltip>
+
+        {showLogout && onLogoutClick && (
+          <Tooltip {...siderTooltipProps} content={t('settings.googleLogout')} position='top'>
             <div
-              onClick={handleLightDarkClick}
-              className='flex items-center gap-6px cursor-pointer hover:opacity-80 transition-opacity'
-              aria-label={theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode')}
-            >
-              {theme === 'dark' ? (
-                <IconSunFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
-              ) : (
-                <IconMoonFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
+              onClick={onLogoutClick}
+              role='button'
+              tabIndex={0}
+              aria-label={t('settings.googleLogout')}
+              data-testid='sider-footer-logout'
+              className={classNames(
+                FOOTER_ACTION_CLASS,
+                'hover:bg-[rgba(var(--primary-6),0.14)] active:bg-fill-2',
+                isMobile && 'sider-footer-btn-mobile'
               )}
-              <span className='collapsed-hidden text-12px text-t-secondary'>
-                {theme === 'dark' ? t('settings.darkMode') : t('settings.lightMode')}
-              </span>
+            >
+              <CloseOne
+                theme='outline'
+                size='16'
+                fill={iconColors.primary}
+                className='block leading-none'
+                style={{ lineHeight: 0 }}
+              />
             </div>
           </Tooltip>
-
-          {!collapsed ? (
-            <div className='collapsed-hidden flex items-center gap-4px'>
-              {THEME_SWATCHES.map((th) => (
-                <Tooltip key={th.id} content={th.label} position='top' mini>
-                  <div
-                    onClick={() => handleSelectTheme(th)}
-                    style={{
-                      width: 14,
-                      height: 14,
-                      borderRadius: '50%',
-                      background: th.gradient,
-                      cursor: 'pointer',
-                      border:
-                        currentTheme.id === th.id
-                          ? `2px solid ${th.theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.9)'}`
-                          : `2px solid rgba(128,128,128,0.2)`,
-                      boxShadow:
-                        currentTheme.id === th.id
-                          ? `0 0 0 1px rgba(255,255,255,0.2), 0 0 6px rgba(255,255,255,0.2)`
-                          : 'none',
-                      transition: 'all 0.15s ease',
-                      flexShrink: 0,
-                    }}
-                    onMouseEnter={(e) => {
-                      (e.currentTarget as HTMLElement).style.transform = 'scale(1.25)';
-                    }}
-                    onMouseLeave={(e) => {
-                      (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
-                    }}
-                  />
-                </Tooltip>
-              ))}
-            </div>
-          ) : (
-            <Tooltip content={currentTheme.label} position='right' mini>
-              <div
-                style={{
-                  width: 14,
-                  height: 14,
-                  borderRadius: '50%',
-                  background: currentTheme.gradient,
-                  border:
-                    currentTheme.theme === 'light' ? '2px solid rgba(0,0,0,0.6)' : '2px solid rgba(255,255,255,0.9)',
-                  boxShadow: '0 0 0 1px rgba(255,255,255,0.2), 0 0 6px rgba(255,255,255,0.2)',
-                  flexShrink: 0,
-                }}
-              />
-            </Tooltip>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

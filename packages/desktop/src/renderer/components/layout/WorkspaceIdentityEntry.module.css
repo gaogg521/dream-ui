@@ -1,5 +1,13 @@
+/* The identity pill shares one row with the theme and settings actions, so it
+   carries no padding of its own and simply takes the leftover width. */
 .root {
-  padding: 6px 10px 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.rootCollapsed {
+  flex: none;
+  width: 100%;
 }
 
 .trigger {
@@ -7,7 +15,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 4px 6px;
   border-radius: 8px;
   cursor: pointer;
   transition: background-color 0.15s ease;
