@@ -72,6 +72,9 @@ export async function connectRemoteProject(
         ? {
             ...entry,
             identityFile: result.ok && result.credentialSaved ? undefined : entry.identityFile,
+            // Kept from the last successful connection so the device card can name the
+            // machine while it is offline, instead of falling back to a bare address.
+            device: result.ok && result.device ? result.device : entry.device,
             lastResult,
             recentLog,
           }

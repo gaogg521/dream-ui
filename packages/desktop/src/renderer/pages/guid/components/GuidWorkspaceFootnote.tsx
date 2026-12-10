@@ -7,7 +7,7 @@ import { addRecentWorkspace, getRecentWorkspaces } from '@/renderer/components/w
 import { DreamInlineSearchInput } from '@/renderer/components/base';
 import { Button, Tooltip } from '@arco-design/web-react';
 import { Close, Down, Server } from '@icon-park/react';
-import RemoteWorkspaceDialog from '@renderer/components/workspace/RemoteWorkspaceDialog';
+import RemoteDevicesModal from '@renderer/components/workspace/RemoteDevicesModal';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -244,7 +244,7 @@ const GuidWorkspaceFootnote: React.FC<GuidWorkspaceFootnoteProps> = ({
 
   return (
     <div className={styles.workspaceFootnote}>
-      {remoteOpen && <RemoteWorkspaceDialog onClose={() => setRemoteOpen(false)} />}
+      {remoteOpen && <RemoteDevicesModal onClose={() => setRemoteOpen(false)} />}
       {workspaceDir ? (
         <>
           <Tooltip content={<bdi className={styles.workspaceLocation}>{workspaceLocation}</bdi>} position='top'>

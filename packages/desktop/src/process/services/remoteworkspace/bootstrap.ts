@@ -23,6 +23,11 @@ export const probe =
     'if [ -r /etc/os-release ] && command -v awk >/dev/null; then',
     '  awk -F= \'$1=="ID" || $1=="VERSION_ID" {gsub(/"/, "", $2); fields[$1]=$2} END {printf "%s:%s\\n", fields["ID"], fields["VERSION_ID"]}\' /etc/os-release',
     'else printf ":\\n"; fi',
+    // Identity of the machine, for the device card: an address alone does not tell two
+    // hosts behind the same jump box apart, and the account a blank user field resolved to
+    // is exactly what people get wrong.
+    'printf "%s\\n" "$(uname -n)"',
+    'printf "%s\\n" "$(id -un)"',
     'for candidate in "$release" "$release"-glibc-*; do',
     '  if [ -x "$candidate/dreamcore" ]; then printf "%s\\n" "${candidate##*/}"; fi',
     'done',
@@ -79,6 +84,25 @@ export const stop =
     '  sleep 1',
     'done',
     'rm -f -- "$root/pid" "$root/port"',
+  ].join('\n');
+
+/**
+ * Remove an installed release so the next connection downloads and verifies it again.
+ *
+ * Only the release is removed; `$root` keeps the workspace's data, so projects and their
+ * conversations survive. The release directory is shared by every workspace on this host
+ * that runs the same build — they each reinstall on their next launch, which is why this
+ * must never run while one of them still has a Core up.
+ */
+export const uninstall =
+  environment +
+  '\n' +
+  [
+    'case "$version" in */*|.|..|"") exit 1 ;; esac',
+    'test -d "$release" || exit 0',
+    'exec 9>"$(dirname "$release")/.install.lock"',
+    'flock -w 30 9',
+    'rm -rf -- "$release"',
   ].join('\n');
 
 export const launch =

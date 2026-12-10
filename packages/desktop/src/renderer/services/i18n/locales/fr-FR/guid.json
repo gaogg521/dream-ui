@@ -66,7 +66,14 @@
     "install": "Vérification et installation de Dream Core",
     "start": "Démarrage de l’espace de travail distant",
     "open": "Préparation de l’espace de travail",
-    "error": "Échec de la connexion à l’étape « {{step}} »"
+    "error": "Échec de la connexion à l’étape « {{step}} »",
+    "disconnectHint": "Le travail déjà en cours sur l'hôte continue.",
+    "restartService": "Redémarrer le service distant",
+    "reinstallService": "Réinstaller le service distant",
+    "reinstallServiceHint": "Réinstalle le service avec la version de cet ordinateur. Les projets et les conversations sont conservés.",
+    "stopService": "Arrêter le service distant",
+    "stopServiceHint": "Ferme cette fenêtre et met fin au travail en cours sur l'hôte.",
+    "serviceActionFailed": "Le service distant n'a pas répondu."
   },
   "promptExamplesHint": "Essayez ces exemples de prompts :",
   "defaultPrompts": {

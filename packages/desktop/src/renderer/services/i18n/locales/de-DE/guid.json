@@ -66,7 +66,14 @@
     "install": "Dream Core prüfen und installieren",
     "start": "Remote-Arbeitsbereich starten",
     "open": "Arbeitsbereich wird vorbereitet",
-    "error": "Verbindung fehlgeschlagen bei „{{step}}“"
+    "error": "Verbindung fehlgeschlagen bei „{{step}}“",
+    "disconnectHint": "Bereits laufende Arbeit auf dem Host läuft weiter.",
+    "restartService": "Remote-Dienst neu starten",
+    "reinstallService": "Remote-Dienst neu installieren",
+    "reinstallServiceHint": "Installiert den Dienst mit der Version dieses Computers neu. Projekte und Unterhaltungen bleiben erhalten.",
+    "stopService": "Remote-Dienst beenden",
+    "stopServiceHint": "Schließt dieses Fenster und beendet die auf dem Host laufende Arbeit.",
+    "serviceActionFailed": "Der Remote-Dienst hat nicht geantwortet."
   },
   "agentFallbackNotice": "{{original}} ist nicht verfügbar, stattdessen wird {{fallback}} verwendet.",
   "noAgentAvailable": "Kein Hauptagent verfügbar. Bitte bei Google anmelden oder Claude/Codex CLI installieren. Zu den Einstellungen?",

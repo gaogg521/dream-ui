@@ -2,6 +2,7 @@ export const REMOTE_WORKSPACE_CONVERSATIONS = 'remote-workspace:conversations';
 export const REMOTE_WORKSPACE_OPEN_CONVERSATION = 'remote-workspace:open-conversation';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS = 'remote-workspace:ssh-credential-status';
 export const REMOTE_WORKSPACE_DEFAULT_SSH_USER = 'remote-workspace:default-ssh-user';
+export const REMOTE_WORKSPACE_SERVICE = 'remote-workspace:service';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE = 'remote-workspace:ssh-credential-save';
 export const REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET = 'remote-workspace:ssh-credential-forget';
 export const REMOTE_WORKSPACE_CHANNEL = 'remote-workspace:connect';
@@ -45,9 +46,19 @@ export type RemoteWorkspaceFailure =
   | 'untrustedHost'
   | 'incompatibleGlibc'
   | RemoteWorkspaceStage;
+/** What the host reported about itself, for the device card. */
+export type RemoteDeviceFacts = {
+  hostname?: string;
+  /** The account the connection actually logged in as, blank user field resolved. */
+  user?: string;
+  /** Core release running on the host, e.g. `v0.1.113-glibc-2.28`. */
+  coreVersion?: string;
+};
 export type RemoteWorkspaceResult =
-  | { ok: true; credentialSaved?: boolean }
+  | { ok: true; credentialSaved?: boolean; device?: RemoteDeviceFacts }
   | { ok: false; reason: 'cancelled' | RemoteWorkspaceFailure };
+/** What a remote-service action does to the Core running on the host. */
+export type RemoteServiceAction = 'stop' | 'restart' | 'reinstall';
 
 declare global {
   interface Window {
@@ -69,6 +80,8 @@ declare global {
       active: () => Promise<RemoteWorkspaceIdentity | null>;
       onActiveChanged: (callback: (identity: RemoteWorkspaceIdentity | null) => void) => () => void;
       disconnect: (id: string) => Promise<void>;
+      /** Act on the Core running on the host behind this workspace. */
+      remoteService: (id: string, action: RemoteServiceAction) => Promise<boolean>;
       openWindows: () => Promise<string[]>;
       dockerEngines: () => Promise<RemoteDockerEngine[]>;
       dockerContainers: (engine: RemoteDockerEngine) => Promise<RemoteDockerContainersResult>;

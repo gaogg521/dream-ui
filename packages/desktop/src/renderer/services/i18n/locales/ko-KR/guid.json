@@ -66,7 +66,14 @@
     "install": "Dream Core 검증 및 설치 중",
     "start": "원격 작업 공간 시작 중",
     "open": "작업 공간 준비 중",
-    "error": "연결 실패 단계: {{step}}"
+    "error": "연결 실패 단계: {{step}}",
+    "disconnectHint": "연결을 끊어도 호스트에서 실행 중인 작업은 계속됩니다.",
+    "restartService": "원격 서비스 다시 시작",
+    "reinstallService": "원격 서비스 다시 설치",
+    "reinstallServiceHint": "이 컴퓨터의 버전으로 다시 설치합니다. 프로젝트와 대화는 유지됩니다.",
+    "stopService": "원격 서비스 중지",
+    "stopServiceHint": "이 창을 닫고 호스트에서 실행 중인 작업을 종료합니다.",
+    "serviceActionFailed": "원격 서비스가 응답하지 않습니다."
   },
   "promptExamplesHint": "이 지시를 사용해 보세요",
   "defaultPrompts": {

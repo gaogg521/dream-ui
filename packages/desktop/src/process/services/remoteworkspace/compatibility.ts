@@ -15,13 +15,20 @@ export function suitableGlibc(host: string, minimum: string): boolean {
   return versionPattern.test(minimum) && versionNumber(host) >= versionNumber(minimum);
 }
 
+/** A name the host reported about itself: shown as-is, so keep it short and plain. */
+function reportedName(value: string | undefined): string | undefined {
+  return value && /^[\w.@-]{1,64}$/.test(value) ? value : undefined;
+}
+
 export function parseRuntime(output: string): {
   target: LinuxTarget;
   glibc?: string;
   distribution?: string;
+  hostname?: string;
+  user?: string;
   installed: string[];
 } {
-  const [target, libc, osRelease, ...installed] = output.trim().split(/\r?\n/);
+  const [target, libc, osRelease, hostname, user, ...installed] = output.trim().split(/\r?\n/);
   if (target !== 'x86_64-unknown-linux-gnu' && target !== 'aarch64-unknown-linux-gnu') {
     throw new Error('Unsupported remote target');
   }
@@ -29,7 +36,14 @@ export function parseRuntime(output: string): {
   const distribution = /^[a-z0-9_-]{1,32}:[a-z0-9._-]{0,32}$/i.test(osRelease)
     ? osRelease.replace(/:$/, '')
     : undefined;
-  return { target, glibc, distribution, installed };
+  return {
+    target,
+    glibc,
+    distribution,
+    hostname: reportedName(hostname),
+    user: reportedName(user),
+    installed,
+  };
 }
 
 export function newestBaseline(baselines: string[], host: string): string | undefined {

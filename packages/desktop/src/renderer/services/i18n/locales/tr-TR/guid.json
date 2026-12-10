@@ -66,7 +66,14 @@
     "install": "Dream Core doğrulanıp kuruluyor",
     "start": "Uzak çalışma alanı başlatılıyor",
     "open": "Çalışma alanı hazırlanıyor",
-    "error": "Bağlantının başarısız olduğu adım: {{step}}"
+    "error": "Bağlantının başarısız olduğu adım: {{step}}",
+    "disconnectHint": "Sunucuda süren işler çalışmaya devam eder.",
+    "restartService": "Uzak hizmeti yeniden başlat",
+    "reinstallService": "Uzak hizmeti yeniden kur",
+    "reinstallServiceHint": "Hizmeti bu bilgisayardaki sürümle yeniden kurar. Projeler ve sohbetler korunur.",
+    "stopService": "Uzak hizmeti durdur",
+    "stopServiceHint": "Bu pencereyi kapatır ve sunucuda süren işleri sonlandırır.",
+    "serviceActionFailed": "Uzak hizmet yanıt vermedi."
   },
   "promptExamplesHint": "Bu talimatları deneyin",
   "defaultPrompts": {

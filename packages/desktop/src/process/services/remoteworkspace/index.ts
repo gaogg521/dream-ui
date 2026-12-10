@@ -15,6 +15,7 @@ import {
   REMOTE_WORKSPACE_CHANNEL,
   REMOTE_WORKSPACE_DEFAULT_SSH_USER,
   REMOTE_WORKSPACE_DISCONNECT,
+  REMOTE_WORKSPACE_SERVICE,
   REMOTE_WORKSPACE_DOCKER_CONTAINERS,
   REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
@@ -27,12 +28,13 @@ import {
   REMOTE_WORKSPACE_PROGRESS,
   REMOTE_WORKSPACE_OPEN_WINDOWS,
   type RemoteWorkspaceIdentity,
+  type RemoteServiceAction,
   type RemoteWorkspaceProfile,
   type RemoteWorkspaceResult,
   type RemoteWorkspaceStage,
 } from '@/common/types/remoteWorkspace';
 import rootPackage from '../../../../../../package.json';
-import { install, launch, probe, stop } from './bootstrap';
+import { install, launch, probe, stop, uninstall } from './bootstrap';
 import { forgetSshCredential, loadSshCredential, maskSecret, saveSshCredential } from './credentials';
 import { listProjectConversations } from './conversations';
 import { syncModelProviders } from './models';
@@ -55,7 +57,7 @@ type Workspace = {
   origin: string;
   identity: RemoteWorkspaceIdentity;
   ready: boolean;
-  stopRemote: () => Promise<void>;
+  service: (action: RemoteServiceAction) => Promise<boolean>;
 };
 
 const workspaces = new Map<string, Workspace>();
@@ -225,17 +227,28 @@ async function openWorkspace(
     });
     const remoteContents = view.webContents;
     contents = remoteContents;
-    const stopRemote = async () => {
+    const service = async (action: RemoteServiceAction): Promise<boolean> => {
       try {
         // A fresh signal and password target: the connection's own ones are tied to the
-        // ten-minute connect budget and are long gone by the time a user disconnects.
-        const signal = AbortSignal.timeout(60_000);
+        // ten-minute connect budget and are long gone by the time a user acts on the card.
+        const signal = AbortSignal.timeout(5 * 60_000);
         const target = sshPassword === undefined ? undefined : await createPasswordTarget(profile, sshPassword, signal);
-        await runTargetCommand(profile, stop, [profile.id, slot], signal, undefined, target);
+        const run = (script: string, args: string[]) =>
+          runTargetCommand(profile, script, args, signal, undefined, target);
+        // Stop first in every case. `launch` decides whether a Core is already running by
+        // comparing the recorded pid's /proc/<pid>/exe with the release binary, so a
+        // reinstall that replaced that file behind a live process would no longer match it
+        // and would start a second Core on the same SQLite data directory.
+        await run(stop, [profile.id, slot]);
+        if (action === 'reinstall') await run(uninstall, [profile.id, slot]);
+        if (action !== 'stop') {
+          const brokerUrl = resolveTrialBrokerUrl(app.isPackaged) ?? '';
+          await run(launch, [profile.id, slot, profile.directory, app.getVersion(), version.slice(1), brokerUrl]);
+        }
+        return true;
       } catch (error) {
-        // A host that is already unreachable has nothing left to clean up, and the local
-        // side has to disconnect either way.
-        console.warn('[remote-workspace] could not stop the remote Core:', error);
+        console.warn('[remote-workspace] remote service action %s failed:', action, error);
+        return false;
       }
     };
     const workspace = {
@@ -243,7 +256,7 @@ async function openWorkspace(
       origin,
       identity: { target: profile.target, directory: profile.directory },
       ready: false,
-      stopRemote,
+      service,
     };
     workspaces.set(profile.id, workspace);
     remoteContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -282,7 +295,7 @@ async function openWorkspace(
     signal.throwIfAborted();
     workspace.ready = true;
     if (!sender.isDestroyed()) sender.send(REMOTE_WORKSPACE_WINDOWS_CHANGED, connectedIds());
-    return { ok: true };
+    return { ok: true, device: { hostname: runtime.hostname, user: runtime.user, coreVersion: slot } };
   } catch (error) {
     if (contents && !contents.isDestroyed()) contents.close();
     cleanup();
@@ -422,7 +435,9 @@ export function registerRemoteWorkspace(
           conversationId
         );
         if (result.ok && supplied) {
-          return { ok: true, credentialSaved: await saveSshCredential(profile, supplied) };
+          // Keep the device facts: the caller stores them on the saved profile, and
+          // dropping them here would leave the card blank whenever a secret was supplied.
+          return { ...result, credentialSaved: await saveSshCredential(profile, supplied) };
         }
         return result;
       } finally {
@@ -457,17 +472,21 @@ export function registerRemoteWorkspace(
   ipcMain.handle(REMOTE_WORKSPACE_DOCKER_CONTAINERS, (event, engine: unknown) =>
     isMainFrame(event) ? listDockerContainers(engine) : { ok: false }
   );
-  ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, async (event, id: string) => {
-    if (!isMainFrame(event)) return;
+  // Disconnecting tears down this side only: the Core keeps running on the host, so work
+  // started there continues and the next connection reuses it instead of starting cold.
+  // Ending it is a separate, explicit action on the device card.
+  ipcMain.handle(REMOTE_WORKSPACE_DISCONNECT, (event, id: string) => {
+    if (isMainFrame(event)) workspaces.get(id)?.view.webContents.close();
+  });
+  ipcMain.handle(REMOTE_WORKSPACE_SERVICE, async (event, id: string, action: RemoteServiceAction) => {
+    if (!isMainFrame(event) || (action !== 'stop' && action !== 'restart' && action !== 'reinstall')) return false;
     const workspace = workspaces.get(id);
-    if (!workspace) return;
-    // Read the stop handle before closing: `destroyed` drops the entry from the map.
-    const { stopRemote } = workspace;
-    workspace.view.webContents.close();
-    // Closing the view only tears down this side. Disconnecting is the user saying they
-    // are done with this workspace, so the detached Core on the host goes too -- quitting
-    // the app deliberately leaves it up instead, so the next connection is immediate.
-    await stopRemote();
+    if (!workspace) return false;
+    const { service } = workspace;
+    // Stopping or reinstalling pulls the Core out from under the open window, so close it
+    // first rather than leaving a view pointed at a port that is about to go away.
+    if (action !== 'restart') workspace.view.webContents.close();
+    return service(action);
   });
   ipcMain.on(REMOTE_WORKSPACE_IDENTITY, (event) => {
     event.returnValue =

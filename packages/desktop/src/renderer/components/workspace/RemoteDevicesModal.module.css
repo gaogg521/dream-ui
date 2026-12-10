@@ -1,0 +1,10 @@
+.modal :global(.arco-modal-content) {
+  max-height: min(72vh, 720px);
+  overflow-y: auto;
+}
+
+.heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

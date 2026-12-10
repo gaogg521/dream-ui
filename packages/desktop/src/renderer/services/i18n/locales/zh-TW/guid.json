@@ -66,7 +66,14 @@
     "install": "驗證並安裝 Dream Core",
     "start": "啟動遠端工作區",
     "open": "準備工作區",
-    "error": "連線失敗，出錯步驟為「{{step}}」"
+    "error": "連線失敗，出錯步驟為「{{step}}」",
+    "disconnectHint": "中斷後，遠端工作會繼續執行。",
+    "restartService": "重新啟動遠端服務",
+    "reinstallService": "重新安裝遠端服務",
+    "reinstallServiceHint": "以本機版本重新安裝，保留專案與對話。",
+    "stopService": "停止遠端服務",
+    "stopServiceHint": "會關閉目前視窗，並結束遠端正在執行的工作。",
+    "serviceActionFailed": "遠端服務沒有回應。"
   },
   "promptExamplesHint": "試試這些指令",
   "defaultPrompts": {

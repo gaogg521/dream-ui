@@ -66,7 +66,14 @@
     "install": "Verifying and installing Dream Core",
     "start": "Starting the remote workspace",
     "open": "Preparing the workspace",
-    "error": "Connection failed during this step: {{step}}"
+    "error": "Connection failed during this step: {{step}}",
+    "disconnectHint": "Work already running on the host keeps going.",
+    "restartService": "Restart remote service",
+    "reinstallService": "Reinstall remote service",
+    "reinstallServiceHint": "Reinstalls the service using this computer's version. Projects and conversations are kept.",
+    "stopService": "Stop remote service",
+    "stopServiceHint": "Closes this window and ends work running on the host.",
+    "serviceActionFailed": "The remote service did not respond."
   },
   "promptExamplesHint": "Try these instructions",
   "defaultPrompts": {

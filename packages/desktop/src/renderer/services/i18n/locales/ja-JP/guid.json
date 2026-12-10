@@ -66,7 +66,14 @@
     "install": "Dream Core を検証してインストール中",
     "start": "リモートワークスペースを起動中",
     "open": "ワークスペースを準備中",
-    "error": "接続に失敗しました（{{step}}）"
+    "error": "接続に失敗しました（{{step}}）",
+    "disconnectHint": "切断してもホスト上の処理は実行を続けます。",
+    "restartService": "リモートサービスを再起動",
+    "reinstallService": "リモートサービスを再インストール",
+    "reinstallServiceHint": "このパソコンのバージョンで再インストールします。プロジェクトと会話は保持されます。",
+    "stopService": "リモートサービスを停止",
+    "stopServiceHint": "このウィンドウを閉じ、ホスト上で実行中の処理を終了します。",
+    "serviceActionFailed": "リモートサービスから応答がありません。"
   },
   "promptExamplesHint": "これらの指示を試す",
   "defaultPrompts": {

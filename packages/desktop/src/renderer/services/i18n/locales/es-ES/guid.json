@@ -66,7 +66,14 @@
     "install": "Verificando e instalando Dream Core",
     "start": "Iniciando el espacio de trabajo remoto",
     "open": "Preparando el espacio de trabajo",
-    "error": "Error de conexión en el paso {{step}}"
+    "error": "Error de conexión en el paso {{step}}",
+    "disconnectHint": "El trabajo que ya se ejecuta en el host continúa.",
+    "restartService": "Reiniciar el servicio remoto",
+    "reinstallService": "Reinstalar el servicio remoto",
+    "reinstallServiceHint": "Reinstala el servicio con la versión de este equipo. Se conservan los proyectos y las conversaciones.",
+    "stopService": "Detener el servicio remoto",
+    "stopServiceHint": "Cierra esta ventana y finaliza el trabajo en curso en el host.",
+    "serviceActionFailed": "El servicio remoto no respondió."
   },
   "agentFallbackNotice": "{{original}} no está disponible, usando {{fallback}} en su lugar.",
   "noAgentAvailable": "No hay ningún agente principal disponible. Inicia sesión en Google o instala Claude/Codex CLI. ¿Ir a configuración?",

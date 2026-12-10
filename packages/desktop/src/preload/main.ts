@@ -24,6 +24,7 @@ import {
   REMOTE_WORKSPACE_DOCKER_ENGINES,
   REMOTE_WORKSPACE_SSH_CONFIG_ALIASES,
   REMOTE_WORKSPACE_DEFAULT_SSH_USER,
+  REMOTE_WORKSPACE_SERVICE,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE,
   REMOTE_WORKSPACE_SSH_CREDENTIAL_FORGET,
@@ -33,6 +34,7 @@ import {
   REMOTE_WORKSPACE_PROGRESS,
   type RemoteDockerEngine,
   type RemoteWorkspaceIdentity,
+  type RemoteServiceAction,
   type RemoteWorkspaceProfile,
   type RemoteWorkspaceStage,
 } from '../common/types/remoteWorkspace';
@@ -43,6 +45,7 @@ contextBridge.exposeInMainWorld('remoteWorkspace', {
   savedSshCredentialHint: (profile: RemoteWorkspaceProfile) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_STATUS, profile),
   defaultSshUser: () => ipcRenderer.invoke(REMOTE_WORKSPACE_DEFAULT_SSH_USER),
+  remoteService: (id: string, action: RemoteServiceAction) => ipcRenderer.invoke(REMOTE_WORKSPACE_SERVICE, id, action),
   saveSshCredential: (profile: RemoteWorkspaceProfile, secret: string) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_SSH_CREDENTIAL_SAVE, profile, secret),
   forgetSshCredential: (profile: RemoteWorkspaceProfile) =>

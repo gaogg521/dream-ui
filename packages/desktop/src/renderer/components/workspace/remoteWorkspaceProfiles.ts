@@ -1,4 +1,5 @@
 import type {
+  RemoteDeviceFacts,
   RemoteWorkspaceConversation,
   RemoteWorkspaceFailure,
   RemoteWorkspaceProfile,
@@ -14,6 +15,7 @@ export type SavedRemoteWorkspaceProfile = RemoteWorkspaceProfile & {
   lastResult?: 'success' | RemoteWorkspaceFailure;
   recentLog?: RemoteConnectionLog[];
   conversations?: RemoteWorkspaceConversation[];
+  device?: RemoteDeviceFacts;
 };
 
 export type RemoteConnectionLog =

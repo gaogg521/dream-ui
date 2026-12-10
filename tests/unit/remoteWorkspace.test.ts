@@ -18,7 +18,7 @@ import {
   downloadCore,
   validateProfile,
 } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
-import { launch, stop } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
+import { launch, stop, uninstall } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
 import { maskSecret } from '../../packages/desktop/src/process/services/remoteworkspace/credentials';
 import { providerPayload, providersToCopy } from '../../packages/desktop/src/process/services/remoteworkspace/models';
 import type { RemoteWorkspaceProfile } from '../../packages/desktop/src/common/types/remoteWorkspace';
@@ -195,10 +195,14 @@ describe('remote workspace runtime selection', () => {
   ].join('\n');
 
   it('reads the actual libc version and preserves valid installed build names', () => {
-    expect(parseRuntime(target + '\r\nglibc 2.28.1\r\ncentos:8\r\nv0.1.109-glibc-2.28\r\n')).toEqual({
+    expect(
+      parseRuntime(target + '\r\nglibc 2.28.1\r\ncentos:8\r\nbuild-01\r\nbuilder\r\nv0.1.109-glibc-2.28\r\n')
+    ).toEqual({
       target,
       glibc: '2.28',
       distribution: 'centos:8',
+      hostname: 'build-01',
+      user: 'builder',
       installed: ['v0.1.109-glibc-2.28'],
     });
     expect(parseRuntime(target + '\nunknown').glibc).toBeUndefined();
@@ -438,5 +442,39 @@ describe('the request that copies a provider', () => {
     expect(result.copied).toBe(1);
     expect(calls).toHaveLength(1);
     expect((calls[0].headers as Record<string, string>)['x-csrf-token']).toBe('tok3n');
+  });
+});
+
+describe('what the host reports about itself', () => {
+  const probeOutput = (lines: string[]) => lines.join('\n');
+
+  it('reads the hostname and the account the connection resolved to', () => {
+    const runtime = parseRuntime(
+      probeOutput(['x86_64-unknown-linux-gnu', 'glibc 2.35', 'ubuntu:22.04', 'VM-0-7-centos', 'root', 'v0.1.113'])
+    );
+    expect(runtime.hostname).toBe('VM-0-7-centos');
+    expect(runtime.user).toBe('root');
+    expect(runtime.installed).toEqual(['v0.1.113']);
+  });
+
+  it('drops a name the host did not report plainly, rather than rendering it', () => {
+    const runtime = parseRuntime(
+      probeOutput(['x86_64-unknown-linux-gnu', 'glibc 2.35', 'ubuntu:22.04', 'a b; rm -rf /', '', 'v0.1.113'])
+    );
+    expect(runtime.hostname).toBeUndefined();
+    expect(runtime.user).toBeUndefined();
+    expect(runtime.installed).toEqual(['v0.1.113']);
+  });
+});
+
+describe('reinstalling the remote service', () => {
+  it('refuses a version that could escape the releases directory', () => {
+    expect(uninstall).toContain('case "$version" in */*|.|..|"") exit 1 ;; esac');
+  });
+
+  it('takes the install lock and removes only the release, never the workspace data', () => {
+    expect(uninstall).toContain('flock -w 30 9');
+    expect(uninstall).toContain('rm -rf -- "$release"');
+    expect(uninstall).not.toContain('"$root"');
   });
 });

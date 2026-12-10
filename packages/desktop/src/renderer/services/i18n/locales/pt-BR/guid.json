@@ -66,7 +66,14 @@
     "install": "Verificando e instalando o Dream Core",
     "start": "Iniciando o espaço de trabalho remoto",
     "open": "Preparando o espaço de trabalho",
-    "error": "Falha de conexão na etapa {{step}}"
+    "error": "Falha de conexão na etapa {{step}}",
+    "disconnectHint": "O trabalho já em execução no host continua.",
+    "restartService": "Reiniciar o serviço remoto",
+    "reinstallService": "Reinstalar o serviço remoto",
+    "reinstallServiceHint": "Reinstala o serviço com a versão deste computador. Projetos e conversas são mantidos.",
+    "stopService": "Parar o serviço remoto",
+    "stopServiceHint": "Fecha esta janela e encerra o trabalho em execução no host.",
+    "serviceActionFailed": "O serviço remoto não respondeu."
   },
   "promptExamplesHint": "Experimente estas instruções",
   "defaultPrompts": {

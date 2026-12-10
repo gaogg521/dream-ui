@@ -1,4 +1,4 @@
-import { Button, Dropdown, Input, Menu, Modal } from '@arco-design/web-react';
+import { Button, Dropdown, Input, Menu, Message, Modal } from '@arco-design/web-react';
 import { Down, FolderOpen, MoreOne, Plus, Search, Server } from '@icon-park/react';
 import React, { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +12,16 @@ import {
   saveRemoteProfiles,
   type SavedRemoteWorkspaceProfile,
 } from './remoteWorkspaceProfiles';
+import type { RemoteDeviceFacts, RemoteServiceAction } from '@/common/types/remoteWorkspace';
 import styles from './RemoteDevicesPanel.module.css';
 
 const protocols = { ssh: 'SSH', wsl: 'WSL', docker: 'Docker' } as const;
+
+const serviceLabels = {
+  restart: 'guid.remoteWorkspace.restartService',
+  reinstall: 'guid.remoteWorkspace.reinstallService',
+  stop: 'guid.remoteWorkspace.stopService',
+} as const;
 
 function groupByDevice(profiles: SavedRemoteWorkspaceProfile[]) {
   const groups = new Map<string, SavedRemoteWorkspaceProfile[]>();
@@ -57,17 +64,48 @@ function RemoteDeviceRow({
   const logs = lastAttempt?.recentLog ?? [];
   const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' });
   const clock = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' });
+  const runService = (profile: SavedRemoteWorkspaceProfile, action: RemoteServiceAction) => {
+    const confirmed = action === 'restart';
+    const act = async () => {
+      const ok = await window.remoteWorkspace?.remoteService(profile.id, action);
+      if (!ok) Message.error(t('guid.remoteWorkspace.serviceActionFailed'));
+    };
+    // Stopping and reinstalling close the open window and end work running on the host,
+    // so they ask first; restarting is recoverable on its own.
+    if (confirmed) void act();
+    else
+      Modal.confirm({
+        title: t(serviceLabels[action]),
+        content: t(
+          action === 'stop' ? 'guid.remoteWorkspace.stopServiceHint' : 'guid.remoteWorkspace.reinstallServiceHint'
+        ),
+        okButtonProps: { status: 'danger' },
+        onOk: act,
+      });
+  };
+
+  // Prefer what the host called itself over the address it was reached at: two hosts
+  // behind the same jump box share an address, and the account a blank user field
+  // resolved to is exactly what people get wrong when a connection is refused.
+  const facts = projects.reduce<RemoteDeviceFacts | undefined>((best, profile) => best ?? profile.device, undefined);
+  const title = facts?.hostname ? (facts.user ? `${facts.hostname} · ${facts.user}` : facts.hostname) : address;
   const header = (
     <>
       <Server theme='outline' size={17} aria-hidden />
       <span className={styles.details}>
-        <span className={styles.address} title={address}>
-          {address}
+        <span className={styles.address} title={title}>
+          {title}
         </span>
         <span className={styles.directory}>
           {protocols[device.kind ?? 'ssh']}
+          {facts?.hostname ? ` · ${address}` : ''}
           {device.dockerEngine?.name ? ` · ${device.dockerEngine.name}` : ''}
+          {facts?.coreVersion ? ` · ${facts.coreVersion}` : ''}
         </span>
+      </span>
+      <span className={styles.projectCount} title={t('guid.remoteWorkspace.recentProjects')}>
+        <FolderOpen theme='outline' size={13} aria-hidden />
+        {projects.length}
       </span>
       <RemoteConnectionStatus status={connectionStatus(device, connected)} />
     </>
@@ -124,8 +162,24 @@ function RemoteDeviceRow({
                               onClick={() => void window.remoteWorkspace?.disconnect(profile.id)}
                             >
                               {t('guid.remoteWorkspace.disconnect')}
+                              <span className={styles.menuHint}>{t('guid.remoteWorkspace.disconnectHint')}</span>
                             </Menu.Item>
                           )}
+                          {projectOpen &&
+                            (['restart', 'reinstall', 'stop'] as const).map((action) => (
+                              <Menu.Item
+                                key={action}
+                                className={action === 'stop' ? styles.removeAction : undefined}
+                                onClick={() => runService(profile, action)}
+                              >
+                                {t(serviceLabels[action])}
+                                {action === 'reinstall' && (
+                                  <span className={styles.menuHint}>
+                                    {t('guid.remoteWorkspace.reinstallServiceHint')}
+                                  </span>
+                                )}
+                              </Menu.Item>
+                            ))}
                           {!projectOpen && (
                             <Menu.Item key='edit' onClick={() => onConfigure(profile.id, true)}>
                               {t('common.edit')}
