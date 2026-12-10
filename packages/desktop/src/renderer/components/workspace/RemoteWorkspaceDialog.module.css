@@ -332,7 +332,7 @@
   color: var(--workspace-muted);
 }
 
-.dialog .field :global(.arco-select-view) {
+:is(.dialog .field, .dialog .sshConfigImport) :global(.arco-select-view) {
   min-block-size: 34px;
   border: 1px solid var(--workspace-line);
   border-radius: 7px;
@@ -341,12 +341,12 @@
   font: inherit;
 }
 
-.dialog .field :global(.arco-select-view):focus-within {
+:is(.dialog .field, .dialog .sshConfigImport) :global(.arco-select-view):focus-within {
   outline: 2px solid var(--workspace-focus);
   outline-offset: 2px;
 }
 
-.dialog .field :global(.arco-select-view-input):focus-visible {
+:is(.dialog .field, .dialog .sshConfigImport) :global(.arco-select-view-input):focus-visible {
   outline: none !important;
   box-shadow: none !important;
 }
