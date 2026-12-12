@@ -88,13 +88,10 @@ const EnterpriseIdentitySettings: React.FC = () => {
             style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))' }}
           >
             <div className='min-w-0 [&>div]:mb-0'>
-              <EnterpriseServerCard />
+              <EnterpriseServerCard>
+                {showRemoteSection && <RemoteServerSection compact embedded />}
+              </EnterpriseServerCard>
             </div>
-            {showRemoteSection && (
-              <div className='min-w-0 [&>div]:mb-0'>
-                <RemoteServerSection compact />
-              </div>
-            )}
             {/* Identity comes from a sign-in; before one there is only an error
                 ("无法获取企业身份信息") to show. */}
             {connected && hasSession && (

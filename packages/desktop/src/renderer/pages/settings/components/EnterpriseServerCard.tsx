@@ -79,7 +79,13 @@ export function describeConnectFailure(
   });
 }
 
-const EnterpriseServerCard: React.FC = () => {
+/**
+ * `children` render inside this card, below the connection row. The sign-in
+ * block is the only user: "connected" and "signed in as" are two halves of one
+ * state, and as separate cards the second one was a tag and a button alone in
+ * a box half a screen wide.
+ */
+const EnterpriseServerCard: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   const { t } = useTranslation();
   const { serverUrl: savedUrl, serverUrlHistory, refresh } = useDeploymentRole();
   const [connected, setConnected] = useState(isEnterpriseModeEnabled());
@@ -278,6 +284,7 @@ const EnterpriseServerCard: React.FC = () => {
 
       {problem && <Alert type='error' className='mt-8px' content={problem} />}
       {notice && <Alert type='info' className='mt-8px' content={notice} />}
+      {children}
     </div>
   );
 };

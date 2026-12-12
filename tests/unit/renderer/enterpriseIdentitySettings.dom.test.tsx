@@ -39,7 +39,13 @@ vi.mock('@renderer/hooks/enterprise/useDeploymentRole', () => ({
 }));
 
 vi.mock('@renderer/pages/settings/components/EnterpriseServerCard', () => ({
-  default: () => <div data-testid='server-card'>企业服务器</div>,
+  // Renders children: the sign-in block lives inside this card now.
+  default: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid='server-card'>
+      企业服务器
+      {children}
+    </div>
+  ),
 }));
 vi.mock('@/renderer/pages/enterprise/components/RemoteServerSection', () => ({
   default: () => <div data-testid='remote-server-section'>连接远端企业服务器</div>,
@@ -89,10 +95,11 @@ describe('EnterpriseIdentitySettings composition', () => {
     render(<EnterpriseIdentitySettings />);
     await waitFor(() => expect(screen.getByTestId('identity-card')).toBeInTheDocument());
 
-    // Order matters: pick a server before being asked to log into one.
+    // "Connected" and "signed in as X" are two halves of one state, so the
+    // login block sits inside the server card rather than in a card of its own.
     const card = screen.getByTestId('server-card');
     const login = screen.getByTestId('remote-server-section');
-    expect(card.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(card.contains(login)).toBe(true);
   });
 });
 

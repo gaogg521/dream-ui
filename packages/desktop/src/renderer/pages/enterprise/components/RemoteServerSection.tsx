@@ -41,7 +41,13 @@ const reloadApp = (): void => {
   window.location.reload();
 };
 
-const RemoteServerSection: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+const RemoteServerSection: React.FC<{ compact?: boolean; embedded?: boolean }> = ({
+  compact = false,
+  // Rendered inside another card (the enterprise server card): drop this
+  // section's own box and separate with a rule instead, so the two halves of
+  // "connected, signed in as X" read as one card rather than two.
+  embedded = false,
+}) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [enabled, setEnabled] = useState(isEnterpriseModeEnabled());
@@ -161,8 +167,8 @@ const RemoteServerSection: React.FC<{ compact?: boolean }> = ({ compact = false 
   // `enabled` only changes what status this card reports and whether the
   // "已连接" banner shows; it must never hide the login affordance itself.
   return (
-    <div className='border border-2 bg-2 rd-8px p-16px mb-16px'>
-      <div className='flex items-center gap-8px mb-8px'>
+    <div className={embedded ? 'mt-12px border-t border-2 pt-12px' : 'border border-2 bg-2 rd-8px p-16px mb-16px'}>
+      <div className={`flex items-center gap-8px ${embedded && session ? '' : 'mb-8px'}`}>
         {/* No heading here on purpose: this section sits directly below the
             deployment card, which owns the「连接企业服务器」title AND the
             connect switch. Repeating either rendered two switches/titles for
@@ -178,6 +184,11 @@ const RemoteServerSection: React.FC<{ compact?: boolean }> = ({ compact = false 
           <Tag color='orange'>{t('common.enterprise.remoteNotLoggedIn', { defaultValue: '未登录' })}</Tag>
         ) : (
           <Tag color='gray'>{t('common.enterprise.remoteDisabled', { defaultValue: '未启用' })}</Tag>
+        )}
+        {session && embedded && (
+          <Button size='small' status='danger' className='ms-auto' onClick={handleLogout}>
+            {t('common.enterprise.remoteLogoutButton', { defaultValue: '退出远端登录' })}
+          </Button>
         )}
       </div>
       {(!compact || !session) && (
@@ -239,7 +250,9 @@ const RemoteServerSection: React.FC<{ compact?: boolean }> = ({ compact = false 
           ))}
         </div>
       )}
-      {session && (
+      {/* Embedded, the sign-out button rides on the status line above: on its
+          own row it left a band of empty card between the tag and itself. */}
+      {session && !embedded && (
         <div className='flex justify-end'>
           <Button status='danger' onClick={handleLogout}>
             {t('common.enterprise.remoteLogoutButton', { defaultValue: '退出远端登录' })}
