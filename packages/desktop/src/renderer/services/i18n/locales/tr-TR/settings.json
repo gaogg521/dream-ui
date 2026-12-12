@@ -1876,6 +1876,7 @@
     "envLabel": "Ortam Değişkenleri",
     "envHelp": "Bazı araçlar çalışmak için API anahtarları veya erişim belirteçleri gerektirir, örneğin ANTHROPIC_API_KEY veya FACTORY_API_KEY. Her satıra bir değişken ekleyin.",
     "saveAndTest": "Kaydet ve Test Et",
+    "useInChat": "Sohbette kullan",
     "duplicateKeysError": "Yinelenen ortam değişkeni adları bulundu. Lütfen kontrol edin ve tekrar deneyin.",
     "onlineTitle": "Bağlandı",
     "onlineHint": "Bağlantı başarıyla kuruldu. Not: \"çevrimiçi\" yalnızca aracıya erişilebildiği anlamına gelir — oturum açıldığı veya yetkilendirildiği anlamına gelmez. Bu araç bir API anahtarı veya erişim belirteci gerektiriyorsa, aşağıdaki Ortam Değişkenleri bölümüne ekleyin.",

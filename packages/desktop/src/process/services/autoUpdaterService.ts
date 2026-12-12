@@ -190,9 +190,30 @@ class AutoUpdaterService extends EventEmitter {
       return;
     }
 
+    // electron-updater bundles its own copy of semver and calls
+    // `currentVersion.format()` plus `semver.gt(latest, currentVersion)` on
+    // this value. A SemVer built by *our* semver copy is a foreign object to
+    // it: the check died with `Invalid version. Must be a string. Got type
+    // "object"` and the override silently did nothing. Rebuild the value from
+    // the class of the one electron-updater already holds, and only keep the
+    // result if it really is that version.
+    let overrideVersion = parsedVersion as unknown as typeof autoUpdater.currentVersion;
+    const CurrentVersionCtor = (
+      autoUpdater.currentVersion as unknown as { constructor?: new (version: string) => { version?: string } }
+    )?.constructor;
+    if (typeof CurrentVersionCtor === 'function' && CurrentVersionCtor !== Object) {
+      try {
+        const rebuilt = new CurrentVersionCtor(parsedVersion.version);
+        if (rebuilt?.version === parsedVersion.version) {
+          overrideVersion = rebuilt as typeof autoUpdater.currentVersion;
+        }
+      } catch (error) {
+        log.warn(`[auto-update] Could not rebuild debug current version: ${String(error)}`);
+      }
+    }
     Object.defineProperty(autoUpdater, 'currentVersion', {
       configurable: true,
-      value: parsedVersion,
+      value: overrideVersion,
     });
     log.warn(`[auto-update] Debug current version override enabled: ${parsedVersion.version}`);
   }

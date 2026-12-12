@@ -1889,6 +1889,7 @@
     "envLabel": "环境变量",
     "envHelp": "某些工具需要 API 密钥或访问令牌才能运行，例如 ANTHROPIC_API_KEY 或 FACTORY_API_KEY。每行填一个变量。",
     "saveAndTest": "保存并测试",
+    "useInChat": "去对话使用",
     "duplicateKeysError": "环境变量名称重复，请检查后重试",
     "onlineTitle": "已连接",
     "onlineHint": "已成功建立连接。注意：“在线”仅表示可连接，并不代表已登录或已授权。如果该工具需要 API 密钥或访问令牌，请在下方的「环境变量」中补充。",

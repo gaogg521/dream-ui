@@ -167,9 +167,20 @@ describe('UpdateNotificationCard', () => {
       expect(mocks.updateCheckMock).toHaveBeenCalled();
     });
 
-    // Release notes moved to a centered modal opened via the Release Log link.
+    // The download starts on its own, so the available card — the one that used
+    // to carry the notes link — is only on screen for an instant. The notes have
+    // to be reachable from the finished card instead.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
+
+    await act(async () => {
+      mocks.autoStatusHandler?.({ status: 'downloaded', version: '2.1.14' });
+    });
+
+    // Release notes live in a centered modal opened via the Release Log button.
     expect(screen.queryByText('notes')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('update.releaseLog'));
+    fireEvent.click(screen.getByTestId('update-release-log-button'));
     expect(await screen.findByText('notes')).toBeInTheDocument();
   });
 
@@ -291,7 +302,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.downloadButton'));
+    // The download no longer waits for a click: an auto-installable update
+    // starts fetching as soon as the check reports it.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
 
     await act(async () => {
       mocks.autoStatusHandler?.({
@@ -321,7 +336,7 @@ describe('UpdateNotificationCard', () => {
     expect(mocks.autoUpdateCheckMock).not.toHaveBeenCalled();
   });
 
-  it('renders the initial available state without a top-right close button or manual install action', async () => {
+  it('starts an auto-installable update downloading without waiting for a click', async () => {
     render(<UpdateNotificationCard />);
 
     await waitFor(() => {
@@ -342,8 +357,30 @@ describe('UpdateNotificationCard', () => {
     expect(card).toHaveTextContent('2.1.14');
     expect(screen.queryByLabelText('common.close')).not.toBeInTheDocument();
     expect(screen.queryByText('update.manualInstall')).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('leaves a manual-install-only update waiting for the user', async () => {
+    // No auto-updatable payload for this platform: the auto-updater check comes
+    // back empty while the CDN manifest still reports a newer build. Nothing may
+    // start downloading on its own here — the user picks the asset.
+    mocks.autoUpdateCheckMock.mockResolvedValue({ success: true, data: {} });
+    render(<UpdateNotificationCard />);
+
+    await waitFor(() => {
+      expect(mocks.updateOpenHandler).toBeTruthy();
+    });
+
+    await act(async () => {
+      mocks.updateOpenHandler?.({ source: 'menu' });
+    });
+
+    expect(await screen.findByText('update.downloadButton')).toBeInTheDocument();
     expect(screen.getByText('update.later')).toBeInTheDocument();
-    expect(screen.getByText('update.downloadButton')).toBeInTheDocument();
+    expect(mocks.autoUpdateDownloadMock).not.toHaveBeenCalled();
   });
 
   it('shows release-note loading and failure states instead of empty notes', async () => {
@@ -362,7 +399,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.releaseLog'));
+    await act(async () => {
+      mocks.autoStatusHandler?.({ status: 'downloaded', version: '2.1.14' });
+    });
+
+    fireEvent.click(await screen.findByTestId('update-release-log-button'));
     expect(await screen.findByText('update.releaseNotesLoading')).toBeInTheDocument();
 
     cleanup();
@@ -381,7 +422,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.releaseLog'));
+    await act(async () => {
+      mocks.autoStatusHandler?.({ status: 'downloaded', version: '2.1.14' });
+    });
+
+    fireEvent.click(await screen.findByTestId('update-release-log-button'));
     expect(await screen.findByText('update.releaseNotesFailed')).toBeInTheDocument();
     expect(screen.getByText('update.viewRelease')).toBeInTheDocument();
   });
@@ -420,7 +465,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.releaseLog'));
+    await act(async () => {
+      mocks.autoStatusHandler?.({ status: 'downloaded', version: '2.1.14' });
+    });
+
+    fireEvent.click(await screen.findByTestId('update-release-log-button'));
     expect(await screen.findByText('update.viewRelease')).toBeInTheDocument();
     expect(screen.queryByText('update.releaseNotesLoading')).not.toBeInTheDocument();
   });
@@ -441,7 +490,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.downloadButton'));
+    // The download no longer waits for a click: an auto-installable update
+    // starts fetching as soon as the check reports it.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
 
     await act(async () => {
       mocks.autoStatusHandler?.({
@@ -470,6 +523,9 @@ describe('UpdateNotificationCard', () => {
     expect(await screen.findByText('update.downloadButton')).toBeInTheDocument();
     expect(screen.getByText('update.later')).toBeInTheDocument();
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    // Cancelling returns the card to "available", and the automatic download
+    // must not immediately start it again over the user's decision.
+    expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
   });
 
   it('minimizes an active download without cancelling and restores its progress', async () => {
@@ -488,7 +544,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.downloadButton'));
+    // The download no longer waits for a click: an auto-installable update
+    // starts fetching as soon as the check reports it.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
 
     await act(async () => {
       mocks.autoStatusHandler?.({
@@ -544,7 +604,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.downloadButton'));
+    // The download no longer waits for a click: an auto-installable update
+    // starts fetching as soon as the check reports it.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
 
     await act(async () => {
       mocks.autoStatusHandler?.({
@@ -566,6 +630,8 @@ describe('UpdateNotificationCard', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.getByText('update.later')).toBeInTheDocument();
     expect(screen.getByText('update.restartNow')).toBeInTheDocument();
+    // The notes are reachable here because the available card went by on its own.
+    expect(screen.getByTestId('update-release-log-button')).toBeInTheDocument();
   });
 
   it('shows preparing install loading state after restart is clicked and hides later action', async () => {
@@ -592,7 +658,11 @@ describe('UpdateNotificationCard', () => {
       });
     });
 
-    fireEvent.click(await screen.findByText('update.downloadButton'));
+    // The download no longer waits for a click: an auto-installable update
+    // starts fetching as soon as the check reports it.
+    await waitFor(() => {
+      expect(mocks.autoUpdateDownloadMock).toHaveBeenCalledTimes(1);
+    });
 
     await act(async () => {
       mocks.autoStatusHandler?.({

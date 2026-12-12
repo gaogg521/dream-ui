@@ -15,7 +15,7 @@
   "entRecallLabel": "Kurumsal belleğimi sohbetlerde çağır",
   "entLoadFailed": "Kurumsal bellek yüklenemedi",
   "entSaveFailed": "Tercih kaydedilemedi",
-  "entNotInEnterprise": "Bir proje grubuna katıldığınızda kullanabileceğiniz kurumsal bellek burada görünecek.",
+  "entNotInEnterprise": "Henüz bir kuruma katılmadınız, bu yüzden burada gösterilecek bir şey yok.",
   "entCollectionsLabel": "Koleksiyonlar",
   "entScopeGlobal": "Genel",
   "entScopeDepartment": "Departman",

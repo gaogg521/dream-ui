@@ -1888,6 +1888,7 @@
     "envLabel": "Environment Variables",
     "envHelp": "Some tools require API keys or access tokens to run, such as ANTHROPIC_API_KEY or FACTORY_API_KEY. Add one variable per row.",
     "saveAndTest": "Save & Test",
+    "useInChat": "Use in a chat",
     "duplicateKeysError": "Duplicate environment variable names found. Please check and try again.",
     "onlineTitle": "Connected",
     "onlineHint": "A connection was established successfully. Note: \"online\" only means the agent is reachable — it does not mean it is logged in or authorized. If this tool needs an API key or access token, add it under Environment Variables below.",

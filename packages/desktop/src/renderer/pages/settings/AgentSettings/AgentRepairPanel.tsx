@@ -13,6 +13,12 @@ import { uuid } from '@/common/utils';
 type AgentRepairPanelProps = {
   agent: ManagedAgent;
   onSaved: () => void;
+  /**
+   * Leave the settings surface and start using this agent in a conversation.
+   * Only offered once the agent is online — connecting it is a means to an
+   * end, and the page otherwise ends on "connected" with no way forward.
+   */
+  onUseInChat?: () => void;
 };
 
 // The diagnostic banner gives the page context: what state the agent is in,
@@ -80,7 +86,7 @@ const showSaveAndTestResult = (t: ReturnType<typeof useTranslation>['t'], result
   }
 };
 
-const AgentRepairPanel: React.FC<AgentRepairPanelProps> = ({ agent, onSaved }) => {
+const AgentRepairPanel: React.FC<AgentRepairPanelProps> = ({ agent, onSaved, onUseInChat }) => {
   const { t } = useTranslation();
   const [commandOverride, setCommandOverride] = useState('');
   const [envRows, setEnvRows] = useState<EnvVarRow[]>([]);
@@ -190,6 +196,9 @@ const AgentRepairPanel: React.FC<AgentRepairPanelProps> = ({ agent, onSaved }) =
   // Bridge-launched (npx) rows never expose it (their args belong to the bridge).
   const showPath = !isBridgeLaunched && (agent.status === 'missing' || agent.status === 'offline');
 
+  // "Go use it in a conversation" is only honest once the handshake succeeded.
+  const showUseInChat = agent.status === 'online' && Boolean(onUseInChat);
+
   const pathBlock = (
     <div>
       <div className='mb-6px flex items-center justify-between'>
@@ -253,18 +262,36 @@ const AgentRepairPanel: React.FC<AgentRepairPanelProps> = ({ agent, onSaved }) =
       {error && <Alert type='error' content={error} closable onClose={() => setError('')} className='!rounded-8px' />}
 
       {/* Save Button — only once the agent is actionable (checked). While
-          unchecked we show just the banner and steer the user to Test Connection. */}
-      {!isInternalAionCli && isActionable ? (
-        <Button
-          type='primary'
-          size='large'
-          disabled={isSaving}
-          loading={isSaving}
-          onClick={handleSave}
-          className='!rounded-8px'
-        >
-          {t('settings.repair.saveAndTest')}
-        </Button>
+          unchecked we show just the banner and steer the user to Test Connection.
+          Next to it, once the agent is online, the way out of settings: the
+          page used to end on "connected" and leave the user to work out on
+          their own that the agent is now usable from a conversation. */}
+      {(!isInternalAionCli && isActionable) || showUseInChat ? (
+        <div className='flex items-stretch gap-8px'>
+          {!isInternalAionCli && isActionable ? (
+            <Button
+              type='primary'
+              size='large'
+              disabled={isSaving}
+              loading={isSaving}
+              onClick={handleSave}
+              className='!rounded-8px flex-1'
+            >
+              {t('settings.repair.saveAndTest')}
+            </Button>
+          ) : null}
+          {showUseInChat ? (
+            <Button
+              type='outline'
+              size='large'
+              onClick={onUseInChat}
+              data-testid='btn-use-agent-in-chat'
+              className='!rounded-8px'
+            >
+              {t('settings.repair.useInChat')}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

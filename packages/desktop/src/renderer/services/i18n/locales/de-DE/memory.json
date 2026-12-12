@@ -15,7 +15,7 @@
   "entRecallLabel": "Meinen Unternehmensspeicher in Unterhaltungen einbeziehen",
   "entLoadFailed": "Unternehmensspeicher konnte nicht geladen werden",
   "entSaveFailed": "Einstellung konnte nicht gespeichert werden",
-  "entNotInEnterprise": "Treten Sie einer Projektgruppe bei, dann erscheint hier der für Sie verfügbare Unternehmensspeicher.",
+  "entNotInEnterprise": "Sie sind noch keinem Unternehmen beigetreten, daher gibt es hier nichts anzuzeigen.",
   "entCollectionsLabel": "Sammlungen",
   "entScopeGlobal": "Global",
   "entScopeDepartment": "Abteilung",

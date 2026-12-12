@@ -15,7 +15,7 @@
   "entRecallLabel": "Recall my enterprise memory into conversations",
   "entLoadFailed": "Failed to load enterprise memory",
   "entSaveFailed": "Failed to save preference",
-  "entNotInEnterprise": "Join a project group and your available enterprise memory will show up here.",
+  "entNotInEnterprise": "You have not joined an enterprise yet, so there is nothing to show here.",
   "entCollectionsLabel": "Collections",
   "entScopeGlobal": "Global",
   "entScopeDepartment": "Department",

@@ -15,7 +15,7 @@
   "entRecallLabel": "Rappeler ma mémoire d'entreprise dans les conversations",
   "entLoadFailed": "Échec du chargement de la mémoire d'entreprise",
   "entSaveFailed": "Échec de l’enregistrement de la préférence",
-  "entNotInEnterprise": "Rejoignez un groupe de projet et la mémoire d'entreprise disponible s'affichera ici.",
+  "entNotInEnterprise": "Vous n'avez pas encore rejoint d'entreprise, il n'y a donc rien à afficher ici.",
   "entCollectionsLabel": "Collections",
   "entScopeGlobal": "Global",
   "entScopeDepartment": "Département",

@@ -1888,6 +1888,7 @@
     "envLabel": "Variables d'environnement",
     "envHelp": "Certains outils nécessitent des clés API ou des jetons d'accès pour s'exécuter, comme ANTHROPIC_API_KEY ou FACTORY_API_KEY. Ajoutez une variable par ligne.",
     "saveAndTest": "Enregistrer et tester",
+    "useInChat": "Utiliser dans une conversation",
     "duplicateKeysError": "Noms de variables d'environnement en double trouvés. Veuillez vérifier et réessayer.",
     "onlineTitle": "Connecté",
     "onlineHint": "Une connexion a été établie avec succès. Remarque : « en ligne » signifie uniquement que l'agent est joignable ; cela ne signifie pas qu'il est connecté ou autorisé. Si cet outil a besoin d'une clé API ou d'un jeton d'accès, ajoutez-le sous Variables d'environnement ci-dessous.",

@@ -1878,6 +1878,7 @@
     "envLabel": "환경 변수",
     "envHelp": "일부 도구는 실행하기 위해 API 키 또는 액세스 토큰이 필요합니다. 예: ANTHROPIC_API_KEY, FACTORY_API_KEY. 행당 하나의 변수를 추가하세요.",
     "saveAndTest": "저장 및 테스트",
+    "useInChat": "대화에서 사용",
     "duplicateKeysError": "중복된 환경 변수 이름이 발견되었습니다. 확인 후 다시 시도하세요.",
     "onlineTitle": "연결됨",
     "onlineHint": "연결이 성공적으로 설정되었습니다. 참고: \"온라인\"은 연결 가능함을 의미할 뿐 로그인되었거나 인증되었음을 의미하지 않습니다. 이 도구에 API 키나 액세스 토큰이 필요하면 아래 「환경 변수」에 추가하세요.",

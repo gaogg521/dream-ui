@@ -81,6 +81,18 @@ const AgentRepairPage: React.FC = () => {
     [navigate]
   );
 
+  // Leave settings and start a conversation on this agent. When exactly one
+  // assistant is bound to it, preselect that assistant so the agent is the one
+  // actually answering; with none or several, land on the home composer and let
+  // the user pick — guessing between several bindings would be worse than not
+  // preselecting at all.
+  const handleUseInChat = useCallback(
+    (assistantId?: string) => {
+      navigate('/guid', assistantId ? { state: { selectedAssistantId: assistantId } } : undefined);
+    },
+    [navigate]
+  );
+
   // Keep the panel mounted during background revalidation (focus refresh,
   // post-test-connection refreshCatalog): unmounting would wipe unsaved
   // env-var/path edits held in AgentRepairPanel local state.
@@ -131,7 +143,11 @@ const AgentRepairPage: React.FC = () => {
 
       <div data-testid='agent-repair-body' className='relative min-h-0 flex-1 overflow-auto px-18px py-18px pb-24px'>
         <div className='mx-auto w-full max-w-760px'>
-          <AgentRepairPanel agent={agent} onSaved={handleSaved} />
+          <AgentRepairPanel
+            agent={agent}
+            onSaved={handleSaved}
+            onUseInChat={() => handleUseInChat(boundAssistants.length === 1 ? boundAssistants[0]?.id : undefined)}
+          />
 
           {/* Which assistants depend on this agent — clicking one jumps to its
               detail/editor so the user can see and adjust the binding. */}

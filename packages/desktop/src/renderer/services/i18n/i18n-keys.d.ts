@@ -4523,6 +4523,7 @@ export type I18nKey =
   | 'settings.repair.saveAndTest'
   | 'settings.repair.uncheckedHint'
   | 'settings.repair.uncheckedTitle'
+  | 'settings.repair.useInChat'
   | 'settings.restartConfirm'
   | 'settings.restartManualRequired'
   | 'settings.restartNow'

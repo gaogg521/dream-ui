@@ -1888,6 +1888,7 @@
     "envLabel": "Variáveis de Ambiente",
     "envHelp": "Algumas ferramentas requerem chaves de API ou tokens de acesso para executar, como ANTHROPIC_API_KEY ou FACTORY_API_KEY. Adicione uma variável por linha.",
     "saveAndTest": "Salvar e Testar",
+    "useInChat": "Usar em uma conversa",
     "duplicateKeysError": "Nomes de variáveis de ambiente duplicados encontrados. Verifique e tente novamente.",
     "onlineTitle": "Conectado",
     "onlineHint": "A conexão foi estabelecida com sucesso. Observação: \"online\" significa apenas que o agente está acessível — não que esteja autenticado ou autorizado. Se esta ferramenta precisar de uma chave de API ou token de acesso, adicione em Variáveis de Ambiente abaixo.",

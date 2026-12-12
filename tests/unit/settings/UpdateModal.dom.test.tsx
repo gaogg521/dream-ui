@@ -37,7 +37,9 @@ vi.mock('@/common', () => ({
     autoUpdate: {
       check: { invoke: mocks.autoUpdateCheckMock },
       restoreDownloaded: { invoke: mocks.autoUpdateRestoreDownloadedMock },
-      download: { invoke: vi.fn() },
+      // An available auto-update now starts downloading on its own, so this
+      // stub is on the mount path and has to answer like the real bridge.
+      download: { invoke: vi.fn().mockResolvedValue({ success: true }) },
       quitAndInstall: { invoke: vi.fn() },
       status: {
         on: vi.fn((handler: (evt: AutoUpdateStatus) => void) => {
@@ -162,6 +164,13 @@ describe('UpdateModal manual install fallback', () => {
 
     await waitFor(() => {
       expect(mocks.updateCheckMock).toHaveBeenCalled();
+    });
+
+    // Wait for the automatic download to take the card into its downloading
+    // state first: clicking the link while the body is still re-rendering
+    // targets a node React is about to replace, and the modal never opens.
+    await waitFor(() => {
+      expect(screen.getByRole('progressbar')).toBeInTheDocument();
     });
 
     // Release notes now live in the Release Log modal, opened via the link.

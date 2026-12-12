@@ -1890,6 +1890,7 @@
     "envLabel": "環境變數",
     "envHelp": "某些工具需要 API 金鑰或存取權杖才能執行，例如 ANTHROPIC_API_KEY 或 FACTORY_API_KEY。每行填一個變數。",
     "saveAndTest": "儲存並測試",
+    "useInChat": "前往對話使用",
     "duplicateKeysError": "環境變數名稱重複，請檢查後重試。",
     "onlineTitle": "已連線",
     "onlineHint": "已成功建立連線。注意：「在線」僅表示可連線，並不代表已登入或已授權。如果該工具需要 API 金鑰或存取權杖，請在下方的「環境變數」中補充。",

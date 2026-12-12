@@ -206,9 +206,17 @@ html body .arco-popconfirm-arrow.arco-trigger-arrow {
   }
 }
 
+/*
+ * Disabled primary buttons repaint their fill with `--aou-2`, which is a light
+ * surface in the light themes. Arco's own rule leaves the label at
+ * `--color-white`, so the text (and a `loading` spinner) vanished into the
+ * button — the updater's "preparing to install" state was blank in light mode.
+ * Repaint the label too; `--text-secondary` reads on `--aou-2` in every theme.
+ */
 .arco-btn-primary.arco-btn-disabled {
   background-color: var(--aou-2) !important;
   border-color: var(--aou-2) !important;
+  color: var(--text-secondary) !important;
 }
 
 /*

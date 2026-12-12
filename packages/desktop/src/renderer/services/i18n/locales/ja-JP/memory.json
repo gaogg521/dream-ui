@@ -15,7 +15,7 @@
   "entRecallLabel": "会話で自分の企業メモリを呼び出す",
   "entLoadFailed": "企業メモリの読み込みに失敗しました",
   "entSaveFailed": "設定の保存に失敗しました",
-  "entNotInEnterprise": "プロジェクトグループに参加すると、利用できる企業メモリがここに表示されます。",
+  "entNotInEnterprise": "まだ企業に参加していないため、ここに表示できるものはありません。",
   "entCollectionsLabel": "コレクション",
   "entScopeGlobal": "グローバル",
   "entScopeDepartment": "部門",

@@ -25,6 +25,13 @@ const UpdateNotificationCard: React.FC = () => {
   const { openFeedback } = useFeedback();
   const [releaseLogVisible, setReleaseLogVisible] = React.useState(false);
 
+  // Opening the panel is what makes the notes worth fetching — a download
+  // restored from an earlier run carries none of its own.
+  const openReleaseLog = () => {
+    actions.ensureReleaseNotes();
+    setReleaseLogVisible(true);
+  };
+
   if (!state.visible) return null;
 
   if (state.presentation === 'mini') {
@@ -92,6 +99,22 @@ const UpdateNotificationCard: React.FC = () => {
     );
   };
 
+  const renderVersionLine = () => (
+    <div className='flex items-center gap-10px text-13px text-t-secondary'>
+      <span>
+        {state.currentVersion} → {versionLabel}
+      </span>
+      <button
+        type='button'
+        data-testid='update-release-log-link'
+        className='bg-transparent border-none p-0 cursor-pointer text-inherit underline underline-offset-2'
+        onClick={openReleaseLog}
+      >
+        {t('update.releaseLog')}
+      </button>
+    </div>
+  );
+
   const renderBody = () => {
     switch (state.status) {
       case 'checking':
@@ -104,22 +127,18 @@ const UpdateNotificationCard: React.FC = () => {
           </div>
         );
       case 'available':
-        return (
-          <div className='flex items-center gap-10px text-13px text-t-secondary'>
-            <span>
-              {state.currentVersion} → {versionLabel}
-            </span>
-            <button
-              type='button'
-              className='bg-transparent border-none p-0 cursor-pointer text-inherit underline underline-offset-2'
-              onClick={() => setReleaseLogVisible(true)}
-            >
-              {t('update.releaseLog')}
-            </button>
-          </div>
-        );
+        return renderVersionLine();
       case 'downloading':
-        return renderProgress();
+        // The version line stays put through the download. Since the download
+        // starts by itself, this card — not the one before it — is what the
+        // user actually reads, so it has to say which version is coming and
+        // still offer its release notes.
+        return (
+          <>
+            {renderVersionLine()}
+            {renderProgress()}
+          </>
+        );
       case 'downloaded':
         return (
           <div className='flex items-start gap-10px text-13px text-t-secondary leading-relaxed'>
@@ -152,6 +171,16 @@ const UpdateNotificationCard: React.FC = () => {
     }
   };
 
+  // The download can finish without the user ever having read the notes: an
+  // available update starts downloading on its own, so the "available" card
+  // (which carries the notes link) may never have been looked at. Every state
+  // that ends on a finished download therefore offers the same release log.
+  const renderReleaseLogButton = () => (
+    <Button size='small' data-testid='update-release-log-button' className={ACTION_BTN_CLASS} onClick={openReleaseLog}>
+      {t('update.releaseLog')}
+    </Button>
+  );
+
   const renderActions = () => {
     if (state.status === 'preparing-install') {
       return (
@@ -163,6 +192,7 @@ const UpdateNotificationCard: React.FC = () => {
     if (state.status === 'downloaded') {
       return (
         <>
+          {renderReleaseLogButton()}
           <Button size='small' className={ACTION_BTN_CLASS} onClick={() => actions.dismiss('later')}>
             {t('update.later')}
           </Button>
@@ -175,6 +205,7 @@ const UpdateNotificationCard: React.FC = () => {
     if (state.status === 'success') {
       return (
         <>
+          {renderReleaseLogButton()}
           <Button size='small' className={ACTION_BTN_CLASS} onClick={() => actions.dismiss('later')}>
             {t('update.later')}
           </Button>

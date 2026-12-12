@@ -15,7 +15,7 @@
   "entRecallLabel": "在對話中召回我的企業記憶",
   "entLoadFailed": "企業記憶載入失敗",
   "entSaveFailed": "儲存偏好失敗",
-  "entNotInEnterprise": "加入專案群組後，這裡會顯示你可用的企業記憶。",
+  "entNotInEnterprise": "您還沒加入企業使用者，暫時無法檢視喔",
   "entCollectionsLabel": "集合",
   "entScopeGlobal": "全域",
   "entScopeDepartment": "部門",

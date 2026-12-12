@@ -371,6 +371,41 @@ export const useUpdateNotificationController = () => {
     void startManualInstallDownload();
   }, [startAutoDownload, startManualInstallDownload, state.autoUpdateAvailable]);
 
+  // Fetch the update as soon as a check turns one up, instead of waiting for a
+  // click: by the time the user decides to install, the bytes are already
+  // there. Only for updates the bundled updater can install itself — a
+  // manual-install build still needs the user to pick the asset.
+  //
+  // One attempt per version. Cancelling a download returns the card to
+  // "available", and that must stay the user's decision: the manual download
+  // button takes over from there rather than the fetch restarting on its own.
+  const autoDownloadAttemptedForRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (IS_DISCONTINUED_BUILD) return;
+    if (state.status !== 'available' || !state.autoUpdateAvailable) return;
+    const version = getVersionLabelFromState(state);
+    if (autoDownloadAttemptedForRef.current === version) return;
+    autoDownloadAttemptedForRef.current = version;
+    void startAutoDownload();
+  }, [state, startAutoDownload]);
+
+  // With the download starting on its own, the "available" card — the one
+  // carrying the release-note link — can come and go unread, so the finished
+  // card offers the notes too. A download restored from a previous run arrives
+  // with none attached, so fetch them when the panel is actually opened: doing
+  // it on mount would put a metadata request on every launch that resumes a
+  // cached download, for notes most of those launches never display.
+  const releaseNotesRequestedForRef = useRef<string | null>(null);
+  const ensureReleaseNotes = useCallback(() => {
+    const current = stateRef.current;
+    if (current.updateInfo?.body || current.autoUpdateInfo?.releaseNotes) return;
+    if (current.releaseNotesStatus === 'loading') return;
+    const version = getVersionLabelFromState(current);
+    if (releaseNotesRequestedForRef.current === version) return;
+    releaseNotesRequestedForRef.current = version;
+    void loadManualReleaseInfoForDisplay();
+  }, [loadManualReleaseInfoForDisplay]);
+
   const quitAndInstall = useCallback(() => {
     const current = stateRef.current;
     if (current.status === 'preparing-install') return;
@@ -469,6 +504,7 @@ export const useUpdateNotificationController = () => {
     showManualInstallFallback,
     actions: {
       checkForUpdates,
+      ensureReleaseNotes,
       openReleasePage,
       startManualInstallDownload,
       startDownload,

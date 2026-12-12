@@ -9,6 +9,27 @@ import { rmSync } from 'fs';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+/**
+ * electron-updater holds `currentVersion` as a `SemVer` built by its own
+ * bundled semver copy, and rebuilds it from that class. A plain `{ version }`
+ * literal hid a real bug: the debug-version override replaced it with a SemVer
+ * from *our* semver copy, which electron-updater rejected outright
+ * (`Invalid version. Must be a string. Got type "object"`), so forced dev
+ * update checks never ran.
+ */
+const { FakeSemVer } = vi.hoisted(() => {
+  class FakeSemVer {
+    version: string;
+    constructor(version: string) {
+      this.version = version;
+    }
+    format() {
+      return this.version;
+    }
+  }
+  return { FakeSemVer };
+});
+
 const autoUpdaterMock = vi.hoisted(() => ({
   logger: null as unknown,
   autoDownload: true,
@@ -17,7 +38,7 @@ const autoUpdaterMock = vi.hoisted(() => ({
   allowPrerelease: false,
   allowDowngrade: false,
   channel: undefined as string | undefined,
-  currentVersion: { version: '2.1.13' },
+  currentVersion: new FakeSemVer('2.1.13'),
   setFeedURL: vi.fn(),
   on: vi.fn(),
   removeListener: vi.fn(),

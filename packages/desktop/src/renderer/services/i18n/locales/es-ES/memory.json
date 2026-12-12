@@ -15,7 +15,7 @@
   "entRecallLabel": "Recuperar mi memoria de empresa en las conversaciones",
   "entLoadFailed": "No se pudo cargar la memoria de empresa",
   "entSaveFailed": "No se pudo guardar la preferencia",
-  "entNotInEnterprise": "Únete a un grupo de proyecto y aquí aparecerá la memoria de empresa disponible.",
+  "entNotInEnterprise": "Aún no te has unido a una empresa, así que no hay nada que mostrar aquí.",
   "entCollectionsLabel": "Colecciones",
   "entScopeGlobal": "Global",
   "entScopeDepartment": "Departamento",

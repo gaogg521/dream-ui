@@ -9,7 +9,7 @@
  * state instead of an error.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Input, Message, Spin, Switch, Table, Tag, Typography } from '@arco-design/web-react';
 import { Delete, Refresh, Search } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
@@ -32,15 +32,30 @@ const SCOPE_T_KEY: Record<string, string> = {
   personal: 'memory.entScopePersonal',
 };
 
-const isInEnterpriseError = (error: unknown): boolean =>
-  isBackendHttpError(error) &&
-  typeof error.body === 'object' &&
-  error.body !== null &&
-  (error.body as { code?: string }).code === 'NOT_IN_ENTERPRISE';
+/**
+ * Every failure that means "there is no enterprise memory for this user to
+ * look at", as opposed to a request that went wrong:
+ *
+ *  - `NOT_IN_ENTERPRISE` — an enterprise-capable backend, an account that has
+ *    not joined one.
+ *  - 404 / `NOT_FOUND` — the personal build does not compile the `/api/one`
+ *    plane at all, so the route is simply absent. To the person looking at the
+ *    tab that is the same answer, but it used to fall through to the generic
+ *    error toast: opening the tab on a personal build raised two red "load
+ *    failed" toasts (preferences and collections each raise their own) for a
+ *    feature the build never had.
+ */
+const isEnterpriseUnavailableError = (error: unknown): boolean => {
+  if (!isBackendHttpError(error)) return false;
+  return error.status === 404 || error.code === 'NOT_IN_ENTERPRISE' || error.code === 'NOT_FOUND';
+};
 
 const EnterpriseMemoryTab: React.FC = () => {
   const { t } = useTranslation();
   const [unavailable, setUnavailable] = useState(false);
+  // Preferences and collections load in parallel and fail together, so the
+  // "not an enterprise member" notice is raised once rather than once per call.
+  const notInEnterpriseNotifiedRef = useRef(false);
   const [prefsLoading, setPrefsLoading] = useState(true);
   const [recallEnabled, setRecallEnabled] = useState(true);
   const [prefsSaving, setPrefsSaving] = useState(false);
@@ -52,21 +67,28 @@ const EnterpriseMemoryTab: React.FC = () => {
   const [searchResults, setSearchResults] = useState<Item[] | null>(null);
   const [searching, setSearching] = useState(false);
 
+  const markNotInEnterprise = useCallback(() => {
+    setUnavailable(true);
+    if (notInEnterpriseNotifiedRef.current) return;
+    notInEnterpriseNotifiedRef.current = true;
+    Message.info(t('memory.entNotInEnterprise'));
+  }, [t]);
+
   const loadPrefs = useCallback(async () => {
     setPrefsLoading(true);
     try {
       const prefs = await httpRequest<Prefs>('GET', '/api/one/memory/preferences');
       setRecallEnabled(prefs.recallEnabled);
     } catch (error) {
-      if (isInEnterpriseError(error)) {
-        setUnavailable(true);
+      if (isEnterpriseUnavailableError(error)) {
+        markNotInEnterprise();
         return;
       }
       Message.error(t('memory.entLoadFailed'));
     } finally {
       setPrefsLoading(false);
     }
-  }, [t]);
+  }, [t, markNotInEnterprise]);
 
   const loadCollections = useCallback(async () => {
     try {
@@ -74,13 +96,13 @@ const EnterpriseMemoryTab: React.FC = () => {
       setCollections(list);
       setActiveCollection((current) => (current && list.some((c) => c.id === current) ? current : (list[0]?.id ?? '')));
     } catch (error) {
-      if (isInEnterpriseError(error)) {
-        setUnavailable(true);
+      if (isEnterpriseUnavailableError(error)) {
+        markNotInEnterprise();
         return;
       }
       Message.error(t('memory.entLoadFailed'));
     }
-  }, [t]);
+  }, [t, markNotInEnterprise]);
 
   const loadItems = useCallback(
     async (collectionId: string) => {

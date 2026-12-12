@@ -15,7 +15,7 @@
   "entRecallLabel": "대화에서 내 기업 메모리 불러오기",
   "entLoadFailed": "기업 메모리를 불러오지 못했습니다",
   "entSaveFailed": "환경설정 저장에 실패했습니다",
-  "entNotInEnterprise": "프로젝트 그룹에 참여하면 사용할 수 있는 기업 메모리가 여기에 표시됩니다.",
+  "entNotInEnterprise": "아직 기업에 참여하지 않아 여기에 표시할 내용이 없습니다.",
   "entCollectionsLabel": "컬렉션",
   "entScopeGlobal": "전역",
   "entScopeDepartment": "부서",

@@ -30,9 +30,17 @@ vi.mock('react-i18next', () => ({
 }));
 
 function backendError(status: number, code: string): Error {
-  const error = new Error(code) as Error & { __backend?: boolean; status: number; body: unknown };
+  const error = new Error(code) as Error & {
+    __backend?: boolean;
+    status: number;
+    code: string;
+    body: unknown;
+  };
   error.__backend = true;
   error.status = status;
+  // `BackendHttpError` lifts `body.code` onto the error itself; callers read
+  // that field, so the stand-in has to carry it too.
+  error.code = code;
   error.body = { success: false, error: code, code };
   return error;
 }
@@ -44,6 +52,9 @@ function mockHttpResponse(value: unknown) {
 }
 
 beforeEach(() => {
+  // The Message spies below are re-installed on an already-spied method, which
+  // keeps their call history — clear it so per-test toast counts mean this test.
+  vi.clearAllMocks();
   mockedHttp.mockReset();
   // preferences, collections — the tab's two mount calls.
   mockHttpResponse({ recallEnabled: true });
@@ -52,6 +63,7 @@ beforeEach(() => {
   // jsdom + React 19 reject; the toasts carry no assertions here.
   vi.spyOn(Message, 'success').mockImplementation(() => undefined as never);
   vi.spyOn(Message, 'error').mockImplementation(() => undefined as never);
+  vi.spyOn(Message, 'info').mockImplementation(() => undefined as never);
 });
 
 describe('EnterpriseMemoryTab', () => {
@@ -76,6 +88,22 @@ describe('EnterpriseMemoryTab', () => {
     render(<EnterpriseMemoryTab />);
 
     await waitFor(() => expect(screen.getByText('memory.entNotInEnterprise')).toBeTruthy());
+  });
+
+  it('treats a missing /api/one route as "not in an enterprise", not as a load failure', async () => {
+    // The personal build does not compile the governance plane, so the route
+    // is absent and every call 404s. Opening the tab used to raise one red
+    // "load failed" toast per call for a feature the build never had.
+    mockedHttp.mockReset();
+    mockedHttp.mockRejectedValue(backendError(404, 'NOT_FOUND'));
+
+    render(<EnterpriseMemoryTab />);
+
+    await waitFor(() => expect(screen.getByText('memory.entNotInEnterprise')).toBeTruthy());
+    expect(Message.error).not.toHaveBeenCalled();
+    // Preferences and collections both fail; the user is told once.
+    expect(Message.info).toHaveBeenCalledTimes(1);
+    expect(Message.info).toHaveBeenCalledWith('memory.entNotInEnterprise');
   });
 
   it('the recall switch persists an opt-out through PUT preferences', async () => {
