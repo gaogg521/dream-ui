@@ -74,33 +74,38 @@ const EnterpriseIdentitySettings: React.FC = () => {
         </div>
         <div className='flex-1 overflow-auto p-16px'>
           <p className='text-13px text-t-secondary mb-16px'>{t('common.enterprise.workspaceHint')}</p>
-          {/* Four cards, two abreast on a wide window, stacked when narrow.
-              They used to be a single column the height of the viewport and a
-              half, so the project group — the part a member actually works
-              with — was below the fold behind two cards they set up once.
+          {/* Two columns, not a card grid. Setup on the left — the server
+              you connect to, and who connecting made you — and the project
+              group, the part a member actually works with, on the right.
 
-              Reading order is still the order someone proceeds in: pick the
-              server, sign in against it, see who that made you, then the
-              group you landed in. The first two carry their own card fill, so
-              the wrapper only strips their stacking margin. */}
-          <div
-            className='grid gap-16px items-start'
-            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))' }}
-          >
-            <div className='min-w-0 [&>div]:mb-0'>
-              <EnterpriseServerCard>
-                {showRemoteSection && <RemoteServerSection compact embedded />}
-              </EnterpriseServerCard>
+              A grid put these in rows, and rows align: the short setup card
+              ended half a screen above the bottom of the identity card beside
+              it, leaving a hole in the page, and the project group dropped
+              into that hole at half width with the other half blank. Two
+              independent columns stack at their own heights, so neither
+              column waits for the other.
+
+              Below the breakpoint the columns become one, in the same reading
+              order someone proceeds in. */}
+          <div className='flex flex-col gap-16px lg:flex-row'>
+            <div className='flex min-w-0 flex-1 flex-col gap-16px'>
+              <div className='min-w-0 [&>div]:mb-0'>
+                <EnterpriseServerCard>
+                  {showRemoteSection && <RemoteServerSection compact embedded />}
+                </EnterpriseServerCard>
+              </div>
+              {/* Identity comes from a sign-in; before one there is only an
+                  error ("无法获取企业身份信息") to show. */}
+              {connected && hasSession && (
+                <section className='border border-2 rd-12px p-16px min-w-0'>
+                  <h2 className='text-16px font-600 mb-12px text-t-primary'>
+                    {t('common.enterprise.identityTabTitle')}
+                  </h2>
+                  <EnterpriseIdentityCard />
+                </section>
+              )}
             </div>
-            {/* Identity comes from a sign-in; before one there is only an error
-                ("无法获取企业身份信息") to show. */}
-            {connected && hasSession && (
-              <section className='border border-2 rd-12px p-16px min-w-0'>
-                <h2 className='text-16px font-600 mb-12px text-t-primary'>{t('common.enterprise.identityTabTitle')}</h2>
-                <EnterpriseIdentityCard />
-              </section>
-            )}
-            <section className='border border-2 rd-12px overflow-hidden min-w-0'>
+            <section className='border border-2 rd-12px overflow-hidden min-w-0 flex-1'>
               <EnterprisePage />
             </section>
           </div>
