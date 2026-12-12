@@ -23,6 +23,7 @@
   "installNow": "Şimdi yükle ve yeniden başlat",
   "restartNow": "Şimdi yeniden başlat",
   "preparingInstall": "Hazırlanıyor...",
+  "titlebarPrompt": "Yeni sürüm bulundu, lütfen güncelleyin.",
   "installWarning": "Kurulum sırasında uygulamayı manuel olarak açmayın. Uygulama otomatik olarak yeniden başlayacaktır.",
   "autoUpdateMode": "Otomatik güncelleme modu",
   "showInFolder": "Klasörde göster",

@@ -23,6 +23,7 @@
   "installNow": "立即安裝並重新啟動",
   "restartNow": "立即安裝",
   "preparingInstall": "準備安裝...",
+  "titlebarPrompt": "偵測到新版本，請完成更新。",
   "installWarning": "安裝期間請勿手動開啟應用程式，應用程式將自動重新啟動。",
   "autoUpdateMode": "自動更新模式",
   "showInFolder": "在資料夾中顯示",

@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "No se puede acceder al servidor empresarial ({{url}}). Vuelve al paso 1 y comprueba la dirección: para unirse hace falta un servidor accesible.",
     "wizardJoinedTitle": "Te has unido al grupo de proyecto",
     "wizardFinish": "Listo",
+    "wizardFinishCountdown": "Listo ({{seconds}} s)",
     "wizardProbingTitle": "Comprobando la conexión con el servidor…",
     "wizardEditAddress": "Editar dirección",
     "wizardAddressUnreachableTitle": "La dirección del servidor guardada no es accesible",

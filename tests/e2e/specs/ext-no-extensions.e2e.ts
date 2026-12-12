@@ -105,8 +105,10 @@ test.describe.serial('Extension: Empty Directory / No Extensions', () => {
   });
 
   test('keeps builtin settings and channels available without extension tabs or plugins', async () => {
+    // /settings/about still resolves; it renders the 系统 page scrolled to its
+    // 关于 section, and 系统 is the row that is expected to be there.
     await goToSettings(page, 'about');
-    await expect(page.locator(settingsSiderItemById('about'))).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator(settingsSiderItemById('system'))).toBeVisible({ timeout: 8_000 });
     await expect(page.locator('[data-settings-path^="ext/"]')).toHaveCount(0);
 
     const statuses = await getChannelPluginStatus(page);

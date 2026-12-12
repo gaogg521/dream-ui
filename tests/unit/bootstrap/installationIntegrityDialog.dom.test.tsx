@@ -93,7 +93,7 @@ describe('backend-independent recovery download', () => {
     delete window.electronAPI;
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     openDownloadLatest();
-    expect(open).toHaveBeenCalledWith('https://work.1oneclaw.com/', '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledWith('https://1work.vip/', '_blank', 'noopener,noreferrer');
   });
 });
 

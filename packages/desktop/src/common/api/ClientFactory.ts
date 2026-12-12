@@ -24,7 +24,7 @@ import { isNewApiPlatform } from '../utils/platformConstants';
  * difference shows is a third party's dashboard.
  */
 const ATTRIBUTION_HEADERS = {
-  'HTTP-Referer': 'https://work.1oneclaw.com',
+  'HTTP-Referer': 'https://1work.vip',
   'X-Title': 'One Work',
 } as const;
 

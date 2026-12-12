@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "Impossible de joindre le serveur d’entreprise ({{url}}). Revenez à l’étape 1 et vérifiez l’adresse — rejoindre nécessite un serveur accessible.",
     "wizardJoinedTitle": "Vous avez rejoint le groupe de projet",
     "wizardFinish": "Terminé",
+    "wizardFinishCountdown": "Terminé ({{seconds}} s)",
     "wizardProbingTitle": "Vérification de la connexion au serveur…",
     "wizardEditAddress": "Modifier l’adresse",
     "wizardAddressUnreachableTitle": "L’adresse de serveur enregistrée est inaccessible",

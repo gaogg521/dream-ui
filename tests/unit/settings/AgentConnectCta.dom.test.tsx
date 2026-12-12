@@ -38,7 +38,7 @@ describe('AgentConnectCta', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'conversation.agentError.connectAction' }));
 
-    expect(navigate).toHaveBeenCalledWith('/settings/codex-bridge');
+    expect(navigate).toHaveBeenCalledWith('/settings/bridges?tab=codex');
   });
 
   it('opens Agent settings for any other conversation type', () => {

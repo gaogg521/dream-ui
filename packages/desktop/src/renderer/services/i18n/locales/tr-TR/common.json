@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "Kurumsal sunucuya ({{url}}) ulaşılamıyor. 1. adıma dönüp adresi kontrol edin — katılmak için erişilebilir bir sunucu gerekir.",
     "wizardJoinedTitle": "Proje grubuna katıldınız",
     "wizardFinish": "Tamam",
+    "wizardFinishCountdown": "Bitti ({{seconds}} sn)",
     "wizardProbingTitle": "Sunucu bağlantısı kontrol ediliyor…",
     "wizardEditAddress": "Adresi düzenle",
     "wizardAddressUnreachableTitle": "Kayıtlı sunucu adresine ulaşılamıyor",

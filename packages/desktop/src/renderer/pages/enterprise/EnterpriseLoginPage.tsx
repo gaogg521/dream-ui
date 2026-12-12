@@ -16,6 +16,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
+import useAutoFinishCountdown from './hooks/useAutoFinishCountdown';
 import { Alert, AutoComplete, Button, Input, Message } from '@arco-design/web-react';
 import { Left } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
@@ -44,6 +45,9 @@ const STEPS: ReadonlyArray<{ step: Step; labelKey: string; labelDefault: string 
   { step: 2, labelKey: 'common.enterprise.wizardStepLogin', labelDefault: '登录' },
   { step: 3, labelKey: 'common.enterprise.wizardStepJoin', labelDefault: '加入项目组' },
 ];
+
+/** Seconds the finished wizard waits before returning to the conversation. */
+const AUTO_FINISH_SECONDS = 3;
 
 const EnterpriseLoginPage: React.FC = () => {
   const { t } = useTranslation();
@@ -141,6 +145,17 @@ const EnterpriseLoginPage: React.FC = () => {
   // Deliberately NOT gated on `step === 1`. It used to be, and that left the
   // whole unreachable story invisible to the people most likely to hit it: a
   // member who already has a session lands on step 3, the probe never ran, and
+  // Last step, nothing left to do: the wizard has already joined the project
+  // group and the only button on screen says "done". Leaving the user parked
+  // on a success card waiting for them to dismiss it is busywork, so it
+  // returns to the conversation by itself. The button counts down rather than
+  // navigating silently — a screen that changes on its own with no warning
+  // reads as a glitch — and clicking it still goes immediately.
+  const joinedAndDone = step === 3 && Boolean(context?.isEnterprise) && !inviteCode.trim();
+  const finishCountdown = useAutoFinishCountdown(joinedAndDone, AUTO_FINISH_SECONDS, () => {
+    void navigate('/guid');
+  });
+
   // an unreachable server produced no warning at all — the invite form was
   // simply presented as actionable and every submission failed with nothing on
   // screen explaining why. Reachability is a fact about the server, not about
@@ -508,8 +523,13 @@ const EnterpriseLoginPage: React.FC = () => {
                   content={context.tenantName ?? context.tenantId ?? ''}
                 />
                 <div className='flex justify-center'>
-                  <Button type='primary' onClick={() => navigate('/guid')}>
-                    {t('common.enterprise.wizardFinish', { defaultValue: '完成' })}
+                  <Button type='primary' data-testid='btn-wizard-finish' onClick={() => void navigate('/guid')}>
+                    {finishCountdown > 0
+                      ? t('common.enterprise.wizardFinishCountdown', {
+                          seconds: finishCountdown,
+                          defaultValue: '完成（{{seconds}}s）',
+                        })
+                      : t('common.enterprise.wizardFinish', { defaultValue: '完成' })}
                   </Button>
                 </div>
               </>

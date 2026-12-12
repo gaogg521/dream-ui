@@ -170,7 +170,7 @@ describe('ClientFactory', () => {
       const calls = (OpenAIRotatingClient as any).mock.calls;
       const config = calls[0][1];
       expect(config.defaultHeaders).toEqual({
-        'HTTP-Referer': 'https://work.1oneclaw.com',
+        'HTTP-Referer': 'https://1work.vip',
         'X-Title': 'One Work',
       });
     });

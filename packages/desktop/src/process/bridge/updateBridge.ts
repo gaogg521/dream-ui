@@ -184,7 +184,7 @@ export const pickRecommendedAsset = (
 
 // The fork's public landing/release page. The GitHub repo is private, so its
 // Releases page (previously used here) 404s for end users — never link there.
-const RELEASE_PAGE_URL = 'https://work.1oneclaw.com/';
+const RELEASE_PAGE_URL = 'https://1work.vip/';
 
 const assertAllowedUrl = async (rawUrl: string) => {
   let parsed: URL;

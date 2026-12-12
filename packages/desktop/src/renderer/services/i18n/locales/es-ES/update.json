@@ -64,6 +64,7 @@
   "minimize": "Minimizar",
   "restoreUpdateNotification": "Restaurar progreso de actualización",
   "preparingInstall": "Preparing...",
+  "titlebarPrompt": "Hay una versión nueva: actualiza, por favor.",
   "migration": {
     "capsule": "Una carta a nuestros usuarios",
     "letter": {

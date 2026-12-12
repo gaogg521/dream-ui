@@ -164,6 +164,11 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/settings/claude-bridge' element={<Navigate to='/settings/bridges?tab=claude' replace />} />
           <Route path='/settings/enterprise' element={withRouteFallback(EnterpriseSettings)} />
           <Route path='/settings/enterprise-identity' element={<Navigate to='/settings/enterprise' replace />} />
+          {/* The admin console was a sider row with no route behind it (it
+              opens dream-en in the system browser). Anyone who had guessed the
+              URL landed on the catch-all and was dropped into the conversation
+              list; send them to the page that now holds that button. */}
+          <Route path='/settings/company' element={<Navigate to='/settings/enterprise' replace />} />
           <Route path='/settings/file-vault' element={withRouteFallback(FileVaultSettings)} />
           <Route path='/settings/approvals' element={withRouteFallback(ApprovalsSettings)} />
           <Route path='/settings/system' element={withRouteFallback(SystemSettings)} />

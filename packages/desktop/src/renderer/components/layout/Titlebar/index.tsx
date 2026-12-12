@@ -24,6 +24,7 @@ import { resolveFeedbackModule } from '@/renderer/services/feedback/resolveFeedb
 import { isElectronDesktop, isMacOS } from '@/renderer/utils/platform';
 import { IS_DISCONTINUED_BUILD } from '@/renderer/utils/discontinuedBuild';
 import MigrationInviteCapsule from './MigrationInviteCapsule';
+import VersionEntry from './VersionEntry';
 import './titlebar.css';
 
 /** True when running from a source checkout (`bun run dev`), not an installed build. */
@@ -441,6 +442,9 @@ const Titlebar: React.FC<TitlebarProps> = ({ workspaceAvailable }) => {
       </div>
       <div ref={toolbarRef} className='app-titlebar__toolbar'>
         {layout?.isMobile && <div id='app-titlebar-actions-slot' className='app-titlebar__actions-slot' />}
+        {/* Version, and the update prompt that replaces it. First in the
+            toolbar: it is the only item here that is ever a call to action. */}
+        {!layout?.isMobile && <VersionEntry />}
         {!layout?.isMobile && <LanguageQuickSwitch iconSize={iconSize} strokeWidth={toolbarIconStroke} />}
         {IS_DEV_BUILD && (
           <span className='app-titlebar__dev-tag' title={DEV_TAG_TITLE} data-testid='dev-build-tag'>

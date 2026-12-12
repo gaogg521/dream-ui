@@ -58,6 +58,11 @@ export const BUILTIN_TAB_IDS = [
  * When an extension anchors to one of these, it is redirected to the new host.
  * This keeps older extensions working without requiring them to update.
  *
+ * Apply it through {@link resolveAnchorId}, never directly: the settings modal
+ * draws from the same table but still has tabs this sider dropped (`about` is
+ * one), and remapping an anchor the surface actually has moves the extension
+ * off the row it asked for.
+ *
  * `tools` resolves to the MCP row: MCP services live at `/settings/mcp` (they
  * used to be a top-level page), and `navigateToSettingsTab('tools')` still lands
  * there through the router's `/settings/tools → /settings/mcp` redirect.
@@ -78,6 +83,13 @@ export const LEGACY_ANCHOR_REMAP: Record<string, string> = {
   about: 'system',
   company: 'enterprise',
 };
+
+/**
+ * The anchor an extension should attach to on a surface that offers `ids`.
+ * An id the surface still has wins over the remap table.
+ */
+export const resolveAnchorId = (rawAnchor: string, ids: readonly string[]): string =>
+  ids.includes(rawAnchor) ? rawAnchor : (LEGACY_ANCHOR_REMAP[rawAnchor] ?? rawAnchor);
 
 /**
  * Sider groups in display order. The header is rendered once, immediately before
@@ -245,7 +257,10 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
         continue;
       }
       const { relativeTo: rawAnchor, placement } = tab.position;
-      const anchor = LEGACY_ANCHOR_REMAP[rawAnchor] ?? rawAnchor;
+      const anchor = resolveAnchorId(
+        rawAnchor,
+        result.map((item) => item.id)
+      );
       if (!result.some((item) => item.id === anchor)) {
         unanchored.push(tab);
         continue;

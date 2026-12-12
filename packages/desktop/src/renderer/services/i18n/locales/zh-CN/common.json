@@ -364,6 +364,7 @@
     "wizardJoinUnreachableHint": "无法连接企业服务器（{{url}}）。请回到第一步检查服务器地址——地址连通后才能加入项目组。",
     "wizardJoinedTitle": "已加入项目组",
     "wizardFinish": "完成",
+    "wizardFinishCountdown": "完成（{{seconds}}s）",
     "wizardProbingTitle": "正在检查与服务器的连接…",
     "wizardEditAddress": "修改地址",
     "wizardAddressUnreachableTitle": "保存的服务器地址连不上",

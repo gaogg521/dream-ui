@@ -79,18 +79,22 @@ test.describe('Extension: Settings Tabs Position Anchoring', () => {
     expect(e2eIdx).toBeGreaterThan(capabilitiesIdx);
   });
 
-  test('tab with anchor "about/before" appears before About in sidebar', async ({ page }) => {
+  // "关于" folded into 系统 and stopped being a row. An extension anchored to
+  // the old id must still land where it asked — above the row that absorbed
+  // it — rather than falling back to the unanchored pile at the end.
+  test('tab with anchor "about/before" appears before the row About folded into', async ({ page }) => {
     await goToSettings(page, 'about');
     await waitForExtensionSettingsTabs(page);
 
     const siderItemIds = await getSiderItemIds(page);
 
-    const aboutIdx = siderItemIds.indexOf('about');
+    expect(siderItemIds).not.toContain('about');
+    const systemIdx = siderItemIds.indexOf('system');
     const beforeAboutIdx = siderItemIds.indexOf(EXT_E2E_BEFORE_ABOUT_ID);
 
-    expect(aboutIdx).toBeGreaterThanOrEqual(0);
+    expect(systemIdx).toBeGreaterThanOrEqual(0);
     expect(beforeAboutIdx).toBeGreaterThanOrEqual(0);
-    expect(beforeAboutIdx).toBeLessThan(aboutIdx);
+    expect(beforeAboutIdx).toBeLessThan(systemIdx);
   });
 
   test('tab with anchor "display/after" appears after Display in sidebar', async ({ page }) => {

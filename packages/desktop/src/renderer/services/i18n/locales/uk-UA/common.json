@@ -850,6 +850,7 @@
     "wizardJoinUnreachableHint": "Не вдається зв’язатися з корпоративним сервером ({{url}}). Поверніться до кроку 1 і перевірте адресу — для приєднання потрібен доступний сервер.",
     "wizardJoinedTitle": "Ви приєдналися до проєктної групи",
     "wizardFinish": "Готово",
+    "wizardFinishCountdown": "Готово ({{seconds}} с)",
     "wizardProbingTitle": "Перевірка підключення до сервера…",
     "wizardEditAddress": "Змінити адресу",
     "wizardAddressUnreachableTitle": "Збережена адреса сервера недоступна",

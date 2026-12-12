@@ -23,6 +23,7 @@
   "installNow": "今すぐインストール",
   "restartNow": "今すぐ再起動",
   "preparingInstall": "準備中...",
+  "titlebarPrompt": "新しいバージョンがあります。更新してください。",
   "installWarning": "インストール中はアプリを手動で開かないでください。自動的に再起動されます。",
   "autoUpdateMode": "自動更新モード",
   "showInFolder": "フォルダーで表示",

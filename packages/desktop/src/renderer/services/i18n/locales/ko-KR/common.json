@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "기업 서버({{url}})에 연결할 수 없습니다. 1단계로 돌아가 주소를 확인하세요. 참여하려면 연결 가능한 서버가 필요합니다.",
     "wizardJoinedTitle": "프로젝트 그룹에 참여했습니다",
     "wizardFinish": "완료",
+    "wizardFinishCountdown": "완료({{seconds}}초)",
     "wizardProbingTitle": "서버 연결을 확인하는 중…",
     "wizardEditAddress": "주소 편집",
     "wizardAddressUnreachableTitle": "저장된 서버 주소에 연결할 수 없습니다",

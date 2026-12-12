@@ -23,6 +23,7 @@
   "installNow": "Install and restart",
   "restartNow": "Restart Now",
   "preparingInstall": "Preparing...",
+  "titlebarPrompt": "A new version is available — please update.",
   "installWarning": "Do not reopen the app during installation. It will restart automatically.",
   "autoUpdateMode": "Auto-update mode",
   "showInFolder": "Show in folder",

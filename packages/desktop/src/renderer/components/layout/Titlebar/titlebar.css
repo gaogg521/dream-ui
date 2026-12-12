@@ -235,6 +235,64 @@
   flex-shrink: 0;
 }
 
+/* Version + update entry. Two looks for one slot: a quiet version label most
+   of the time, and a coloured capsule once a newer build has been found — the
+   same pill shape as the migration capsule above, in the primary colour so it
+   reads as "there is something to do" rather than "something is wrong". */
+.app-titlebar__version {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 12px;
+  background-color: transparent;
+  color: var(--text-t-tertiary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.app-titlebar__version:hover {
+  background-color: var(--fill-2);
+  color: var(--text-secondary);
+}
+
+.app-titlebar__update-capsule {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 12px;
+  background-color: rgba(var(--primary-6), 1);
+  color: var(--text-white);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease;
+}
+
+.app-titlebar__update-capsule:hover {
+  filter: brightness(1.08);
+}
+
+.app-titlebar__update-capsule:active {
+  filter: brightness(0.94);
+}
+
 /* Optical alignment: arrow icons have their visual weight pulled upward by
    the V tip; nudge them down 1px to sit on the same centerline as the
    sidebar rectangle icon (which has a solid, symmetric visual weight). */

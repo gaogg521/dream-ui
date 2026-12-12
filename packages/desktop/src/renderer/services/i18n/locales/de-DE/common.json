@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "Der Unternehmensserver ({{url}}) ist nicht erreichbar. Gehe zurück zu Schritt 1 und prüfe die Adresse – für den Beitritt ist ein erreichbarer Server nötig.",
     "wizardJoinedTitle": "Der Projektgruppe beigetreten",
     "wizardFinish": "Fertig",
+    "wizardFinishCountdown": "Fertig ({{seconds}} s)",
     "wizardProbingTitle": "Verbindung zum Server wird geprüft…",
     "wizardEditAddress": "Adresse bearbeiten",
     "wizardAddressUnreachableTitle": "Die gespeicherte Serveradresse ist nicht erreichbar",

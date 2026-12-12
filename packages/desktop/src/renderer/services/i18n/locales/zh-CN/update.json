@@ -23,6 +23,7 @@
   "installNow": "立即安装",
   "restartNow": "立即安装",
   "preparingInstall": "准备安装...",
+  "titlebarPrompt": "检测到新版本，请完成更新。",
   "installWarning": "安装期间请勿手动打开应用，应用将自动重启。",
   "autoUpdateMode": "自动更新模式",
   "showInFolder": "在文件夹中显示",

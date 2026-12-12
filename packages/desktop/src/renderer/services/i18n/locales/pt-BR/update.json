@@ -23,6 +23,7 @@
   "installNow": "Instalar e reiniciar",
   "restartNow": "Reiniciar agora",
   "preparingInstall": "Preparando...",
+  "titlebarPrompt": "Há uma nova versão — atualize, por favor.",
   "installWarning": "Não reabra o aplicativo durante a instalação. Ele reiniciará automaticamente.",
   "autoUpdateMode": "Modo de atualização automática",
   "showInFolder": "Mostrar na pasta",

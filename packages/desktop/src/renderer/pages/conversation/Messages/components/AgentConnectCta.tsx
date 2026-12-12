@@ -20,7 +20,7 @@ const AgentConnectCta: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const conversation = useConversationContextSafe();
-  const target = conversation?.type === 'codex' ? '/settings/codex-bridge' : '/settings/agent';
+  const target = conversation?.type === 'codex' ? '/settings/bridges?tab=codex' : '/settings/agent';
 
   return (
     <Button size='small' type='primary' onClick={() => void navigate(target)}>

@@ -853,6 +853,7 @@
     "wizardJoinUnreachableHint": "無法連線企業伺服器（{{url}}）。請回到第一步檢查伺服器地址——地址連通後才能加入專案組。",
     "wizardJoinedTitle": "已加入專案組",
     "wizardFinish": "完成",
+    "wizardFinishCountdown": "完成（{{seconds}}s）",
     "wizardProbingTitle": "正在檢查與伺服器的連線…",
     "wizardEditAddress": "修改地址",
     "wizardAddressUnreachableTitle": "儲存的伺服器地址連不上",

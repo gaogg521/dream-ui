@@ -5,7 +5,15 @@
 export const UPDATE_READY_STATE_EVENT = 'one-update-ready-state-changed';
 
 export type UpdateReadyState = {
+  /** A downloaded update is sitting there waiting to be installed. */
   ready: boolean;
+  /**
+   * A newer version exists — found by a check, possibly still downloading.
+   * `ready` is the subset of this where the bytes have already arrived; the
+   * titlebar prompt keys off `available` so it appears the moment a version is
+   * found rather than minutes later when a ~700 MB download finishes.
+   */
+  available?: boolean;
   version: string;
   filePath?: string;
   preparing?: boolean;
@@ -13,6 +21,7 @@ export type UpdateReadyState = {
 
 let currentUpdateReadyState: UpdateReadyState = {
   ready: false,
+  available: false,
   version: '',
 };
 

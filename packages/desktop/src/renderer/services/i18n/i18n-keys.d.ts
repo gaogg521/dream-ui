@@ -492,6 +492,7 @@ export type I18nKey =
   | 'common.enterprise.wizardEditAddress'
   | 'common.enterprise.wizardEditingContext'
   | 'common.enterprise.wizardFinish'
+  | 'common.enterprise.wizardFinishCountdown'
   | 'common.enterprise.wizardJoinUnreachableHint'
   | 'common.enterprise.wizardJoinedTitle'
   | 'common.enterprise.wizardLoginNeedsConnect'
@@ -5099,6 +5100,7 @@ export type I18nKey =
   | 'settings.updateConfirm'
   | 'settings.updateLog'
   | 'settings.updateReadyInstall'
+  | 'settings.versionAndUpdate'
   | 'settings.vertexApiKey'
   | 'settings.videoGenSupportedTooltipSeedance'
   | 'settings.videoGenSupportedTooltipTitle'
@@ -5706,6 +5708,7 @@ export type I18nKey =
   | 'update.restartNow'
   | 'update.restoreUpdateNotification'
   | 'update.showInFolder'
+  | 'update.titlebarPrompt'
   | 'update.upToDateTitle'
   | 'update.viewMoreItems'
   | 'update.viewRelease';

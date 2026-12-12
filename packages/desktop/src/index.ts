@@ -388,7 +388,7 @@ ipcMain.on('get-backend-startup-failure', (event) => {
 // Recovery must not depend on dreamcore: it is precisely what failed to start.
 ipcMain.handle('app:open-download-latest', async (event) => {
   if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error('Unexpected recovery download caller');
-  await shell.openExternal('https://work.1oneclaw.com/');
+  await shell.openExternal('https://1work.vip/');
 });
 
 ipcMain.on('app:quit-from-recovery', (event) => {

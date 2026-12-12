@@ -23,6 +23,7 @@
   "installNow": "Installieren und neu starten",
   "restartNow": "Jetzt neu starten",
   "preparingInstall": "Wird vorbereitet...",
+  "titlebarPrompt": "Neue Version verfügbar – bitte aktualisieren.",
   "installWarning": "Öffne die App während der Installation nicht erneut. Sie wird automatisch neu gestartet.",
   "autoUpdateMode": "Automatischer Update-Modus",
   "showInFolder": "Im Ordner anzeigen",

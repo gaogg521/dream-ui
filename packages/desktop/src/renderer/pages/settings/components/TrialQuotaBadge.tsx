@@ -24,7 +24,7 @@ import TrialTopUpModal from './TrialTopUpModal';
  * broker's public `v1/keys/usage` endpoint same-origin, so it needs no
  * dream-core round-trip and works for anyone with a link.
  */
-const KEY_USAGE_QUERY_URL = 'https://work.1oneclaw.com/trial-broker/usage';
+const KEY_USAGE_QUERY_URL = 'https://1work.vip/trial-broker/usage';
 
 /**
  * The page asks for a key because it serves anyone holding one. This app,

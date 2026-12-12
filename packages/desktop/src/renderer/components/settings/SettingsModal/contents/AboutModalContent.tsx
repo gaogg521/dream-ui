@@ -31,7 +31,7 @@ declare const __APP_VERSION__: string;
 // The repository was renamed to dream-ui; `1oneUI` 404s, so the GitHub
 // icon beside the version opened a dead page.
 const ABOUT_GITHUB_REPO_URL = 'https://github.com/gaogg521/dream-ui';
-const ABOUT_OFFICIAL_WEBSITE_URL = 'https://work.1oneclaw.com/';
+const ABOUT_OFFICIAL_WEBSITE_URL = 'https://1work.vip/';
 /**
  * Release notes live on the site, not on GitHub Releases.
  *
@@ -41,8 +41,8 @@ const ABOUT_OFFICIAL_WEBSITE_URL = 'https://work.1oneclaw.com/';
  * constant still names `1oneUI` — the pre-rename repository. Both links sent
  * users somewhere empty.
  */
-const ABOUT_UPDATE_LOG_URL = 'https://work.1oneclaw.com/updates.html';
-const ABOUT_HELP_DOCS_URL = 'https://work.1oneclaw.com/docs.html';
+const ABOUT_UPDATE_LOG_URL = 'https://1work.vip/updates.html';
+const ABOUT_HELP_DOCS_URL = 'https://1work.vip/docs.html';
 
 type LinkItem =
   | { title: string; url: string; icon: React.ReactNode; onClick?: never }

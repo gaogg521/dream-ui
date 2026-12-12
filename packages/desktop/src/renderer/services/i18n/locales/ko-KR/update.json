@@ -23,6 +23,7 @@
   "installNow": "지금 설치 및 재시작",
   "restartNow": "지금 재시작",
   "preparingInstall": "준비 중...",
+  "titlebarPrompt": "새 버전이 있습니다. 업데이트해 주세요.",
   "installWarning": "설치 중에는 앱을 수동으로 열지 마세요. 앱이 자동으로 재시작됩니다.",
   "autoUpdateMode": "자동 업데이트 모드",
   "showInFolder": "폴더에서 보기",

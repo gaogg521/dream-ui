@@ -60,7 +60,7 @@ const reduceNotificationState = (
 // Fallback release page shown when the manual check fails. Never point this at
 // GitHub — gaogg521/1oneUI is a private repo (404 for end users) and the
 // upstream iOfficeAI/Dream UI repo would send users to the wrong project's builds.
-const RELEASES_PAGE_URL = 'https://work.1oneclaw.com/';
+const RELEASES_PAGE_URL = 'https://1work.vip/';
 
 const getVersionLabelFromState = (state: UpdateNotificationState): string =>
   state.updateInfo?.version || state.autoUpdateInfo?.version || '';
@@ -484,15 +484,27 @@ export const useUpdateNotificationController = () => {
     if ((state.status === 'downloaded' || state.status === 'preparing-install') && versionLabel) {
       setUpdateReadyState({
         ready: true,
+        available: true,
         version: versionLabel,
         filePath: state.downloadPath || undefined,
         preparing: state.status === 'preparing-install',
       });
       return;
     }
-    if (state.status === 'available' || state.status === 'idle' || state.status === 'error') {
+    // Found but not here yet. Surfaces that only act on a finished download
+    // (the About button) still read `ready`, which stays false.
+    if ((state.status === 'available' || state.status === 'downloading') && versionLabel) {
       setUpdateReadyState({
         ready: false,
+        available: true,
+        version: versionLabel,
+      });
+      return;
+    }
+    if (state.status === 'idle' || state.status === 'error' || state.status === 'upToDate') {
+      setUpdateReadyState({
+        ready: false,
+        available: false,
         version: '',
       });
     }

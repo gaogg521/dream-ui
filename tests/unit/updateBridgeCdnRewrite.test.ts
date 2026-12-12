@@ -152,7 +152,7 @@ describe('updateBridge CDN URL rewriting', () => {
       // No GitHub API call is made — the private gaogg521/1oneUI repo would 404 for it.
       expect(fetchMock).not.toHaveBeenCalled();
 
-      expect(result.data?.latest?.htmlUrl).toBe('https://work.1oneclaw.com/');
+      expect(result.data?.latest?.htmlUrl).toBe('https://1work.vip/');
 
       const assets = result.data?.latest?.assets ?? [];
       expect(assets.length).toBe(3);

@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "دسترسی به سرور سازمانی ({{url}}) ممکن نیست. به مرحلهٔ ۱ برگردید و نشانی را بررسی کنید — پیوستن به سروری در دسترس نیاز دارد.",
     "wizardJoinedTitle": "به گروه پروژه پیوستید",
     "wizardFinish": "انجام شد",
+    "wizardFinishCountdown": "پایان ({{seconds}} ثانیه)",
     "wizardProbingTitle": "در حال بررسی اتصال به سرور…",
     "wizardEditAddress": "ویرایش نشانی",
     "wizardAddressUnreachableTitle": "نشانی ذخیره‌شدهٔ سرور در دسترس نیست",

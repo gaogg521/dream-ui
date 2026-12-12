@@ -22,7 +22,7 @@ import SystemModalContent from './contents/SystemModalContent';
 import ToolsModalContent from './contents/ToolsModalContent';
 import WebuiModalContent from './contents/WebuiModalContent';
 import { SettingsTabNavigateProvider, SettingsViewModeProvider } from './settingsViewContext';
-import { LEGACY_ANCHOR_REMAP } from '@/renderer/pages/settings/components/SettingsSider';
+import { resolveAnchorId } from '@/renderer/pages/settings/components/SettingsSider';
 
 // ==================== 常量定义 / Constants ====================
 
@@ -228,7 +228,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ visible, onCancel, defaul
         continue;
       }
       const { relativeTo: rawAnchor, placement } = tab.position;
-      const anchor = LEGACY_ANCHOR_REMAP[rawAnchor] ?? rawAnchor;
+      // This modal still has tabs the settings sider merged away (`about`),
+      // so an anchor it recognises must not be rewritten onto the sider's
+      // replacement for it.
+      const anchor = resolveAnchorId(
+        rawAnchor,
+        builtinItems.map((item) => item.key)
+      );
       if (!builtinItems.some((item) => item.key === anchor)) {
         unanchored.push(tab);
         continue;

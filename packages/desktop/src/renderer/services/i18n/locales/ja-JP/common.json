@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "企業サーバー（{{url}}）に接続できません。ステップ 1 に戻ってアドレスを確認してください。参加には接続可能なサーバーが必要です。",
     "wizardJoinedTitle": "プロジェクトグループに参加しました",
     "wizardFinish": "完了",
+    "wizardFinishCountdown": "完了（{{seconds}}秒）",
     "wizardProbingTitle": "サーバーとの接続を確認しています…",
     "wizardEditAddress": "アドレスを編集",
     "wizardAddressUnreachableTitle": "保存されているサーバーアドレスに接続できません",

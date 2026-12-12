@@ -26,7 +26,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useExtI18n } from '@/renderer/hooks/system/useExtI18n';
-import { BUILTIN_TAB_IDS, LEGACY_ANCHOR_REMAP, isSettingsItemActive } from './SettingsSider';
+import { BUILTIN_TAB_IDS, LEGACY_ANCHOR_REMAP, isSettingsItemActive, resolveAnchorId } from './SettingsSider';
 import './settings.css';
 
 interface SettingsPageWrapperProps {
@@ -148,7 +148,10 @@ const SettingsPageWrapper: React.FC<SettingsPageWrapperProps> = ({ children, cla
         continue;
       }
       const { relativeTo: rawAnchor, placement } = tab.position;
-      const anchor = LEGACY_ANCHOR_REMAP[rawAnchor] ?? rawAnchor;
+      const anchor = resolveAnchorId(
+        rawAnchor,
+        result.map((item) => item.id)
+      );
       if (!result.some((item) => item.id === anchor)) {
         unanchored.push(tab);
         continue;

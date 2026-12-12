@@ -364,6 +364,7 @@
     "wizardJoinUnreachableHint": "Cannot reach the enterprise server ({{url}}). Go back to step 1 and check the address — joining needs a reachable server.",
     "wizardJoinedTitle": "Joined the project group",
     "wizardFinish": "Done",
+    "wizardFinishCountdown": "Done ({{seconds}}s)",
     "wizardProbingTitle": "Checking the connection to the server…",
     "wizardEditAddress": "Edit address",
     "wizardAddressUnreachableTitle": "The saved server address is unreachable",

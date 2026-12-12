@@ -847,6 +847,7 @@
     "wizardJoinUnreachableHint": "Não foi possível acessar o servidor corporativo ({{url}}). Volte à etapa 1 e verifique o endereço — participar exige um servidor acessível.",
     "wizardJoinedTitle": "Você entrou no grupo de projeto",
     "wizardFinish": "Concluído",
+    "wizardFinishCountdown": "Concluir ({{seconds}}s)",
     "wizardProbingTitle": "Verificando a conexão com o servidor…",
     "wizardEditAddress": "Editar endereço",
     "wizardAddressUnreachableTitle": "O endereço de servidor salvo está inacessível",
