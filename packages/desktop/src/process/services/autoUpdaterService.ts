@@ -141,7 +141,11 @@ class AutoUpdaterService extends EventEmitter {
 
     // Disable auto-download for manual control
     autoUpdater.autoDownload = false;
-    autoUpdater.autoInstallOnAppQuit = true;
+    // Installing is the user's call, always. The download now starts by itself,
+    // so leaving this on would have meant quitting the app silently installed a
+    // version the user never agreed to and whose notes they may not have read.
+    // A downloaded update waits for "install now".
+    autoUpdater.autoInstallOnAppQuit = false;
     this.configureDevAutoUpdateDebug();
     const cdnFeedOptions = buildCdnFeedOptions();
 
@@ -950,8 +954,8 @@ class AutoUpdaterService extends EventEmitter {
     try {
       this.moveCwdOutOfInstallDirForWindowsHandoff();
       // The first argument maps to electron-updater's silent installer flag.
-      // User-clicked "install now" should show NSIS progress/completion pages;
-      // autoInstallOnAppQuit remains true for background app-quit installs.
+      // User-clicked "install now" shows NSIS progress/completion pages. This
+      // is the only path that installs: app-quit installs are off.
       autoUpdater.quitAndInstall(false, true);
       recordAutoUpdateQuitAndInstall(this.getAutoUpdateDiagnosticOptions());
     } catch (error) {
