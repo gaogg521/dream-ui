@@ -3196,6 +3196,8 @@ export type I18nKey =
   | 'settings.bedrock.regionHint'
   | 'settings.bedrock.secretAccessKey'
   | 'settings.bedrock.testConnection'
+  | 'settings.bridges.description'
+  | 'settings.bridges.title'
   | 'settings.browserData.agentControlDesc'
   | 'settings.browserData.agentControlFailed'
   | 'settings.browserData.agentControlLabel'

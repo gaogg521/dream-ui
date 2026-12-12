@@ -2170,6 +2170,8 @@
     "autoReconnected": "The company server is back. Reconnected automatically.",
     "leaveEnterprise": "Leave enterprise"
   },
+  "bridges.title": "CLI bridges",
+  "bridges.description": "Let Codex CLI and Claude Code use the models you configure here instead of their own default accounts.",
   "codexBridge.title": "Codex Bridge",
   "codexBridge.description": "Let the external Codex CLI use one of your own configured models instead of its default OpenAI/ChatGPT account, by routing its requests through this app's local compatibility bridge.",
   "codexBridge.hint": "Codex CLI only supports the OpenAI Responses protocol, not this app's usual model routing. Enabling this creates a local endpoint Codex can be pointed at so it can still use your own provider.",

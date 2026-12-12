@@ -2102,6 +2102,8 @@
   "mcpSelectAll": "すべて選択",
   "mcpDeselectAll": "すべて解除",
   "wechatScanHint": "WeChatでスキャンして友達追加",
+  "bridges.title": "CLI ブリッジ",
+  "bridges.description": "Codex CLI と Claude Code が既定のアカウントではなく、ここで設定したモデルを使うようにします。",
   "codexBridge.title": "Codex ブリッジ",
   "codexBridge.description": "外部の Codex CLI が、デフォルトの OpenAI/ChatGPT アカウントではなく、あなたが設定したモデルを使用できるようにします。リクエストはこのアプリのローカル互換ブリッジ経由で転送されます。",
   "codexBridge.hint": "Codex CLI は OpenAI Responses プロトコルのみをサポートしており、このアプリの通常のモデルルーティングは使用できません。有効にすると、Codex が指定できるローカルエンドポイントが作成され、引き続き自分のプロバイダーを使用できます。",

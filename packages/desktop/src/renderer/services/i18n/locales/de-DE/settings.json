@@ -2100,6 +2100,8 @@
   "mcpSelectAll": "Alle auswählen",
   "mcpDeselectAll": "Auswahl aufheben",
   "wechatScanHint": "Mit WeChat scannen, um mich hinzuzufügen",
+  "bridges.title": "CLI-Brücken",
+  "bridges.description": "Codex CLI und Claude Code verwenden die hier konfigurierten Modelle statt ihrer eigenen Standardkonten.",
   "codexBridge.title": "Codex-Brücke",
   "codexBridge.description": "Ermöglicht der externen Codex-CLI, eines Ihrer konfigurierten Modelle anstelle des Standard-OpenAI/ChatGPT-Kontos zu verwenden. Anfragen werden über die lokale Kompatibilitätsbrücke dieser App weitergeleitet.",
   "codexBridge.hint": "Codex CLI unterstützt nur das OpenAI-Responses-Protokoll und nicht das übliche Modell-Routing dieser App. Bei Aktivierung wird ein lokaler Endpunkt erstellt, auf den Codex verweisen kann, um weiterhin Ihren eigenen Anbieter zu nutzen.",

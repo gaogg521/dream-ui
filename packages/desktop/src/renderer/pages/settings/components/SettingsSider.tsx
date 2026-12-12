@@ -5,14 +5,12 @@ import { useExtI18n } from '@/renderer/hooks/system/useExtI18n';
 import { useExtensionSettingsTabs } from '@/renderer/hooks/system/useExtensionSettingsTabs';
 import {
   Brain,
-  BuildingOne,
   Communication,
   Components,
   Computer,
   Earth,
   CheckOne,
   FileCabinet,
-  Info,
   Lightning,
   LinkCloud,
   Peoples,
@@ -21,15 +19,13 @@ import {
   Speed,
   System,
 } from '@icon-park/react';
-import { useCompanyIdentity } from '@/renderer/pages/enterprise/hooks/useCompanyIdentity';
 import { isEnterpriseModeEnabled } from '@/common/adapter/enterpriseMode';
 import { DEPLOYMENT_ROLE_CHANGED_EVENT } from '@/common/config/webuiEnterpriseConfig';
-import { openAdminConsole } from '@/renderer/utils/enterprise/enterpriseBrowserLogin';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Message, Tooltip } from '@arco-design/web-react';
+import { Tooltip } from '@arco-design/web-react';
 import { getSiderTooltipProps } from '@/renderer/utils/ui/siderTooltip';
 
 /**
@@ -48,16 +44,13 @@ export const BUILTIN_TAB_IDS = [
   // Apps & connections
   'superAssistant',
   'webui',
-  'codexBridge',
-  'claudeBridge',
+  'bridges',
   // Enterprise
-  'company',
   'enterprise',
   'fileVault',
   'approvals',
   // Other
   'system',
-  'about',
 ] as const;
 
 /**
@@ -76,6 +69,14 @@ export const LEGACY_ANCHOR_REMAP: Record<string, string> = {
   tools: 'mcp',
   enterpriseIdentity: 'enterprise',
   'enterprise-identity': 'enterprise',
+  // The two CLI bridges became one page, "关于" folded into 系统, and the admin
+  // console became a button on the enterprise page rather than a row of its own.
+  codexBridge: 'bridges',
+  claudeBridge: 'bridges',
+  'codex-bridge': 'bridges',
+  'claude-bridge': 'bridges',
+  about: 'system',
+  company: 'enterprise',
 };
 
 /**
@@ -90,9 +91,9 @@ export const LEGACY_ANCHOR_REMAP: Record<string, string> = {
  */
 const SETTINGS_GROUPS: ReadonlyArray<{ headerKey: string; members: readonly string[] }> = [
   { headerKey: 'settings.groupAiCore', members: ['agent', 'model', 'skills', 'mcp', 'memory'] },
-  { headerKey: 'settings.groupApp', members: ['superAssistant', 'webui', 'codexBridge', 'claudeBridge'] },
-  { headerKey: 'settings.groupEnterprise', members: ['company', 'enterprise', 'fileVault'] },
-  { headerKey: 'settings.groupAbout', members: ['system', 'about'] },
+  { headerKey: 'settings.groupApp', members: ['superAssistant', 'webui', 'bridges'] },
+  { headerKey: 'settings.groupEnterprise', members: ['enterprise', 'fileVault'] },
+  { headerKey: 'settings.groupAbout', members: ['system'] },
 ];
 
 type SiderItem = {
@@ -110,7 +111,20 @@ type SiderItem = {
   action?: () => void;
 };
 
+/**
+ * Paths that still resolve but no longer have a row of their own, mapped to the
+ * row that absorbed them. Without this the user lands on a settings page with
+ * nothing highlighted in the sider — `/settings/about` (the app menu's 关于
+ * item) renders the 系统 page scrolled to its 关于 section.
+ */
+const ABSORBED_PATHS: Record<string, string> = {
+  '/settings/about': 'system',
+  '/settings/codex-bridge': 'bridges',
+  '/settings/claude-bridge': 'bridges',
+};
+
 const isSettingsItemActive = (pathname: string, itemPath: string): boolean => {
+  if (ABSORBED_PATHS[pathname] === itemPath) return true;
   const fullPath = `/settings/${itemPath}`;
   return pathname === fullPath || pathname.startsWith(`${fullPath}/`);
 };
@@ -125,20 +139,6 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const isDesktop = isElectronDesktop();
-  // Company admin console entry. Shown to anyone who administers a company,
-  // and to anyone connected to an enterprise server.
-  //
-  // It used to also require `isServer`, which never holds on a client — the
-  // only deployment role a personal build can actually be — so an admin who
-  // connected to their company's server could not reach the console from
-  // here at all. Hosting moved to the enterprise edition, so keying off the
-  // local deployment role stopped meaning anything; "am I connected to an
-  // enterprise" is the question that matters. Deliberately NOT role-gated
-  // beyond that: the server authorizes every governance call anyway, and
-  // hiding the entry from someone the server would have accepted (a
-  // sub-admin promoted in the console, say) is the worse failure — they
-  // cannot even find the door.
-  const { company, isCompanyAdmin } = useCompanyIdentity();
   // Connecting without a remembered login does not reload the app, so the
   // rows that depend on it must re-read the flag when it changes.
   const [enterpriseConnected, setEnterpriseConnected] = useState(isEnterpriseModeEnabled());
@@ -147,30 +147,16 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
     window.addEventListener(DEPLOYMENT_ROLE_CHANGED_EVENT, sync);
     return () => window.removeEventListener(DEPLOYMENT_ROLE_CHANGED_EVENT, sync);
   }, []);
-  const showCompany = (Boolean(company) && isCompanyAdmin) || enterpriseConnected;
   // The personal file vault is server-scoped (§4.3) — no enterprise server, no
   // vault, so the row only exists once enterprise mode is on.
   const showFileVault = enterpriseConnected;
-  // The unified enterprise entry is also the connection entry for personal installs.
+  // The unified enterprise entry is also the connection entry for personal
+  // installs, and now also holds the admin-console button that used to be a
+  // row of its own here (it never navigated in-app — it opens dream-en in the
+  // system browser, so it was navigation that led out of the app).
 
   const extensionTabs = useExtensionSettingsTabs();
   const { resolveExtTabName } = useExtI18n();
-
-  // The admin console lives outside this app (dream-en, served at /admin by
-  // the gateway in front of the backend), so this entry has no in-app route to
-  // navigate to — it opens the system browser instead. Opening /admin (not
-  // /admin/login) lets the console's own auth gate decide: no browser session
-  // → its login page, an existing one → straight to the dashboard.
-  const openAdminConsoleInBrowser = useCallback(async () => {
-    const ok = await openAdminConsole();
-    if (!ok) {
-      Message.warning(
-        t('common.enterprise.loginWebuiRequired', {
-          defaultValue: '无法打开浏览器登录页，请先在设置 → 远程连接 中启动 WebUI。',
-        })
-      );
-    }
-  }, [t]);
 
   const { menus, groupHeaderAt } = useMemo(() => {
     // Build builtin items
@@ -213,28 +199,11 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
         icon: isDesktop ? <Earth /> : <Communication />,
         path: 'webui',
       },
-      codexBridge: {
-        id: 'codexBridge',
-        label: t('settings.codexBridge.title'),
+      bridges: {
+        id: 'bridges',
+        label: t('settings.bridges.title'),
         icon: <LinkCloud />,
-        path: 'codex-bridge',
-      },
-      claudeBridge: {
-        id: 'claudeBridge',
-        label: t('settings.claudeBridge.title'),
-        icon: <LinkCloud />,
-        path: 'claude-bridge',
-      },
-      company: {
-        id: 'company',
-        label: t('common.company.title', { defaultValue: '企业管理后台' }),
-        icon: <BuildingOne />,
-        path: 'company',
-        // No in-app /settings/company route exists (the console moved to
-        // dream-en in 98f1856 and the route went with it) — navigating here
-        // fell through the router's catch-all back to the conversation list.
-        // The door now leads where the console actually lives.
-        action: () => void openAdminConsoleInBrowser(),
+        path: 'bridges',
       },
       enterprise: {
         id: 'enterprise',
@@ -255,12 +224,10 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
         path: 'approvals',
       },
       system: { id: 'system', label: t('settings.system'), icon: <System />, path: 'system' },
-      about: { id: 'about', label: t('settings.about'), icon: <Info />, path: 'about' },
     };
 
     const result: SiderItem[] = BUILTIN_TAB_IDS.filter(
       (id) =>
-        (id !== 'company' || showCompany) &&
         (id !== 'fileVault' || showFileVault) &&
         // Same condition as the vault: the rows are server-scoped, so the tab
         // only means anything once there is a company to ask.
@@ -345,7 +312,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
     }
 
     return { menus: result, groupHeaderAt: headerAt };
-  }, [t, isDesktop, extensionTabs, resolveExtTabName, showCompany, showFileVault, openAdminConsoleInBrowser]);
+  }, [t, isDesktop, extensionTabs, resolveExtTabName, showFileVault]);
 
   // Scroll affordance: the sider is long enough to clip entries, but the global
   // scrollbar thumb is transparent until hovered, so nothing tells the user more

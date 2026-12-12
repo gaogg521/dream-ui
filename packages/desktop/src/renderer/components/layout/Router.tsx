@@ -22,8 +22,7 @@ const AppearanceSettings = React.lazy(() => import('@renderer/pages/settings/App
 const ModeSettings = React.lazy(() => import('@renderer/pages/settings/ModeSettings'));
 const SystemSettings = React.lazy(() => import('@renderer/pages/settings/SystemSettings'));
 const WebuiSettings = React.lazy(() => import('@renderer/pages/settings/WebuiSettings'));
-const CodexBridgeSettings = React.lazy(() => import('@renderer/pages/settings/CodexBridgeSettings'));
-const ClaudeBridgeSettings = React.lazy(() => import('@renderer/pages/settings/ClaudeBridgeSettings'));
+const BridgeSettings = React.lazy(() => import('@renderer/pages/settings/BridgeSettings'));
 const EnterpriseSettings = React.lazy(() => import('@renderer/pages/settings/EnterpriseSettings'));
 const FileVaultSettings = React.lazy(() => import('@renderer/pages/settings/FileVaultSettings'));
 const ApprovalsSettings = React.lazy(() => import('@renderer/pages/settings/ApprovalsSettings'));
@@ -160,8 +159,9 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
           <Route path='/settings/appearance' element={withRouteFallback(AppearanceSettings)} />
           <Route path='/settings/display' element={<Navigate to='/settings/appearance' replace />} />
           <Route path='/settings/webui' element={withRouteFallback(WebuiSettings)} />
-          <Route path='/settings/codex-bridge' element={withRouteFallback(CodexBridgeSettings)} />
-          <Route path='/settings/claude-bridge' element={withRouteFallback(ClaudeBridgeSettings)} />
+          <Route path='/settings/bridges' element={withRouteFallback(BridgeSettings)} />
+          <Route path='/settings/codex-bridge' element={<Navigate to='/settings/bridges?tab=codex' replace />} />
+          <Route path='/settings/claude-bridge' element={<Navigate to='/settings/bridges?tab=claude' replace />} />
           <Route path='/settings/enterprise' element={withRouteFallback(EnterpriseSettings)} />
           <Route path='/settings/enterprise-identity' element={<Navigate to='/settings/enterprise' replace />} />
           <Route path='/settings/file-vault' element={withRouteFallback(FileVaultSettings)} />

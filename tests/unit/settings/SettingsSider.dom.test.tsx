@@ -123,15 +123,26 @@ describe('SettingsSider', () => {
       'settings.groupApp',
       '超级助手',
       'settings.webui',
-      'settings.codexBridge.title',
-      'settings.claudeBridge.title',
+      // The two CLI bridges are one row now; 企业管理后台 moved onto the
+      // enterprise page (it opened the system browser, never a page here) and
+      // 关于 became a section of 系统.
+      'settings.bridges.title',
       'settings.groupEnterprise',
-      '企业管理后台',
       'common.enterprise.workspaceTitle',
       'settings.groupAbout',
       'settings.system',
-      'settings.about',
     ]);
+  });
+
+  // /settings/about still resolves (the app menu points at it) but has no row
+  // of its own any more; the row that absorbed it has to light up instead.
+  it('highlights 系统 when a path it absorbed is open', () => {
+    locationMock.pathname = '/settings/about';
+
+    const { container } = render(<SettingsSider />);
+
+    const systemRow = container.querySelector('[data-settings-id="system"]');
+    expect(systemRow?.className).toContain('!bg-fill-3');
   });
 
   it('no longer offers the merged Capabilities entry', () => {

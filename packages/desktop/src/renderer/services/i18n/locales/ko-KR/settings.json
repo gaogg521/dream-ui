@@ -2102,6 +2102,8 @@
   "mcpSelectAll": "전체 선택",
   "mcpDeselectAll": "전체 선택 해제",
   "wechatScanHint": "위챗으로 스캔하여 추가하세요",
+  "bridges.title": "CLI 브리지",
+  "bridges.description": "Codex CLI와 Claude Code가 기본 계정 대신 여기에서 설정한 모델을 사용하도록 합니다.",
   "codexBridge.title": "Codex 브리지",
   "codexBridge.description": "외부 Codex CLI가 기본 OpenAI/ChatGPT 계정 대신 직접 설정한 모델을 사용하도록 합니다. 요청은 이 앱의 로컬 호환 브리지를 통해 전달됩니다.",
   "codexBridge.hint": "Codex CLI는 OpenAI Responses 프로토콜만 지원하며, 이 앱의 일반적인 모델 라우팅을 사용하지 않습니다. 활성화하면 Codex가 가리킬 수 있는 로컬 엔드포인트가 생성되어 계속 자신의 공급자를 사용할 수 있습니다.",

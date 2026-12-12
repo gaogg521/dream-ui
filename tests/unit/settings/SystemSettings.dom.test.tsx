@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import SystemSettings from '@/renderer/pages/settings/SystemSettings';
 
 const mockUseLocation = vi.fn();
@@ -36,32 +36,37 @@ describe('SystemSettings', () => {
     vi.clearAllMocks();
   });
 
-  it('renders SystemModalContent when pathname is not /settings/about', () => {
+  // 关于 stopped being a sider row of its own; it is a section of this page now.
+  it('renders the system settings and the about section on one page', () => {
     mockUseLocation.mockReturnValue({ pathname: '/settings/system' });
     render(<SystemSettings />);
     expect(screen.getByTestId('system-modal-content')).toBeInTheDocument();
-    expect(screen.queryByTestId('about-modal-content')).not.toBeInTheDocument();
-  });
-
-  it('renders AboutModalContent when pathname is /settings/about', () => {
-    mockUseLocation.mockReturnValue({ pathname: '/settings/about' });
-    render(<SystemSettings />);
     expect(screen.getByTestId('about-modal-content')).toBeInTheDocument();
-    expect(screen.queryByTestId('system-modal-content')).not.toBeInTheDocument();
   });
 
-  it('applies max-w-640px contentClassName for about page', () => {
+  it('scrolls to the about section when opened at /settings/about', async () => {
+    const scrollIntoView = vi.fn();
+    // jsdom has no layout, so the element never implements it.
+    Element.prototype.scrollIntoView = scrollIntoView;
     mockUseLocation.mockReturnValue({ pathname: '/settings/about' });
     render(<SystemSettings />);
-    const wrapper = screen.getByTestId('settings-page-wrapper');
-    expect(wrapper).toHaveAttribute('data-content-class', 'max-w-640px');
+
+    // The scroll is deferred one frame so the panel above it has laid out.
+    await waitFor(() => {
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.getByTestId('about-modal-content')).toBeInTheDocument();
+    expect(screen.getByTestId('system-modal-content')).toBeInTheDocument();
   });
 
-  it('does not apply contentClassName for system page', () => {
+  it('leaves the page where it is when opened at /settings/system', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
     mockUseLocation.mockReturnValue({ pathname: '/settings/system' });
     render(<SystemSettings />);
-    const wrapper = screen.getByTestId('settings-page-wrapper');
-    expect(wrapper).not.toHaveAttribute('data-content-class');
+
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('wraps content in SettingsPageWrapper', () => {

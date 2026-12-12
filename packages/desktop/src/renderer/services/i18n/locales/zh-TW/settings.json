@@ -2102,6 +2102,8 @@
   "mcpSelectAll": "全選",
   "mcpDeselectAll": "取消全選",
   "wechatScanHint": "掃一掃，加我的微信",
+  "bridges.title": "CLI 橋接",
+  "bridges.description": "讓 Codex CLI 與 Claude Code 使用你在這裡設定的模型，而不是它們各自預設的帳號。",
   "codexBridge.title": "Codex 橋接",
   "codexBridge.description": "讓外部 Codex CLI 使用你自己設定的模型，而不是它預設的 OpenAI/ChatGPT 帳號——請求會透過本應用程式的本地相容橋接轉發。",
   "codexBridge.hint": "Codex CLI 只支援 OpenAI Responses 協定，不走本應用程式常規的模型路由。開啟後會建立一個本地端點，讓 Codex 指向它就能繼續使用你自己的服務商。",

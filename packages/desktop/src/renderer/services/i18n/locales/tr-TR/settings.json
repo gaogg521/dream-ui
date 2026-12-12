@@ -2100,6 +2100,8 @@
   "mcpSelectAll": "Tümünü seç",
   "mcpDeselectAll": "Seçimi kaldır",
   "wechatScanHint": "Beni eklemek için WeChat ile tarayın",
+  "bridges.title": "CLI köprüleri",
+  "bridges.description": "Codex CLI ve Claude Code'un kendi varsayılan hesapları yerine burada yapılandırdığınız modelleri kullanmasını sağlar.",
   "codexBridge.title": "Codex Köprüsü",
   "codexBridge.description": "Harici Codex CLI'nin varsayılan OpenAI/ChatGPT hesabı yerine kendi yapılandırdığınız modeli kullanmasını sağlar. İstekler bu uygulamanın yerel uyumluluk köprüsü üzerinden yönlendirilir.",
   "codexBridge.hint": "Codex CLI yalnızca OpenAI Responses protokolünü destekler, bu uygulamanın olağan model yönlendirmesini kullanmaz. Etkinleştirildiğinde, Codex'in yönlendirilebileceği yerel bir uç nokta oluşturulur, böylece kendi sağlayıcınızı kullanmaya devam edebilirsiniz.",

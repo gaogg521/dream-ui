@@ -16,7 +16,6 @@ import {
   Earth,
   CheckOne,
   FileCabinet,
-  Info,
   Lightning,
   LinkCloud,
   Peoples,
@@ -103,8 +102,15 @@ export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): 
       icon: <CheckOne theme='outline' size='16' />,
       path: 'approvals',
     },
+    // The CLI bridges had no mobile row at all while they were two separate
+    // pages; merged into one they fit, so the gap closes for free.
+    bridges: {
+      id: 'bridges',
+      label: t('settings.bridges.title'),
+      icon: <LinkCloud theme='outline' size='16' />,
+      path: 'bridges',
+    },
     system: { id: 'system', label: t('settings.system'), icon: <System theme='outline' size='16' />, path: 'system' },
-    about: { id: 'about', label: t('settings.about'), icon: <Info theme='outline' size='16' />, path: 'about' },
   };
 
   // Mirror the sider's conditional rows: the file vault is server-scoped, so

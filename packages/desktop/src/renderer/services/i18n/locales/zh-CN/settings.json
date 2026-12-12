@@ -2171,6 +2171,8 @@
     "autoReconnected": "企业服务器已恢复，已自动重新连接企业。",
     "leaveEnterprise": "退出企业"
   },
+  "bridges.title": "CLI 桥接",
+  "bridges.description": "让 Codex CLI 与 Claude Code 使用你在这里配置的模型，而不是它们各自默认的账号。",
   "codexBridge.title": "Codex 桥接",
   "codexBridge.description": "让外部 Codex CLI 使用你自己配置的模型，而不是它默认的 OpenAI/ChatGPT 账号——请求会通过本应用的本地兼容桥接转发。",
   "codexBridge.hint": "Codex CLI 只支持 OpenAI Responses 协议，不走本应用常规的模型路由。开启后会创建一个本地端点，让 Codex 指向它就能继续使用你自己的服务商。",

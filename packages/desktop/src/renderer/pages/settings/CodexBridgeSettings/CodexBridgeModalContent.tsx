@@ -108,7 +108,6 @@ const CodexBridgeModalContent: React.FC = () => {
   return (
     <DreamScrollArea className='flex-1 min-h-0 pb-16px'>
       <div className='space-y-12px px-[12px] md:px-[28px]'>
-        <h2 className='text-20px font-500 text-t-primary m-0'>{t('settings.codexBridge.title')}</h2>
         <p className='m-0 text-13px text-t-secondary leading-relaxed'>{t('settings.codexBridge.description')}</p>
 
         <div className='px-[12px] md:px-[28px] py-14px bg-2 rd-16px'>
