@@ -850,10 +850,15 @@
     "titlePlaceholder": "One line on what you are asking for",
     "detailPlaceholder": "Anything else worth knowing (optional): why, for how long, which resources",
     "kind": {
+      "tool": "Tool call",
       "resource": "Resource",
       "creation": "Creation",
       "prompt": "Prompt"
     },
+    "tool": {
+      "ExecCommand": "Run a terminal command"
+    },
+    "toolFallback": "Use the {{tool}} tool",
     "status": {
       "pending": "Pending",
       "approved": "Approved",

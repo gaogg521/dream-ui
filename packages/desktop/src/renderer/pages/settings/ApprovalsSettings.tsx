@@ -28,6 +28,7 @@ import { Button, Empty, Input, Message, Modal, Select, Table, Tag } from '@arco-
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import type { WorkflowTask } from '@/common/adapter/ipcBridge';
+import { parseApprovalRequest } from './approvalRequestLabel';
 import { isEnterpriseModeEnabled } from '@/common/adapter/enterpriseMode';
 import { friendlyEnterpriseError } from '@renderer/utils/enterprise/friendlyEnterpriseError';
 import SettingsPageWrapper from './components/SettingsPageWrapper';
@@ -156,6 +157,38 @@ const ApprovalsSettings: React.FC = () => {
                 {
                   title: t('common.approvals.colTitle', { defaultValue: '申请' }),
                   dataIndex: 'title',
+                  // A terminal approval is raised by the policy gate, whose
+                  // request text is `{tool_name} {input}` — so rows read
+                  // `ExecCommand {"cmd":"$r = Invoke-RestMethod …"}`, which is
+                  // not something a person can approve or recognise. Show what
+                  // was asked for on the first line and the literal command,
+                  // quietly, underneath.
+                  render: (titleValue: string) => {
+                    const request = parseApprovalRequest(titleValue);
+                    if (!request.tool) return request.label || '—';
+                    const toolLabel = t(
+                      `common.approvals.tool.${request.tool}` as 'common.approvals.tool.ExecCommand',
+                      {
+                        defaultValue: t('common.approvals.toolFallback', {
+                          tool: request.tool,
+                          defaultValue: '调用工具 {{tool}}',
+                        }),
+                      }
+                    );
+                    return (
+                      <div className='min-w-0'>
+                        <div className='text-t-primary'>{toolLabel}</div>
+                        {request.command && (
+                          <div
+                            className='mt-2px text-12px text-t-tertiary break-all line-clamp-2'
+                            title={request.command}
+                          >
+                            {request.truncated ? `${request.command}…` : request.command}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  },
                 },
                 {
                   title: t('common.approvals.colKind', { defaultValue: '类型' }),
@@ -184,6 +217,8 @@ const ApprovalsSettings: React.FC = () => {
                   // back to ask a human anyway.
                   title: t('common.approvals.colNote', { defaultValue: '处理意见' }),
                   dataIndex: 'note',
+                  // Without a width the header wrapped one character per line.
+                  width: 160,
                   render: (note: string | null) => note || '—',
                 },
                 {

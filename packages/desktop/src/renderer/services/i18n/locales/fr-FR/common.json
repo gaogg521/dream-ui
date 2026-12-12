@@ -681,10 +681,15 @@
     "titlePlaceholder": "En une ligne, ce que vous demandez",
     "detailPlaceholder": "Précisions (facultatif) : pourquoi, pour combien de temps, quelles ressources",
     "kind": {
+      "tool": "Appel d'outil",
       "resource": "Ressource",
       "creation": "Création",
       "prompt": "Prompt"
     },
+    "tool": {
+      "ExecCommand": "Exécuter une commande de terminal"
+    },
+    "toolFallback": "Utiliser l'outil {{tool}}",
     "status": {
       "pending": "En attente",
       "approved": "Approuvée",

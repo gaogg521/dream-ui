@@ -850,10 +850,15 @@
     "titlePlaceholder": "一句话说明你要申请什么",
     "detailPlaceholder": "补充说明（可选）：用途、时限、涉及的资源",
     "kind": {
+      "tool": "工具调用",
       "resource": "资源申请",
       "creation": "创建申请",
       "prompt": "提示词申请"
     },
+    "tool": {
+      "ExecCommand": "运行终端命令"
+    },
+    "toolFallback": "调用工具 {{tool}}",
     "status": {
       "pending": "待处理",
       "approved": "已通过",

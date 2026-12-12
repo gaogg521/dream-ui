@@ -681,10 +681,15 @@
     "titlePlaceholder": "در یک خط بنویسید چه می‌خواهید",
     "detailPlaceholder": "توضیح بیشتر (اختیاری): چرا، تا چه زمانی، کدام منابع",
     "kind": {
+      "tool": "فراخوانی ابزار",
       "resource": "منبع",
       "creation": "ایجاد",
       "prompt": "پرامپت"
     },
+    "tool": {
+      "ExecCommand": "اجرای فرمان ترمینال"
+    },
+    "toolFallback": "استفاده از ابزار {{tool}}",
     "status": {
       "pending": "در انتظار",
       "approved": "تأیید شد",

@@ -681,10 +681,15 @@
     "titlePlaceholder": "申請内容を一行で",
     "detailPlaceholder": "補足（任意）：目的・期間・対象リソース",
     "kind": {
+      "tool": "ツール実行",
       "resource": "リソース申請",
       "creation": "作成申請",
       "prompt": "プロンプト申請"
     },
+    "tool": {
+      "ExecCommand": "ターミナルコマンドの実行"
+    },
+    "toolFallback": "{{tool}} ツールの実行",
     "status": {
       "pending": "処理待ち",
       "approved": "承認済み",

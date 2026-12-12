@@ -681,10 +681,15 @@
     "titlePlaceholder": "In einem Satz: worum bitten Sie?",
     "detailPlaceholder": "Weitere Angaben (optional): wofür, wie lange, welche Ressourcen",
     "kind": {
+      "tool": "Werkzeugaufruf",
       "resource": "Ressource",
       "creation": "Erstellung",
       "prompt": "Prompt"
     },
+    "tool": {
+      "ExecCommand": "Terminalbefehl ausführen"
+    },
+    "toolFallback": "Werkzeug {{tool}} verwenden",
     "status": {
       "pending": "Offen",
       "approved": "Genehmigt",

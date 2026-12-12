@@ -13,27 +13,16 @@
  */
 
 import React from 'react';
-import { Button, Message, Spin } from '@arco-design/web-react';
+import { Spin } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
-import { isOrgAdminRole, useOrgContext } from './hooks/useOrgContext';
-import { openAdminConsole } from '@renderer/utils/enterprise/enterpriseBrowserLogin';
+import { useOrgContext } from './hooks/useOrgContext';
 import OverviewTab from './components/OverviewTab';
 
 const EnterprisePage: React.FC = () => {
   const { t } = useTranslation();
   const { loading, context, error, unauthorized, refresh } = useOrgContext();
-  const isProjectGroupAdmin = Boolean(context?.isEnterprise && isOrgAdminRole(context?.role));
-
-  const openConsole = async () => {
-    const ok = await openAdminConsole();
-    if (!ok) {
-      Message.warning(
-        t('common.enterprise.loginWebuiRequired', {
-          defaultValue: '无法打开浏览器登录页，请先在设置 → 远程连接 中启动 WebUI。',
-        })
-      );
-    }
-  };
+  // The admin-console entry lives on the page header above this section now —
+  // two buttons for the same browser hand-off on one screen was one too many.
 
   return (
     <div className='flex h-full flex-col'>
@@ -43,11 +32,6 @@ const EnterprisePage: React.FC = () => {
             ? t('common.enterprise.defaultCompanyWorkspace')
             : t('common.enterprise.title', { defaultValue: '项目组' })}
         </div>
-        {isProjectGroupAdmin && (
-          <Button type='primary' size='small' onClick={() => void openConsole()}>
-            {t('common.enterprise.openConsole', { defaultValue: '进入企业管理后台' })}
-          </Button>
-        )}
       </div>
       <div className='flex-1 overflow-auto p-16px'>
         <Spin loading={loading}>

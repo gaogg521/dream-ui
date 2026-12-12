@@ -74,29 +74,39 @@ const EnterpriseIdentitySettings: React.FC = () => {
         </div>
         <div className='flex-1 overflow-auto p-16px'>
           <p className='text-13px text-t-secondary mb-16px'>{t('common.enterprise.workspaceHint')}</p>
-          {/* Ordered as the user actually proceeds: pick the server and
-              connect to it, then log in against it. These used to sit on two
-              different settings pages — the address on 远程连接, the login
-              here — so someone who filled in an address had no visible next
-              step and the SSO buttons stayed grey with no explanation. */}
-          <EnterpriseServerCard />
-          {showRemoteSection && <RemoteServerSection compact />}
-          {/* Identity comes from a sign-in; before one there is only an error
-              ("无法获取企业身份信息") to show. */}
-          {connected && hasSession && (
-            <div
-              className='grid gap-16px'
-              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))' }}
-            >
+          {/* Four cards, two abreast on a wide window, stacked when narrow.
+              They used to be a single column the height of the viewport and a
+              half, so the project group — the part a member actually works
+              with — was below the fold behind two cards they set up once.
+
+              Reading order is still the order someone proceeds in: pick the
+              server, sign in against it, see who that made you, then the
+              group you landed in. The first two carry their own card fill, so
+              the wrapper only strips their stacking margin. */}
+          <div
+            className='grid gap-16px items-start'
+            style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))' }}
+          >
+            <div className='min-w-0 [&>div]:mb-0'>
+              <EnterpriseServerCard />
+            </div>
+            {showRemoteSection && (
+              <div className='min-w-0 [&>div]:mb-0'>
+                <RemoteServerSection compact />
+              </div>
+            )}
+            {/* Identity comes from a sign-in; before one there is only an error
+                ("无法获取企业身份信息") to show. */}
+            {connected && hasSession && (
               <section className='border border-2 rd-12px p-16px min-w-0'>
-                <h2 className='text-16px font-600 mb-12px'>{t('common.enterprise.identityTabTitle')}</h2>
+                <h2 className='text-16px font-600 mb-12px text-t-primary'>{t('common.enterprise.identityTabTitle')}</h2>
                 <EnterpriseIdentityCard />
               </section>
-            </div>
-          )}
-          <section className='border border-2 rd-12px overflow-hidden min-w-0 mt-16px'>
-            <EnterprisePage />
-          </section>
+            )}
+            <section className='border border-2 rd-12px overflow-hidden min-w-0'>
+              <EnterprisePage />
+            </section>
+          </div>
         </div>
       </div>
     </SettingsPageWrapper>

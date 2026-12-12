@@ -75,7 +75,9 @@ const VersionEntry: React.FC = () => {
   const appVersion = resolveAppVersion();
   if (!appVersion) return null;
 
-  const versionLabel = `v${appVersion}`;
+  // "当前版本：v3.0.23" rather than a bare "v3.0.23": on a bar of icons an
+  // unlabelled version string reads as debug output.
+  const versionLabel = t('update.currentVersion', { version: `v${appVersion}` });
   const tooltip = t('settings.versionAndUpdate');
   return (
     <button
@@ -88,6 +90,7 @@ const VersionEntry: React.FC = () => {
         });
       }}
       aria-label={`${tooltip} ${versionLabel}`}
+      data-version={appVersion}
       title={tooltip}
     >
       {versionLabel}

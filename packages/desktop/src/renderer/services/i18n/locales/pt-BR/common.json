@@ -681,10 +681,15 @@
     "titlePlaceholder": "Em uma linha, o que você está pedindo",
     "detailPlaceholder": "Mais alguma coisa (opcional): por quê, por quanto tempo, quais recursos",
     "kind": {
+      "tool": "Chamada de ferramenta",
       "resource": "Recurso",
       "creation": "Criação",
       "prompt": "Prompt"
     },
+    "tool": {
+      "ExecCommand": "Executar um comando no terminal"
+    },
+    "toolFallback": "Usar a ferramenta {{tool}}",
     "status": {
       "pending": "Pendente",
       "approved": "Aprovado",

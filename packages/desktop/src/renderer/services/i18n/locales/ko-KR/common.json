@@ -681,10 +681,15 @@
     "titlePlaceholder": "무엇을 요청하는지 한 줄로",
     "detailPlaceholder": "추가 설명(선택): 용도, 기간, 대상 리소스",
     "kind": {
+      "tool": "도구 호출",
       "resource": "리소스 요청",
       "creation": "생성 요청",
       "prompt": "프롬프트 요청"
     },
+    "tool": {
+      "ExecCommand": "터미널 명령 실행"
+    },
+    "toolFallback": "{{tool}} 도구 사용",
     "status": {
       "pending": "대기 중",
       "approved": "승인됨",

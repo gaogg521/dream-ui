@@ -37,7 +37,9 @@ describe('Titlebar VersionEntry', () => {
     render(<VersionEntry />);
 
     const button = screen.getByTestId('titlebar-version');
-    expect(button).toHaveTextContent('v3.0.23');
+    // The mocked `t` returns the key, so assert on the version it was given.
+    expect(button).toHaveAttribute('data-version', '3.0.23');
+    expect(button).toHaveTextContent('update.currentVersion');
 
     fireEvent.click(button);
     expect(navigate).toHaveBeenCalledWith('/settings/about');
@@ -81,6 +83,6 @@ describe('Titlebar VersionEntry', () => {
       setUpdateReadyState({ ready: false, available: false, version: '' });
     });
 
-    expect(screen.getByTestId('titlebar-version')).toHaveTextContent('v3.0.23');
+    expect(screen.getByTestId('titlebar-version')).toHaveAttribute('data-version', '3.0.23');
   });
 });

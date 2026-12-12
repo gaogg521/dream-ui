@@ -681,10 +681,15 @@
     "titlePlaceholder": "一句話說明你要申請什麼",
     "detailPlaceholder": "補充說明（選填）：用途、時限、涉及的資源",
     "kind": {
+      "tool": "工具呼叫",
       "resource": "資源申請",
       "creation": "建立申請",
       "prompt": "提示詞申請"
     },
+    "tool": {
+      "ExecCommand": "執行終端機指令"
+    },
+    "toolFallback": "呼叫工具 {{tool}}",
     "status": {
       "pending": "待處理",
       "approved": "已通過",

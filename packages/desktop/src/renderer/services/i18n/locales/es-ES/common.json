@@ -681,10 +681,15 @@
     "titlePlaceholder": "En una línea, qué pides",
     "detailPlaceholder": "Algo más que convenga saber (opcional): para qué, cuánto tiempo, qué recursos",
     "kind": {
+      "tool": "Llamada de herramienta",
       "resource": "Recurso",
       "creation": "Creación",
       "prompt": "Prompt"
     },
+    "tool": {
+      "ExecCommand": "Ejecutar un comando de terminal"
+    },
+    "toolFallback": "Usar la herramienta {{tool}}",
     "status": {
       "pending": "Pendiente",
       "approved": "Aprobada",

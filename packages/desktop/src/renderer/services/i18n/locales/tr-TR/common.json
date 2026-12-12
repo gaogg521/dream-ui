@@ -681,10 +681,15 @@
     "titlePlaceholder": "Ne istediğinizi tek satırda yazın",
     "detailPlaceholder": "Bilinmesi gerekenler (isteğe bağlı): neden, ne kadar süre, hangi kaynaklar",
     "kind": {
+      "tool": "Araç çağrısı",
       "resource": "Kaynak",
       "creation": "Oluşturma",
       "prompt": "İstem"
     },
+    "tool": {
+      "ExecCommand": "Terminal komutu çalıştırma"
+    },
+    "toolFallback": "{{tool}} aracını kullanma",
     "status": {
       "pending": "Beklemede",
       "approved": "Onaylandı",
