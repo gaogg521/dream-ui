@@ -329,6 +329,54 @@ cargo build -p dream-core-app --release   # 冷编 9m16s，自带独立 target
 实际跑的后端，而且同期有别的会话在改 dream-ui，那是单独的决定。临时 worktree 已
 `git worktree remove --force` 删除，主工作树里别人的在途改动原样未动。
 
+## 真机验证（12-13，bundled 二进制）
+
+起了一个**可达但永不回应**的本地服务当供应商（`/v1/models` 返 200 的模型列表、
+`/v1/chat/completions` 接下连接后永不写回），用 bundled 的新二进制跑独立实例
+（独立端口 + 全新 data-dir，不碰用户数据），建 provider → 建会话 → 发消息。
+
+**B6（超时归因）**——会话里实际收到的载荷：
+
+```json
+{
+  "message": "The model provider did not respond in time",
+  "code": "USER_LLM_PROVIDER_TIMEOUT",
+  "ownership": "user_llm_provider",
+  "retryable": true,
+  "resolution": { "kind": "retry" }
+}
+```
+
+`code` 从 `USER_LLM_PROVIDER_NETWORK_ERROR` 变成了 `USER_LLM_PROVIDER_TIMEOUT`，
+`resolution.kind` 从 `check_provider_base_url` 变成 `retry`，**且不再带 `target`**，
+所以卡片不会再把用户指向 provider 设置。用户消息到错误之间 **300,211 ms**——和缺陷
+报告里那条 `elapsed_ms=300237` 几乎一致，证明是同一个 300s read timeout。
+
+前端文案另行核过：`USER_LLM_PROVIDER_TIMEOUT` 在**全部 13 种语言**里都有 title/body，
+不存在改了错误码反而掉文案的回归。中文从
+「无法连接模型服务商 / 请检查网络、代理和 Base URL」变成
+「模型服务商响应超时 / 请稍后重试，或切换到更稳定的服务商」。
+
+> `ownership` 仍是 `user_llm_provider`，**这是故意没改的**：它是归属分类（用户配的模型
+> 服务商 vs Agent vs 未知上游），不是在说"怪用户"。会误导人的是 `resolution.target`，
+> 那个已经去掉了。
+
+**`9cec8af`（模型恢复后同一会话能继续）**——把同一个 provider 的 base_url 指向一个能
+正常流式回答的 mock（**模型 id 不变**，正是旧代码复用陈旧任务的条件），在**同一个会话**
+里再发一条：
+
+```
+[right] text  status=finish  hi
+[ left] tips  status=error   code=USER_LLM_PROVIDER_TIMEOUT
+[right] text  status=finish  say pong
+[ left] text  status=finish  PONG-FROM-RECOVERED-PROVIDER
+```
+
+5 秒内返回，mock 的访问日志确认请求打到了**新的** base_url。
+
+**没有验的**：没有驱动 Electron 界面点一遍。改动落在后端载荷，前端按 `code` 取本地化
+文案这一层是单独核的（13 种语言都有），渲染链路本身这次没碰。
+
 ## 遗留
 
 1. **插件放弃重连后数据库状态仍是 `Running`**，没有终态上报通路（`PluginCallbacks`
