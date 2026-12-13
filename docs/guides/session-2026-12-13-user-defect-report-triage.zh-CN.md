@@ -293,6 +293,42 @@ resolveLocalFileLink"` 搜不到一个叫 `useDeliveryFolders.dom.test.tsx` 的�
 同时补了一条用例覆盖这次真正的行为变化：unmount 后重新挂载不再重探。原来 `useRef`
 的重置是被用例隔离顺带盖住的，不补等于少了覆盖。
 
+## 本地测试二进制（12-13 重编）
+
+另一个会话在我改到一半时跑过 `cargo build --release`，编出来的
+`dream-core/target/release/dreamcore.exe`（10:17，早于我 10:40 的提交）**是个半成品**：
+独有字符串法一验——`Skipping missing optional session skill (already reported)` 命中、
+`DingTalk WS closed by peer immediately after connecting` 和
+`This conversation has no model provider selected` 缺失。它带着我当时未提交的部分改动，
+谁拿它当基准测都会得到错结论。它交接里说的「仓库里那 5 个不是我改的未提交文件」，就是
+我的在途编辑。
+
+**不能在共享工作树里重编**：dream-core 当时还有第三个会话的 3 个未提交文件
+（`factory/{acp,dream_engine,session_mcp}.rs`），直接编就是重蹈覆辙。改为：
+
+```powershell
+git worktree add --detach D:\dream\dream-core-cleanbuild origin/main
+cargo build -p dream-core-app --release   # 冷编 9m16s，自带独立 target
+```
+
+产物已覆盖 `dream-core/target/release/dreamcore.exe`（12-13 17:27），验收：
+
+| 检查                                              | 结果                        |
+| ------------------------------------------------- | --------------------------- |
+| 我的 4 条独有字符串（B1 / B4 ×2 / B7）            | 全部命中                    |
+| `9cec8af` 的 2 条（另一个会话的会话模型恢复修复） | 全部命中                    |
+| `dreamcore --version`                             | `dreamcore 0.1.113`，exit 0 |
+| `/api/one/billing/checkout`                       | MISS = **个人版**           |
+
+> ⚠️ 验版本边界别用 `/api/one/devops/**`：devops 和 employee 是刻意**不**门控的两个
+> crate，个人版也有——我第一次就是这么探错的，12-08 下载的那个已知是个人版的 bundled
+> 二进制在同一个探针上同样命中。要用 `billing`/`sso`/`org`/`platform` 这几个真正被
+> `enterprise` feature 门控的。
+
+`resources/bundled-dreamcore/` 里 12-08 下载的 v0.1.113 **没有动**——换它等于改掉客户端
+实际跑的后端，而且同期有别的会话在改 dream-ui，那是单独的决定。临时 worktree 已
+`git worktree remove --force` 删除，主工作树里别人的在途改动原样未动。
+
 ## 遗留
 
 1. **插件放弃重连后数据库状态仍是 `Running`**，没有终态上报通路（`PluginCallbacks`
