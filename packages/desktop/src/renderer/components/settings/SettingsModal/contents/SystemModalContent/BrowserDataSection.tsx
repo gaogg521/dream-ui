@@ -4,7 +4,7 @@
 
 import { ipcBridge } from '@/common';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
-import { Alert, Button, Message, Modal, Switch } from '@arco-design/web-react';
+import { Alert, Button, Message, Modal, Select, Switch } from '@arco-design/web-react';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useSWR, { mutate } from 'swr';
@@ -113,6 +113,30 @@ const BrowserDataSection: React.FC = () => {
         />
       </PreferenceRow>
 
+      <PreferenceRow
+        label={t('settings.browserData.concurrency')}
+        description={t('settings.browserData.concurrencyHint')}
+      >
+        <Select
+          style={{ width: 90 }}
+          aria-label={t('settings.browserData.concurrency')}
+          value={status?.browserConcurrency ?? 5}
+          disabled={isLoading || switchLoading}
+          options={Array.from({ length: 10 }, (_, i) => ({ label: String(i + 1), value: i + 1 }))}
+          onChange={async (browserConcurrency: number) => {
+            setSwitchLoading(true);
+            try {
+              const result = await ipcBridge.application.updateCdpConfig.invoke({ browserConcurrency });
+              if (!result.success) throw new Error(result.msg);
+              await mutate('cdp.status');
+            } catch {
+              Message.error(t('settings.browserData.agentControlFailed'));
+            } finally {
+              setSwitchLoading(false);
+            }
+          }}
+        />
+      </PreferenceRow>
       {hasPendingChange && (
         <Alert
           type='warning'

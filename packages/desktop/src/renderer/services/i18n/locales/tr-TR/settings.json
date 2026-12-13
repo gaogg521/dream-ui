@@ -2004,6 +2004,8 @@
   "autoInjectedSkillsHint": "Her sohbete otomatik olarak yüklenir — etkinleştirmeye gerek yoktur; aracı bunları ne zaman kullanacağına karar verir.",
   "browserData": {
     "title": "Uygulama içi tarayıcı",
+    "concurrency": "Eşzamanlı tarayıcı sohbetleri",
+    "concurrencyHint": "Her sohbet ayrı bir sayfa kullanır ve oturum açma bilgilerini paylaşır. Varsayılan 5.",
     "agentControlLabel": "Aracının uygulama içi tarayıcıyı kullanmasına izin ver",
     "agentControlDesc": "Açık olduğunda aracı, uygulama içi tarayıcıda sizin adınıza sayfa açabilir, tıklayabilir ve form doldurabilir; örneğin bir şey araştırmak veya bir sitedeki işlemi tamamlamak için. Yalnızca bu tek tarayıcı görünümünü kullanabilir: One Work arayüzünün kendisine erişemez ve hiçbir zaman ayrı bir Chrome penceresi açmaz. Kapattığınızda tarayıcıyı kendiniz kullanmaya devam edebilirsiniz; erişimi yalnızca aracı kaybeder.",
     "agentControlSaved": "Ayar kaydedildi",

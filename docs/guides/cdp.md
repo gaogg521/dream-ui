@@ -4,7 +4,7 @@ There are **two unrelated CDP surfaces** in this app. Mixing them up costs hours
 
 |                               | Developer app-wide CDP                                         | Agent browser bridge                        |
 | ----------------------------- | -------------------------------------------------------------- | ------------------------------------------- |
-| What it exposes               | **Every** WebContents — the main window, settings, chat, WebUI | Exactly one page: the in-app browser        |
+| What it exposes               | **Every** WebContents — the main window, settings, chat, WebUI | One in-app page per conversation            |
 | Who it is for                 | Developers debugging / driving the real UI                     | The agent, so it can browse                 |
 | Port                          | `9230` by default, fixed                                       | OS-assigned ephemeral (`listen(0)`)         |
 | Auth                          | **None**                                                       | Token required                              |
@@ -128,8 +128,9 @@ This is what lets the agent browse. It starts on its own and logs:
 The port is ephemeral by design — that, plus the token, is the only real barrier against other
 local processes, so do not move it onto a fixed port.
 
-**It cannot touch the dream-ui interface itself.** It exposes exactly one `webContents`: the in-app
-browser page. If you connect to it hoping to click a settings toggle, you are on the wrong
+**It cannot touch the dream-ui interface itself.** Each conversation controls one in-app browser page at a time.
+Settings → System → In-app browser sets the limit from 1 to 10 concurrent conversations (default 5).
+Pages are separate but sign-ins are shared. See the [concurrency guide](browser-concurrency.zh-CN.md). If you connect to it hoping to click a settings toggle, you are on the wrong
 surface — use the developer port above.
 
 Users can turn this off in settings, after which the agent simply cannot drive the browser (the
@@ -155,7 +156,7 @@ gone; drive the port from the environment variable instead.
 
 |                        | 开发者应用级 CDP                                        | agent 浏览器通道                            |
 | ---------------------- | ------------------------------------------------------- | ------------------------------------------- |
-| 暴露什么               | **每一个** WebContents——主窗口、设置、聊天、WebUI       | 只有一个页面：应用内浏览器                  |
+| 暴露什么               | **每一个** WebContents——主窗口、设置、聊天、WebUI       | 每个对话独立控制一个应用内页面              |
 | 给谁用                 | 开发者调试 / 驱动真实界面                               | agent，让它能上网                           |
 | 端口                   | 默认固定 `9230`                                         | 系统分配的临时端口（`listen(0)`）           |
 | 认证                   | **无**                                                  | 需要 token                                  |
@@ -269,7 +270,11 @@ ACL、没有任何认证**。一开就把每个 WebContents（含挂着 preload 
 
 端口是临时的，这是刻意的——它加上 token 是本机唯一真实屏障，所以**不要**把它改到固定端口。
 
-**它碰不到 dream-ui 界面本身。** 它只暴露一个 `webContents`：应用内浏览器那个页面。如果你连上
+**它碰不到 dream-ui 界面本身。** 每个对话同时只控制一个应用内浏览器页面。
+默认支持 5 个对话并发，可在「设置 → 系统 → 应用内浏览器」调整为 1–10 个。
+详见[浏览器并发与验收](browser-concurrency.zh-CN.md)。
+
+如果你连上
 它想点一下设置里的开关，说明你连错了那一套，请用上面的开发者端口。
 
 用户可以在设置里关掉它，关掉后 agent 就无法操作浏览器（此时 MCP 启动器会拒绝启动，不会

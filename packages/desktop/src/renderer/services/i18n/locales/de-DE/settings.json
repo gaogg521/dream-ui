@@ -2004,6 +2004,8 @@
   "autoInjectedSkillsHint": "Werden automatisch in jede Unterhaltung geladen – kein Aktivieren nötig; der Agent entscheidet, wann er sie nutzt.",
   "browserData": {
     "title": "Integrierter Browser",
+    "concurrency": "Gleichzeitige Browser-Chats",
+    "concurrencyHint": "Eigene Seite pro Chat mit gemeinsamer Anmeldung. Standardwert 5.",
     "agentControlLabel": "Agent darf den integrierten Browser bedienen",
     "agentControlDesc": "Wenn aktiviert, kann der Agent im integrierten Browser Seiten öffnen, klicken und Formulare für Sie ausfüllen – etwa um etwas zu recherchieren oder einen Ablauf auf einer Website abzuschließen. Er kann ausschließlich diese eine Browseransicht steuern: die One Work-Oberfläche selbst bleibt unerreichbar, und es wird nie ein separates Chrome-Fenster geöffnet. Ist die Option aus, können Sie den Browser weiterhin selbst nutzen; nur der Agent verliert den Zugriff.",
     "agentControlSaved": "Einstellung gespeichert",

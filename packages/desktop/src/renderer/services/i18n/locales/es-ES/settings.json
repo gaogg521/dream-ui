@@ -2004,6 +2004,8 @@
   "autoInjectedSkillsHint": "Se cargan automáticamente en cada conversación: no hace falta activarlas; el agente decide cuándo usarlas.",
   "browserData": {
     "title": "Navegador integrado",
+    "concurrency": "Chats simultáneos en el navegador",
+    "concurrencyHint": "Cada chat controla su página y comparte el inicio de sesión. Por defecto 5.",
     "agentControlLabel": "Permitir que el agente use el navegador integrado",
     "agentControlDesc": "Cuando está activado, el agente puede abrir páginas, hacer clic y rellenar formularios por ti en el navegador integrado, por ejemplo para buscar información o completar un trámite en un sitio web. Solo puede controlar esa vista del navegador: no llega a la interfaz de One Work ni abre nunca una ventana de Chrome aparte. Si lo desactivas, el navegador sigue funcionando para ti; solo el agente pierde el acceso.",
     "agentControlSaved": "Ajuste guardado",

@@ -19,7 +19,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const browserRequest = vi.hoisted(() => ({ listener: undefined as undefined | (() => void) }));
+const browserRequest = vi.hoisted(() => ({ listener: undefined as undefined | ((owner?: string) => void) }));
 const responseStream = vi.hoisted(() => ({ listener: undefined as undefined | ((message: unknown) => void) }));
 vi.mock('@/common', () => ({
   ipcBridge: {
@@ -637,6 +637,78 @@ describe('browser tabs follow their conversation', () => {
     expect(ctx.isOpen).toBe(true);
     expect(ctx.activeTabId).toBe(tabId);
     expect(ctx.visibleTabs).toHaveLength(1);
+  });
+
+  it('routes simultaneous browser requests by owner and retains live pages across projects', () => {
+    renderProvider();
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.closePreviewIfScopeChanged('first', 'a'));
+    act(() => {
+      browserRequest.listener?.('a');
+      browserRequest.listener?.('a');
+      browserRequest.listener?.('b');
+      browserRequest.listener?.('c');
+    });
+    const ids = browserTabs().map((tab) => tab.id);
+    expect(browserTabs().map((tab) => tab.metadata?.ownerConversationId)).toEqual(['a', 'b', 'c']);
+    expect(ctx.activeTabId).toBe(ids[0]);
+    act(() => browserRequest.listener?.('c'));
+    expect(browserTabs()).toHaveLength(3);
+    act(() => setCurrentConversation('b'));
+    act(() => ctx.closePreviewIfScopeChanged('second', 'b'));
+    expect(ctx.activeTabId).toBe(ids[1]);
+    expect(ctx.visibleTabs.map((tab) => tab.id)).toEqual([ids[1]]);
+    expect(
+      browserTabs()
+        .map((tab) => tab.id)
+        .sort()
+    ).toEqual(ids.sort());
+  });
+
+  it('keeps a live background navigation when returning to the original project', () => {
+    renderProvider();
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.closePreviewIfScopeChanged('first', 'a'));
+    act(() => browserRequest.listener?.('a'));
+    const id = ctx.activeTabId!;
+    act(() => ctx.updateTab(id, { content: 'https://example.com/start' }));
+    act(() => setCurrentConversation('b'));
+    act(() => ctx.closePreviewIfScopeChanged('second', 'b'));
+    act(() => ctx.updateTab(id, { content: 'https://example.com/finished' }));
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.closePreviewIfScopeChanged('first', 'a'));
+    expect(browserTabs().map((tab) => tab.content)).toEqual(['https://example.com/finished']);
+  });
+
+  it('does not switch the selected page on a browser tool stream event', () => {
+    renderProvider();
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.openBrowserTab('https://example.com/first'));
+    act(() => ctx.openBrowserTab('https://example.com/second'));
+    const selected = ctx.activeTabId;
+    act(() =>
+      responseStream.listener?.({
+        type: 'tool_group',
+        data: [{ name: 'one-browser__navigate', status: 'Executing' }],
+        conversation_id: 'a',
+      })
+    );
+    expect(ctx.activeTabId).toBe(selected);
+  });
+
+  it('retains a newly selected tab when a live conversation switches projects', () => {
+    renderProvider();
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.closePreviewIfScopeChanged('first', 'a'));
+    act(() => browserRequest.listener?.('a'));
+    act(() => ctx.openBrowserTab('https://example.com/chosen'));
+    const selected = ctx.activeTabId;
+    act(() => setCurrentConversation('b'));
+    act(() => ctx.closePreviewIfScopeChanged('second', 'b'));
+    expect(browserTabs().map((tab) => tab.id)).toContain(selected);
+    act(() => setCurrentConversation('a'));
+    act(() => ctx.closePreviewIfScopeChanged('first', 'a'));
+    expect(ctx.activeTabId).toBe(selected);
   });
 
   it('does not carry another conversation’s browser tab into the new scope', () => {

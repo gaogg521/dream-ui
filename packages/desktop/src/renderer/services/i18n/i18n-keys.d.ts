@@ -3205,6 +3205,8 @@ export type I18nKey =
   | 'settings.browserData.agentControlDesc'
   | 'settings.browserData.agentControlFailed'
   | 'settings.browserData.agentControlLabel'
+  | 'settings.browserData.concurrency'
+  | 'settings.browserData.concurrencyHint'
   | 'settings.browserData.agentControlRestartRequired'
   | 'settings.browserData.agentControlSaved'
   | 'settings.browserData.clearConfirmContent'

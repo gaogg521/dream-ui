@@ -54,6 +54,8 @@ import { resolveBrowserUrl } from './browserServerPort';
 const DEFAULT_SLICE = 12_000;
 const MAX_SLICE = 50_000;
 const CONNECT_TIMEOUT_MS = 4_000;
+// Allow the bridge to wait up to ten seconds for a concurrency slot.
+const SLOT_TIMEOUT_MS = 12_000;
 const EVALUATE_TIMEOUT_MS = 20_000;
 
 /**
@@ -153,7 +155,7 @@ const connectCdp = (wsUrl: string): Promise<CdpConnection> =>
     const timer = setTimeout(() => {
       ws.terminate();
       reject(new Error('connect timeout'));
-    }, CONNECT_TIMEOUT_MS);
+    }, SLOT_TIMEOUT_MS);
 
     ws.on('open', () => {
       clearTimeout(timer);
@@ -204,10 +206,14 @@ const readPage = async (mode: 'article' | 'full'): Promise<PageContent> => {
   const port = Number(new URL(browserUrl).port);
   if (!Number.isInteger(port) || port <= 0) throw new Error(`CDP 地址异常: ${browserUrl}`);
   const { wsUrl, targetId } = await withTimeout(discoverPage(port), CONNECT_TIMEOUT_MS, 'discovery');
-  const conn = await withTimeout(connectCdp(wsUrl), CONNECT_TIMEOUT_MS, 'connect');
+  const endpoint = new URL(wsUrl);
+  const owner = env().ONE_CONVERSATION_ID;
+  if (owner) endpoint.searchParams.set('owner', owner);
+  const conn = await withTimeout(connectCdp(endpoint.href), SLOT_TIMEOUT_MS, 'connect');
   try {
     const attached = (await withTimeout(
-      conn.send('Target.attachToTarget', { targetId, flatten: true }),
+      // The scoped bridge resolves the live target after attachment. Discovery only knows the legacy target.
+      conn.send('Target.attachToTarget', { targetId: owner ? undefined : targetId, flatten: true }),
       CONNECT_TIMEOUT_MS,
       'attach'
     )) as {

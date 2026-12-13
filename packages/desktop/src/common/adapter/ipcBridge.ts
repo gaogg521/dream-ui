@@ -554,6 +554,7 @@ export interface ICdpStatus {
   enabled: boolean;
   port: number | null;
   startupEnabled: boolean;
+  browserConcurrency?: number;
   configEnabled: boolean;
   /** Whether the runtime gate currently lets agent commands through */
   agentControl: boolean;
@@ -561,6 +562,7 @@ export interface ICdpStatus {
 }
 
 export interface ICdpConfig {
+  browserConcurrency?: number;
   enabled?: boolean;
   port?: number;
 }
@@ -731,10 +733,12 @@ export const application = {
    * in-app browser. Main validates getType() === 'webview', so even a misused call cannot
    * attach to the main window.
    */
-  reportBrowserWebContentsId: bridge.buildProvider<IBridgeResponse<void>, { webContentsId: number }>(
-    'app.report-browser-webcontents-id'
-  ),
-  agentBrowserRequested: bridge.buildEmitter<void>('app.agent-browser-requested'),
+  reportBrowserWebContentsId: bridge.buildProvider<
+    IBridgeResponse<void>,
+    { webContentsId: number; owner?: string; active?: boolean }
+  >('app.report-browser-webcontents-id'),
+  agentBrowserIdle: bridge.buildEmitter<string>('app.agent-browser-idle'),
+  agentBrowserRequested: bridge.buildEmitter<string | void>('app.agent-browser-requested'),
   getStartOnBootStatus: bridge.buildProvider<IBridgeResponse<IStartOnBootStatus>, void>('app.get-start-on-boot-status'),
   setStartOnBoot: bridge.buildProvider<IBridgeResponse<IStartOnBootStatus>, { enabled: boolean }>(
     'app.set-start-on-boot'

@@ -81,7 +81,19 @@ export const buildMcpSpawnCommand = (deps: {
   nodePath: string;
   runtimePath: string;
   browserUrl: string;
+  conversationId?: string;
+  bridgeToken?: string;
 }): { command: string; args: string[] } => ({
   command: deps.nodePath,
-  args: [deps.runtimePath, '--browser-url', deps.browserUrl],
+  args:
+    deps.conversationId && deps.bridgeToken
+      ? [
+          deps.runtimePath,
+          '--wsEndpoint',
+          'ws://' +
+            new URL(deps.browserUrl).host +
+            '/one-cdp?' +
+            new URLSearchParams({ token: deps.bridgeToken, owner: deps.conversationId }).toString(),
+        ]
+      : [deps.runtimePath, '--browser-url', deps.browserUrl],
 });

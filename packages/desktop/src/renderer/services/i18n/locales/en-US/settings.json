@@ -2004,8 +2004,10 @@
   "autoInjectedSkillsHint": "Loaded automatically into every conversation — no need to enable them; the agent decides when to use them.",
   "browserData": {
     "title": "In-app browser",
+    "concurrency": "Concurrent browser conversations",
+    "concurrencyHint": "Each conversation controls its own page and shares sign-ins. Default 5.",
     "agentControlLabel": "Let the agent use the in-app browser",
-    "agentControlDesc": "When on, the agent can open pages, click and fill in forms in the in-app browser for you — for example to look something up or complete a flow on a website. It can only drive that one browser view: it cannot reach the One Work interface itself, and it never opens a separate Chrome window. When off, the browser still works for you; only the agent loses access.",
+    "agentControlDesc": "When on, the agent can open pages, click and fill in forms in the in-app browser for you — for example to look something up or complete a flow on a website. Each conversation controls its own page. The agent cannot access the One Work interface or open a separate Chrome window through this tool. When off, the browser still works for you; only the agent loses access.",
     "agentControlSaved": "Setting saved",
     "agentControlFailed": "Failed to save setting",
     "agentControlRestartRequired": "This setting takes effect after you restart the app.",

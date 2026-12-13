@@ -2007,6 +2007,8 @@
   "autoInjectedSkillsHint": "Carregadas automaticamente em cada conversa — não é preciso ativá-las; o agente decide quando usá-las.",
   "browserData": {
     "title": "Navegador interno",
+    "concurrency": "Conversas simultâneas no navegador",
+    "concurrencyHint": "Cada conversa controla sua página e compartilha o login. Padrão 5.",
     "agentControlLabel": "Permitir que o agente use o navegador integrado",
     "agentControlDesc": "Quando ativado, o agente pode abrir páginas, clicar e preencher formulários para você no navegador integrado — por exemplo, para pesquisar algo ou concluir um processo em um site. Ele só controla essa única visualização do navegador: não alcança a interface do One Work e nunca abre uma janela do Chrome separada. Se desativado, o navegador continua disponível para você; apenas o agente perde o acesso.",
     "agentControlSaved": "Configuração salva",

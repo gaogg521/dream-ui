@@ -99,6 +99,7 @@ const CDP_CONFIG_FILE = 'cdp.config.json';
 
 /** CDP configuration stored in userData directory */
 export interface CdpConfig {
+  browserConcurrency?: number;
   /** Whether CDP is enabled (default: true in dev mode, false in production) */
   enabled?: boolean;
   /**
@@ -121,6 +122,7 @@ export interface CdpStatus {
   /** Whether CDP was enabled at startup (requires restart to change) */
   startupEnabled: boolean;
   /** Whether CDP is enabled in the persisted config file (may differ from runtime) */
+  browserConcurrency?: number;
   configEnabled: boolean;
   /** Whether the runtime gate currently lets agent commands through */
   agentControl: boolean;
@@ -214,6 +216,7 @@ export function saveCdpConfig(config: CdpConfig): void {
     fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
   } catch (error) {
     console.warn('[CDP] Failed to save CDP config:', error);
+    throw error;
   }
 }
 
@@ -285,6 +288,10 @@ export let cdpStartupEnabled: boolean = false;
 
 // Load config and initialize CDP at startup
 const cdpConfig = loadCdpConfig();
+const validConcurrency = (value: number | undefined): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10;
+let browserConcurrency = validConcurrency(cdpConfig.browserConcurrency) ? cdpConfig.browserConcurrency : 5;
+export const getBrowserConcurrency = () => browserConcurrency;
 cdpStartupEnabled = shouldEnableCdp(cdpConfig);
 
 if (cdpStartupEnabled) {
@@ -415,6 +422,7 @@ export function getCdpStatus(): CdpStatus {
     enabled: cdpPort !== null,
     port: cdpPort,
     startupEnabled: cdpStartupEnabled,
+    browserConcurrency,
     configEnabled: config.enabled ?? cdpStartupEnabled,
     agentControl: agentControlEnabled,
     isDevMode: !app.isPackaged,
@@ -428,7 +436,11 @@ export function getCdpStatus(): CdpStatus {
 export function updateCdpConfig(newConfig: Partial<CdpConfig>): CdpConfig {
   const currentConfig = loadCdpConfig();
   const updatedConfig = { ...currentConfig, ...newConfig };
+  if (newConfig.browserConcurrency !== undefined && !validConcurrency(newConfig.browserConcurrency)) {
+    throw new RangeError('Browser concurrency must be an integer from 1 to 10');
+  }
   saveCdpConfig(updatedConfig);
+  if (newConfig.browserConcurrency !== undefined) browserConcurrency = newConfig.browserConcurrency;
   if (typeof newConfig.enabled === 'boolean') {
     // The runtime gate follows the persisted switch immediately: off stops agent
     // commands the moment the settings toggle flips, no restart involved.

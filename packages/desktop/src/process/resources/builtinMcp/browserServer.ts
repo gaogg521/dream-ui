@@ -21,7 +21,13 @@ if (!existsSync(runtimePath)) {
   diagnostic('The bundled browser driver is missing. Reinstall One Work; no package download will be attempted.');
   process.exit(1);
 }
-const plan = buildMcpSpawnCommand({ nodePath: process.execPath, runtimePath, browserUrl });
+const plan = buildMcpSpawnCommand({
+  nodePath: process.execPath,
+  runtimePath,
+  browserUrl,
+  conversationId: process.env.ONE_CONVERSATION_ID,
+  bridgeToken,
+});
 const child = spawn(plan.command, plan.args, {
   stdio: 'inherit',
   windowsHide: true,

@@ -603,6 +603,8 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [tabs, setTabs] = useState<PreviewTab[]>([]);
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
   // The preview scope currently loaded into state (project id / workspace / null).
+  const requestedTabs = useRef(new Map<string, string>());
+  const parked = useRef(new Set<string>());
   const currentScopeRef = useRef<PreviewScopeKey>(null);
   // Mirror activeTabId in a ref so setTabs updaters can read the latest value
   // without adding activeTabId to their dependencies.
@@ -688,10 +690,15 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // to `preview-ui:<scope>`, debounced. Keeps activeTabIdRef in sync eagerly.
   useEffect(() => {
     activeTabIdRef.current = activeTabId;
+    const selected = tabs.find((tab) => tab.id === activeTabId && tab.content_type === 'browser');
+    const owner = selected?.metadata?.ownerConversationId;
+    if (isOpen && selected && owner && owner === currentConversationIdRef.current && requestedTabs.current.has(owner)) {
+      requestedTabs.current.set(owner, selected.id);
+    }
     const scope = currentScopeRef.current;
     if (scope == null) return undefined;
     const timer = setTimeout(() => {
-      persistScopeState(scope, { isOpen, tabs, activeTabId });
+      persistScopeState(scope, { isOpen, tabs: tabs.filter((tab) => !parked.current.has(tab.id)), activeTabId });
     }, 150);
     return () => clearTimeout(timer);
   }, [tabs, activeTabId, isOpen]);
@@ -868,10 +875,11 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // 浏览器 tab 上限：满了就复用最旧的一个，并给 UI 一个可提示的信号
       // Browser tab cap: when full, reuse the oldest and raise a signal the UI can
       // surface, so the reuse doesn't look like a bug.
+      const sameOwner = (tab: PreviewTab) =>
+        tab.content_type === 'browser' &&
+        tab.metadata?.ownerConversationId === browserOwnerMetadata?.ownerConversationId;
       const atBrowserTabLimit =
-        !existingTab &&
-        type === 'browser' &&
-        currentTabs.filter((tab) => tab.content_type === 'browser').length >= MAX_BROWSER_TABS;
+        !existingTab && type === 'browser' && currentTabs.filter(sameOwner).length >= MAX_BROWSER_TABS;
       if (atBrowserTabLimit) setBrowserTabLimitHitAt(Date.now());
 
       // Tab 标题：优先使用文件名，并从 title 中提取实际文件名
@@ -896,19 +904,21 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const activeTab = activeTabIdRef.current
           ? currentTabs.find((tab) => tab.id === activeTabIdRef.current)
           : undefined;
-        return activeTab && !activeTab.isDirty ? activeTab : null;
+        return activeTab && !activeTab.isDirty && (activeTab.content_type !== 'browser' || sameOwner(activeTab))
+          ? activeTab
+          : null;
       })();
 
       // 上限触发时被复用的最旧浏览器 tab / Oldest browser tab reused at the cap
-      const cappedTarget = atBrowserTabLimit
-        ? (currentTabs.find((tab) => tab.content_type === 'browser') ?? null)
-        : null;
+      const cappedTarget = atBrowserTabLimit ? (currentTabs.find(sameOwner) ?? null) : null;
 
       // 生成唯一 ID / Generate unique ID
       const newTabId = options?.tabId ?? `${type}-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
       const targetTabId = existingTab?.id ?? replaceTarget?.id ?? cappedTarget?.id ?? newTabId;
 
       setTabs((prevTabs) => {
+        // Two requests can arrive before React has committed the first mount.
+        if (options?.tabId && prevTabs.some((tab) => tab.id === options.tabId)) return prevTabs;
         if (existingTab) {
           return prevTabs.map((tab) => {
             if (tab.id !== existingTab.id) return tab;
@@ -1090,7 +1100,12 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ? (staying[staying.length - 1]?.id ?? null)
         : activeTabId;
 
-      if (prev != null) persistScopeState(prev, { isOpen, tabs: staying, activeTabId: stayingActiveTabId });
+      if (prev != null)
+        persistScopeState(prev, {
+          isOpen,
+          tabs: staying.filter((tab) => !parked.current.has(tab.id)),
+          activeTabId: stayingActiveTabId,
+        });
       // Release the leaving scope's directory subscriptions.
       //
       // Placed before the state updates as a matter of habit, not because the position
@@ -1111,12 +1126,19 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const loaded = scopeKey != null ? loadScopeState(scopeKey) : EMPTY_SCOPE_STATE;
       // Subscriptions for these tabs come from the tabs effect, which this setTabs
       // triggers — restored tabs are subscribed exactly like freshly opened ones.
-      const nextTabs =
-        carried.length > 0
-          ? [...loaded.tabs, ...carried.filter((c) => !loaded.tabs.some((tab) => tab.id === c.id))]
-          : loaded.tabs;
-      const nextActiveTabId = carried.length > 0 ? carried[0].id : loaded.activeTabId;
-      setTabs(nextTabs);
+      // Persisted URLs predate navigation in a parked webview. Prefer the
+      // live object even if the destination already has the same tab id.
+      const live = new Set(requestedTabs.current.values());
+      const running = new Map(tabs.filter((tab) => live.has(tab.id)).map((tab) => [tab.id, tab]));
+      const nextTabs = loaded.tabs.map((tab) => running.get(tab.id) ?? tab);
+      for (const tab of carried) {
+        if (!nextTabs.some((next) => next.id === tab.id)) nextTabs.push(tab);
+      }
+      const selected = entering ? requestedTabs.current.get(entering) : undefined;
+      const nextActiveTabId = carried.find((tab) => tab.id === selected)?.id ?? carried[0]?.id ?? loaded.activeTabId;
+      const background = staying.filter((tab) => live.has(tab.id) && !nextTabs.some((next) => next.id === tab.id));
+      parked.current = new Set(background.map((tab) => tab.id));
+      setTabs([...nextTabs, ...background]);
       setActiveTabId(nextActiveTabId);
       activeTabIdRef.current = nextActiveTabId;
       setIsOpen(carried.length > 0 ? true : loaded.isOpen);
@@ -1128,6 +1150,10 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const closeTab = useCallback(
     (tabId: string) => {
+      parked.current.delete(tabId);
+      for (const [owner, requested] of requestedTabs.current) {
+        if (requested === tabId) requestedTabs.current.delete(owner);
+      }
       setTabs((prevTabs) => {
         // Clean up mtime record for the closed tab (keyed by ChatFileRef identity)
         const tabToClose = prevTabs.find((tab) => tab.id === tabId);
@@ -1139,9 +1165,9 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
         // 如果关闭的是当前激活的 tab / If closing the active tab
         if (tabId === activeTabId) {
-          if (newTabs.length > 0) {
-            // 切换到最后一个 tab / Switch to the last tab
-            setActiveTabId(newTabs[newTabs.length - 1].id);
+          const next = newTabs.findLast((tab) => isTabVisibleInConversation(tab, currentConversationIdRef.current));
+          if (next) {
+            setActiveTabId(next.id);
           } else {
             // 没有 tab 了，关闭预览面板 / No more tabs, close preview panel
             setIsOpen(false);
@@ -1573,9 +1599,14 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // browser tab belongs to other conversations, leave the panel alone — the
       // request comes from another conversation's agent. (The CDP bridge keeps
       // driving the owning conversation's hidden webview.)
-      const existing = browserTabsRef.current.find(
+      const visible = browserTabsRef.current.filter(
         (tab) => tab.content_type === 'browser' && isTabVisibleInConversation(tab, currentConversationIdRef.current)
       );
+      const currentOwner = currentConversationIdRef.current;
+      const existing =
+        visible.find((tab) => tab.id === activeTabIdRef.current) ??
+        visible.find((tab) => currentOwner && tab.id === requestedTabs.current.get(currentOwner)) ??
+        visible[0];
       if (existing) {
         setActiveTabId(existing.id);
         setIsOpen(true);
@@ -1626,40 +1657,72 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [openBrowserTab, openPreview]
   );
 
-  // Core streams bare tool names (`navigate_page`, not `one-browser__navigate_page`), so the
-  // stream path above never recognises its browser calls. The authenticated CDP bridge is
-  // therefore the authoritative signal that our browser is needed.
-  //
-  // dream 引擎发的是裸工具名，流路径认不出浏览器调用；桥的请求才是权威信号。
-  // 桥一旦请求而面板里一个浏览器 tab 都没有，webview 根本没挂载，Agent 无法自救，
-  // 只会等满 10 秒报「not attached」——这时必须在当前会话新建。代价：用户正看着 A 会话、
-  // 而 B 会话的 Agent 首次用浏览器时，面板会开在 A。只要任何会话已有浏览器 tab，
-  // 就仍然只接管、不创建（maybeOpenBrowserPanelForAgent 内的守卫）。
-  //
-  // When the bridge asks and there is no browser tab at all, no webview is mounted and the
-  // agent cannot recover on its own — it just waits out 10 s and fails with "not attached".
-  // So create one in the current conversation. Trade-off: if the user is viewing A while B's
-  // agent uses the browser for the first time, the panel opens in A. Once any conversation
-  // has a browser tab the request only takes over, never creates (guard in the callback).
+  useEffect(
+    () =>
+      ipcBridge.application?.agentBrowserIdle?.on((owner) => {
+        const id = requestedTabs.current.get(owner);
+        requestedTabs.current.delete(owner);
+        if (id && parked.current.delete(id)) setTabs((prev) => prev.filter((tab) => tab.id !== id));
+      }),
+    []
+  );
   useEffect(() => {
-    return ipcBridge.application?.agentBrowserRequested?.on(() => {
-      maybeOpenBrowserPanelForAgent(true);
+    return ipcBridge.application?.agentBrowserRequested?.on((owner) => {
+      if (!owner) {
+        maybeOpenBrowserPanelForAgent(true);
+        return;
+      }
+      const background = owner !== currentConversationIdRef.current;
+      const owned = browserTabsRef.current.filter(
+        (tab) => tab.content_type === 'browser' && tab.metadata?.ownerConversationId === owner
+      );
+      const existing =
+        owned.find((tab) => tab.id === activeTabIdRef.current) ??
+        owned.find((tab) => tab.id === requestedTabs.current.get(owner)) ??
+        owned[0];
+      const tabId = existing?.id ?? requestedTabs.current.get(owner) ?? 'browser-' + crypto.randomUUID();
+      requestedTabs.current.set(owner, tabId);
+      if (background && !existing) parked.current.add(tabId);
+      if (!existing) {
+        openPreview(BROWSER_BLANK_URL, 'browser', undefined, { ownerConversationId: owner, background, tabId });
+      } else if (!background) {
+        setActiveTabId(existing.id);
+        setIsOpen(true);
+      }
+      if (!background && !existing) notifyAgentOpenedBrowserPanel();
     });
-  }, [maybeOpenBrowserPanelForAgent]);
+  }, [maybeOpenBrowserPanelForAgent, openPreview]);
 
   useEffect(() => {
-    const markBrowserTabs = (agentActive: boolean) => {
+    if (!currentConversationId) return;
+    const tabId = requestedTabs.current.get(currentConversationId);
+    if (tabId && tabsRef.current.some((tab) => tab.id === tabId)) {
+      parked.current.delete(tabId);
+      setActiveTabId(tabId);
+      setIsOpen(true);
+    }
+  }, [currentConversationId]);
+
+  useEffect(() => {
+    const markBrowserTabs = (agentActive: boolean, owner?: string) => {
       setTabs((prevTabs) => {
         // 只标记浏览器 tab；没有浏览器 tab 时返回原数组，避免无意义的重渲染
         // Only browser tabs are marked; return the same array when there are none
         // so no pointless re-render is triggered.
         if (
-          !prevTabs.some((tab) => tab.content_type === 'browser' && Boolean(tab.metadata?.agentActive) !== agentActive)
+          !prevTabs.some(
+            (tab) =>
+              tab.content_type === 'browser' &&
+              tab.metadata?.ownerConversationId === owner &&
+              Boolean(tab.metadata?.agentActive) !== agentActive
+          )
         ) {
           return prevTabs;
         }
         return prevTabs.map((tab) =>
-          tab.content_type === 'browser' ? { ...tab, metadata: { ...tab.metadata, agentActive } } : tab
+          tab.content_type === 'browser' && tab.metadata?.ownerConversationId === owner
+            ? { ...tab, metadata: { ...tab.metadata, agentActive } }
+            : tab
         );
       });
     };
@@ -1679,7 +1742,7 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const unsubscribe = stream.on((message) => {
       if (isBrowserMcpActivity(message.type, message.data)) {
-        markBrowserTabs(true);
+        markBrowserTabs(true, message.conversation_id);
         // 流带着 conversation_id：只有正在跑浏览器的是当前会话才打扰用户——
         // 别的会话的 Agent 操作浏览器时，面板和提示都不能在当前会话冒出来。
         // The stream carries conversation_id: only an in-conversation browser run
@@ -1691,7 +1754,7 @@ export const PreviewProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
       if (isBrowserMcpSettled(message.type, message.data)) {
-        markBrowserTabs(false);
+        markBrowserTabs(false, message.conversation_id);
       }
     });
 

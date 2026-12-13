@@ -62,11 +62,13 @@ describe('BrowserHost', () => {
     expect(host()).toBeNull();
   });
 
-  it('keeps the webviews mounted but parked off-screen while the panel is closed', () => {
+  it('keeps the webviews mounted but transparent and inert while the panel is closed', () => {
     render(<BrowserHost />);
     const el = host();
     expect(el).not.toBeNull();
-    expect(el?.style.left).toBe('-20000px');
+    expect(el?.style.left).toBe('0px');
+    expect(el?.style.opacity).toBe('0');
+    expect(el?.inert).toBe(true);
     expect(el?.style.pointerEvents).toBe('none');
     expect(el?.querySelector('[data-testid="layer"]')?.getAttribute('data-visible')).toBe('false');
   });
@@ -80,6 +82,8 @@ describe('BrowserHost', () => {
       vi.advanceTimersByTime(40);
     });
     expect(host()?.style.left).toBe('300px');
+    expect(host()?.style.opacity).toBe('1');
+    expect(host()?.inert).toBe(false);
     expect(host()?.style.top).toBe('80px');
     expect(host()?.style.width).toBe('600px');
     expect(host()?.style.height).toBe('400px');
@@ -106,7 +110,9 @@ describe('BrowserHost', () => {
     act(() => {
       vi.advanceTimersByTime(40);
     });
-    expect(host()?.style.left).toBe('-20000px');
+    expect(host()?.style.left).toBe('0px');
+    expect(host()?.style.opacity).toBe('0');
+    expect(host()?.inert).toBe(true);
     expect(host()?.style.pointerEvents).toBe('none');
   });
 });

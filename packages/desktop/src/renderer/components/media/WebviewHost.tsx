@@ -9,6 +9,8 @@ import { ipcBridge } from '@/common';
 import { InternalNavTracker, shouldResetHistoryForUrlProp } from './webviewHistory';
 
 export interface WebviewHostProps {
+  browserOwner?: string;
+  browserActive?: boolean;
   /** URL to display */
   url: string;
   /** Unique key for session persistence */
@@ -57,6 +59,8 @@ const MAX_ZOOM_FACTOR = 1.5;
  */
 const WebviewHost: React.FC<WebviewHostProps> = ({
   url,
+  browserOwner,
+  browserActive,
   id: _id,
   showNavBar = false,
   partition,
@@ -188,6 +192,27 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
   );
 
   // Webview event listeners
+  const reportBrowser = useCallback(() => {
+    const webContentsId = webviewRef.current?.getWebContentsId?.();
+    if (typeof webContentsId === 'number') {
+      void ipcBridge.application.reportBrowserWebContentsId
+        .invoke({ webContentsId, owner: browserOwner, active: browserActive })
+        .catch((error) => console.warn('[browser] could not register page', error));
+    }
+  }, [browserOwner, browserActive]);
+
+  useEffect(() => {
+    // Switching tabs does not fire dom-ready. Before first navigation Electron
+    // can throw here, in which case dom-ready will register the new webview.
+    if (browserActive) {
+      try {
+        reportBrowser();
+      } catch {
+        /* not ready yet */
+      }
+    }
+  }, [browserActive, reportBrowser]);
+
   useEffect(() => {
     const webviewEl = webviewRef.current;
     if (!webviewEl) return;
@@ -299,29 +324,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       syncNavState();
       injectClickInterceptor();
 
-      /**
-       * 把这个 webview 的 webContents id 报给主进程，让单目标 CDP 通道附加到它。
-       *
-       * 放在 dom-ready 里：此时 getWebContentsId() 才可用，而且每次导航/切 tab 后都会
-       * 再触发一次，正好让通道跟着用户当前看的页面走。失败只记日志不打扰用户 ——
-       * Agent 操作浏览器本就是可选能力，不该因为它挡住正常浏览。
-       *
-       * Report this webview's webContents id so the single-target CDP bridge can attach.
-       * Done on dom-ready because getWebContentsId() is only valid by then, and because it
-       * fires again after navigation or a tab switch, which keeps the bridge pointed at the
-       * page the user is actually viewing. Failures are logged only: agent browser control
-       * is optional and must not block ordinary browsing.
-       */
-      try {
-        const webContentsId = webviewEl.getWebContentsId?.();
-        if (typeof webContentsId === 'number') {
-          void ipcBridge.application.reportBrowserWebContentsId.invoke({ webContentsId }).then((res) => {
-            if (!res.success && res.msg) console.warn('[browser] agent control unavailable:', res.msg);
-          });
-        }
-      } catch (error) {
-        console.warn('[browser] could not report webContents id:', error);
-      }
+      if (browserActive !== undefined) reportBrowser();
 
       // Inject viewport meta for responsive pages
       webviewEl
@@ -457,7 +460,15 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       webviewEl.removeEventListener('page-title-updated', handlePageTitleUpdated as EventListener);
       webviewEl.removeEventListener('page-favicon-updated', handlePageFaviconUpdated as EventListener);
     };
-  }, [navigateToWithHistory, currentUrl, onDidFinishLoad, onDidFailLoad, isStarOfficeUrl]);
+  }, [
+    browserActive,
+    reportBrowser,
+    navigateToWithHistory,
+    currentUrl,
+    onDidFinishLoad,
+    onDidFailLoad,
+    isStarOfficeUrl,
+  ]);
 
   // Resize observer for content area
   useEffect(() => {

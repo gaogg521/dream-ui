@@ -7,23 +7,16 @@ import { createPortal } from 'react-dom';
 import { usePreviewContext } from '../context/PreviewContext';
 import BrowserTabLayer from './BrowserTabLayer';
 
-/**
- * 面板收起 / 没有占位元素时，宿主停靠的位置：屏幕外，但保留真实尺寸。
- * 不用 display:none —— 那样 webview 拿不到布局，截图、滚动、定时器都会走样；
- * 屏幕外的真实尺寸让页面照常渲染，Agent 通过 CDP 驱动时行为与可见时一致。
- *
- * Where the host parks while the panel is closed / has no slot: off-screen but at a real
- * size. Not display:none — the webview would get no layout, skewing screenshots, scrolling
- * and timers; a real size off-screen lets the page render normally, so driving it over CDP
- * behaves the same as when it is visible.
- */
-const PARKED_STYLE: Pick<React.CSSProperties, 'left' | 'top' | 'width' | 'height' | 'pointerEvents'> = {
-  left: -20000,
+// Chromium suspends painting off-screen or visibility:hidden guests. Keep
+// a transparent, non-interactive viewport for background CDP screenshots.
+const PARKED_STYLE = {
+  left: 0,
+  opacity: 0,
   top: 0,
   width: 1024,
   height: 768,
   pointerEvents: 'none',
-};
+} as const;
 
 /**
  * 全局浏览器宿主：把所有浏览器 tab 的 webview 挂在应用根部，**不依赖预览面板是否打开**。
@@ -62,6 +55,8 @@ const BrowserHost: React.FC = () => {
       host.style.width = `${PARKED_STYLE.width}px`;
       host.style.height = `${PARKED_STYLE.height}px`;
       host.style.pointerEvents = 'none';
+      host.style.opacity = '0';
+      host.inert = true;
     };
 
     if (!browserSlot) {
@@ -93,6 +88,8 @@ const BrowserHost: React.FC = () => {
             host.style.width = `${rect.width}px`;
             host.style.height = `${rect.height}px`;
             host.style.pointerEvents = '';
+            host.style.opacity = '1';
+            host.inert = false;
           } else {
             // 占位元素在，但此刻没有浏览器内容要显示（激活的是文档 tab）。
             // Slot exists but nothing browser-related is on show (a document tab is active).
@@ -107,7 +104,7 @@ const BrowserHost: React.FC = () => {
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [browserSlot]);
+  }, [browserSlot, hasBrowserTabs]);
 
   if (!hasBrowserTabs) return null;
 

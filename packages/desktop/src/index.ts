@@ -1036,7 +1036,10 @@ const handleAppReady = async (): Promise<void> => {
     try {
       const { startCdpBridge } = await import('./process/resources/builtinMcp/cdpBridge');
       const { setCdpBridgeHandle } = await import('./process/utils/cdpBridgeRegistry');
-      const bridge = await startCdpBridge(() => ipcBridge.application.agentBrowserRequested.emit());
+      const bridge = await startCdpBridge(
+        (owner) => ipcBridge.application.agentBrowserRequested.emit(owner),
+        (owner) => ipcBridge.application.agentBrowserIdle.emit(owner)
+      );
       setCdpBridgeHandle(bridge);
       /**
        * 回填真实端口，让设置页显示的是「连得上的地址」。
