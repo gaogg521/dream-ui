@@ -22,6 +22,13 @@ vi.mock('swr', () => ({ useSWRConfig: () => ({ mutate: mocks.mutate }) }));
 vi.mock('@/renderer/pages/conversation/explorer/currentProjectStore', () => ({ getCurrentProject: () => 'project-a' }));
 vi.mock('@/renderer/pages/conversation/explorer/explorerStore', () => ({ reveal: mocks.reveal }));
 import { useDeliveryFolders } from '@/renderer/pages/conversation/explorer/useDeliveryFolders';
+import { resetDeliveryLedger } from '@/renderer/pages/conversation/explorer/deliveryFolders';
+
+// The probe ledger is deliberately process-wide — a verdict has to outlive the hook, or
+// every conversation switch re-probes the paths this conversation already failed on. That
+// makes it shared state between these cases, which all reuse `project-a` and the same
+// `C:/gone/...` paths, so each one starts from a clean ledger.
+beforeEach(resetDeliveryLedger);
 
 it('attaches verified external output once to its owning project and refreshes and expands the tree', async () => {
   mocks.messages = [
@@ -128,4 +135,19 @@ it('retries a failed path a few times, spaced out, then gives up', async () => {
   now += 31_000;
   await change();
   expect(mocks.metadata).toHaveBeenCalledTimes(3); // gave up
+});
+
+it('keeps a verdict across unmount and remount, not just across rerenders', async () => {
+  mocks.messages = assistantPaths(1);
+  const first = renderHook(() => useDeliveryFolders('chat-a'));
+  await settle();
+  expect(mocks.metadata).toHaveBeenCalledTimes(1);
+
+  // A conversation switch unmounts the hook. The attempt caps above only ever bounded one
+  // mount's worth of traffic, so when the ledger lived in a `useRef` the next mount began
+  // with an empty one and spent the whole budget again on the same dead paths.
+  first.unmount();
+  renderHook(() => useDeliveryFolders('chat-a'));
+  await settle();
+  expect(mocks.metadata).toHaveBeenCalledTimes(1);
 });
