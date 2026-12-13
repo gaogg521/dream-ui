@@ -10,17 +10,17 @@
 
 ## 判定总表
 
-| 编号 | 报告的结论 | 核实结果 | 真因所在 |
-| --- | --- | --- | --- |
-| B1 | 空壳 skill 目录被无限重复加载（2,265 条） | ✅ 属实 | `skill_manager/engine.rs` |
-| B2 | 同一文件夹被重复注册，前端不判重（1,434 次 409） | ✅ 属实，**根因不是"不判重"** | `useDeliveryFolders.ts` 只判了一个方向 |
-| B3 | `fs/metadata` 反复探测 + URL 被当路径（1,119 条） | ✅ 属实，**机制已精确定位** | `deliveryFolders.ts` 正则从 `http**s://**` 的 s 开始匹配 |
-| B4 | 钉钉重连缺终止态（Telegram 有，钉钉没有） | ⚠️ **机制判断错**，但确有缺陷 | 两者都 `break`；真 bug 是 Close 帧导致永久退出 |
-| B5 | CLI 子进程 stderr 无差别记为 WARN（81 条） | ✅ 属实 | `cli_process/spawn_sdk.rs` |
-| B6 | 网络错误归类为 `user_llm_provider`（800+ 次） | ✅ 分类确实错；**"无超时上限"不成立** | `manager/dream_engine/error.rs` |
-| B7 | provider 空串未兜底 → 400 | ✅ 属实 | `factory/dream_engine.rs` + `error.rs` |
-| B8 | `/api/assistants` 未处理异常 → 500 | ✅ 属实，但是**症状不是病** | 下游是 810 MB 库的慢查询/故障 |
-| B9 | 微信 poll 自愈震荡仍用 WARN | ❌ **不属实** | 状态机已经是报告想要的样子 |
+| 编号 | 报告的结论                                        | 核实结果                              | 真因所在                                                 |
+| ---- | ------------------------------------------------- | ------------------------------------- | -------------------------------------------------------- |
+| B1   | 空壳 skill 目录被无限重复加载（2,265 条）         | ✅ 属实                               | `skill_manager/engine.rs`                                |
+| B2   | 同一文件夹被重复注册，前端不判重（1,434 次 409）  | ✅ 属实，**根因不是"不判重"**         | `useDeliveryFolders.ts` 只判了一个方向                   |
+| B3   | `fs/metadata` 反复探测 + URL 被当路径（1,119 条） | ✅ 属实，**机制已精确定位**           | `deliveryFolders.ts` 正则从 `http**s://**` 的 s 开始匹配 |
+| B4   | 钉钉重连缺终止态（Telegram 有，钉钉没有）         | ⚠️ **机制判断错**，但确有缺陷         | 两者都 `break`；真 bug 是 Close 帧导致永久退出           |
+| B5   | CLI 子进程 stderr 无差别记为 WARN（81 条）        | ✅ 属实                               | `cli_process/spawn_sdk.rs`                               |
+| B6   | 网络错误归类为 `user_llm_provider`（800+ 次）     | ✅ 分类确实错；**"无超时上限"不成立** | `manager/dream_engine/error.rs`                          |
+| B7   | provider 空串未兜底 → 400                         | ✅ 属实                               | `factory/dream_engine.rs` + `error.rs`                   |
+| B8   | `/api/assistants` 未处理异常 → 500                | ✅ 属实，但是**症状不是病**           | 下游是 810 MB 库的慢查询/故障                            |
+| B9   | 微信 poll 自愈震荡仍用 WARN                       | ❌ **不属实**                         | 状态机已经是报告想要的样子                               |
 
 ---
 
@@ -155,7 +155,9 @@ if existing_path.starts_with(&new_path) { return Err(ProjectExplorerOverlap { ..
 前端只判了一个方向：
 
 ```ts
-if (!roots.some((root) => folderContains(root, folder))) { /* 去 attach */ }
+if (!roots.some((root) => folderContains(root, folder))) {
+  /* 去 attach */
+}
 ```
 
 于是一个**祖先**目录永远显示为未关联：每轮重新 POST、每轮收 409，永不收敛。这解释了
@@ -253,22 +255,22 @@ Agent CLI 把阶段计时写在 stderr（stdout 要留给协议），所以「�
 
 **dream-core** `febd934`
 
-| 文件 | 改动 |
-| --- | --- |
-| `manager/dream_engine/error.rs` | B6：超时从「连不上」里分出来 |
-| `manager/dream_engine/error_test.rs` | 两个用真实 `reqwest` 超时错误的测试 |
-| `capability/skill_manager/{engine,mod}.rs` | B1：缺失技能每个只报一次 |
-| `capability/cli_process/spawn_sdk.rs` | B5：stderr 进度前缀降 debug |
-| `error.rs` / `routes/error_mapping.rs` / `factory/dream_engine.rs` | B7：空 provider |
-| `plugins/dingtalk/plugin.rs` | B4：对端关闭就重新注册 |
+| 文件                                                               | 改动                                |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| `manager/dream_engine/error.rs`                                    | B6：超时从「连不上」里分出来        |
+| `manager/dream_engine/error_test.rs`                               | 两个用真实 `reqwest` 超时错误的测试 |
+| `capability/skill_manager/{engine,mod}.rs`                         | B1：缺失技能每个只报一次            |
+| `capability/cli_process/spawn_sdk.rs`                              | B5：stderr 进度前缀降 debug         |
+| `error.rs` / `routes/error_mapping.rs` / `factory/dream_engine.rs` | B7：空 provider                     |
+| `plugins/dingtalk/plugin.rs`                                       | B4：对端关闭就重新注册              |
 
 **dream-ui** `bc8e31fa`
 
-| 文件 | 改动 |
-| --- | --- |
-| `explorer/deliveryFolders.ts` | B3：正则 lookbehind、scratch 目录过滤、账本移出组件 |
-| `explorer/useDeliveryFolders.ts` | B2：双向覆盖判断、409 当终态 |
-| `Markdown/markdownUtils.ts` | B3：拒单字母 scheme + authority |
+| 文件                             | 改动                                                |
+| -------------------------------- | --------------------------------------------------- |
+| `explorer/deliveryFolders.ts`    | B3：正则 lookbehind、scratch 目录过滤、账本移出组件 |
+| `explorer/useDeliveryFolders.ts` | B2：双向覆盖判断、409 当终态                        |
+| `Markdown/markdownUtils.ts`      | B3：拒单字母 scheme + authority                     |
 
 **dream-ui** `9d1efb67` — 测试隔离修正，见下。
 
