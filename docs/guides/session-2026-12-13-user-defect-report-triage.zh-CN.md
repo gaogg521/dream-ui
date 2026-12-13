@@ -270,9 +270,26 @@ Agent CLI 把阶段计时写在 stderr（stdout 要留给协议），所以「�
 | `explorer/useDeliveryFolders.ts` | B2：双向覆盖判断、409 当终态 |
 | `Markdown/markdownUtils.ts` | B3：拒单字母 scheme + authority |
 
+**dream-ui** `9d1efb67` — 测试隔离修正，见下。
+
 验证：dream-core `cargo nextest run -p dream-core-ai-agent` 1217/1217、
 `-p dream-core-channel` 全绿、`cargo fmt --check` + 两个 crate 的 clippy 干净；
-dream-ui `tsc --noEmit` 0 错、相关 vitest 22/22。
+dream-ui `tsc --noEmit` 0 错、`tests/unit/{renderer,preview,previews,workspace}`
+401 文件 / 3587 测试全过。
+
+### 一个本该自己抓到的问题
+
+第一次推送被 Main Guard 拦下：`tests/unit/renderer/useDeliveryFolders.dom.test.tsx`
+的「重试几次后放弃」挂了。账本从 `useRef` 移到模块级之后，这个文件的四个用例开始
+互相串——它们共用 `project-a` 和同一批 `C:/gone/...` 路径，后面的用例一开始就带着
+前面留下的失败计数。断言本身是对的，缺的是隔离（`beforeEach(resetDeliveryLedger)`）。
+
+**我本该按 hook 名搜测试文件，而不是按符号名**（`grep "markdownUtils\|
+resolveLocalFileLink"` 搜不到一个叫 `useDeliveryFolders.dom.test.tsx` 的文件）。
+改完一个模块，用**文件名和模块名**在 `tests/` 里搜一遍，再跑整个相邻目录。
+
+同时补了一条用例覆盖这次真正的行为变化：unmount 后重新挂载不再重探。原来 `useRef`
+的重置是被用例隔离顺带盖住的，不补等于少了覆盖。
 
 ## 遗留
 
@@ -284,5 +301,6 @@ dream-ui `tsc --noEmit` 0 错、相关 vitest 22/22。
 3. **用户机器上那 15 个空壳 skill 目录**仍在，只是不再刷屏。见 B1 里为什么刻意不自动删。
 4. **这两个提交都还没发版**：dream-core 的改动要先发 dreamcore、再 bump dream-ui 的
    `dreamcoreVersion` 才进安装包；dream-ui 的改动等下次打包。
-5. `tests/unit/renderer/mermaidBlockPanZoom.dom.test.tsx` 在 main 上**本来就是红的**
-   （12-12 的 Main Guard run 48985046163 已失败），与本次无关。
+5. `tests/unit/renderer/mermaidBlockPanZoom.dom.test.tsx` 是**偶发**的：它让 12-12 的
+   Main Guard（run 48985046163）红过一次，但本地 7/7 过、本次两轮 CI 都没再复现。
+   按 AGENTS.md 的说法，这类是 CI 上的 CPU 争用导致的，不是真实回归。
