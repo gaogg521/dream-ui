@@ -98,6 +98,10 @@ const normalizeFilePath = (path: string): string => {
 
 const normalizeLocalFileHrefToPath = (href: string): LocalFilePathCandidate | null => {
   if (/^https?:\/\//i.test(href)) return null;
+  // A one-letter prefix is ambiguous between a Windows drive and a URL scheme, but the
+  // `//` after the colon is not: no local path has it. Without this, the tail of a
+  // truncated URL (`s://host/…`, from `https://host/…`) reads as the drive `S:`.
+  if (/^[A-Za-z]:\/\//.test(href)) return null;
 
   if (/^file:/i.test(href)) {
     try {

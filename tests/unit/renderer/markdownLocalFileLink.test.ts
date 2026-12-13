@@ -139,6 +139,16 @@ describe('resolveLocalFileLinkPath', () => {
 
   it('does not treat normal web links or app routes as local files', () => {
     expect(resolveLocalFileLinkPath('https://dream.com/docs')).toBeNull();
+  });
+
+  it('rejects a one-letter scheme with an authority, which only looks like a drive letter', () => {
+    // The tail of a truncated `https://host/x` is `s://host/x`. A Windows drive path
+    // never has `//` after the colon, so the authority is what tells them apart —
+    // without this, such a tail was handed to the backend as the path `s://host/x`.
+    expect(resolveLocalFileLinkPath('s://api.amemv.com/ucenter_web/app/aweme/scan_login/index/')).toBeNull();
+    expect(resolveLocalFileLinkPath('s://dcnz2hh2qnp9.feishu.cn/docx/abc')).toBeNull();
+    // A genuine drive path with a single slash still resolves.
+    expect(resolveLocalFileLinkPath('S:/reports/q4.md')).toBe('S:/reports/q4.md');
     expect(resolveLocalFileLinkPath('/settings')).toBeNull();
   });
 
