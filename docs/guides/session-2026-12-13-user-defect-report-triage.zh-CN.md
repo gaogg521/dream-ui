@@ -377,13 +377,102 @@ cargo build -p dream-core-app --release   # 冷编 9m16s，自带独立 target
 **没有验的**：没有驱动 Electron 界面点一遍。改动落在后端载荷，前端按 `code` 取本地化
 文案这一层是单独核的（13 种语言都有），渲染链路本身这次没碰。
 
+## 收尾：把两条遗留也做了
+
+### 一、插件放弃重连后，状态第一次说真话
+
+原来的链路只有去路没有回路。插件把平台连接跑在一个 detached task 里，循环
+连不上就退避重连、连续失败到上限就 `break`。`break` 之后：task 没了，**别的什么
+都没变**——实例还在 manager 的 map 里，`ChannelPlugin::status()` 还答 `Running`，
+`channel_plugins.status` 列还写着 `running`，设置页还是一个已连接的绿点。
+`PluginCallbacks` 里只有 `message_tx` / `confirm_tx`，没有任何一条路让后台任务
+告诉 manager「我不干了」。
+
+新增 `plugin_fault.rs` 的 `PluginFaultReporter`：
+
+```rust
+// 放弃重连的那一支
+if consecutive_errors >= MAX_RECONNECT_ATTEMPTS {
+    error!("Telegram max reconnect attempts reached, stopping poll loop");
+    fault.report(format!("Telegram getUpdates failed {consecutive_errors} times in a row"));
+    break;
+}
+```
+
+一次 report 同时做两件事：
+
+- 插件自己的 `status()` 改成 `self.fault.apply(self.status)`，把 `Running` 重写为
+  `Error`。**只重写 `Running`**——用户事后停掉的插件该读 `Stopped`，初始化就失败的
+  本来就是 `Error`。
+- manager 在 `callbacks_for_plugin()`（原 `callbacks_for_owner`，现在按插件而不是
+  按用户建）里挂了一个 watcher task，收到 report 就写库 `error` + 广播
+  `channel.plugin-status-changed`。
+
+顺带把 `connected` 的口径改对：原来等于「实例在 map 里」，现在等于「实时状态是
+`Running`」。前面那个口径对一个任务已死的插件永远是 `true`。
+
+### 二、三个插件里同一族的重连缺陷
+
+查上报通路时发现 B4 那个「服务端正常关闭被当成终止」不止钉钉一处，而且还有
+一个方向相反的孪生缺陷。抽成了共享的 `reconnect.rs`：
+
+| 插件    | 原行为                                                  | 后果                                                    |
+| ------- | ------------------------------------------------------- | ------------------------------------------------------- |
+| 钉钉    | `Close` → `Ok(())`，调用方 `break`                      | ticket 到期（正常事件）**永久停掉插件**（已于前一轮修） |
+| Lark    | 同上，一字不差                                          | 同上                                                    |
+| Slack   | `Close`/`disconnect` → `Ok(())`，调用方**清零错误计数** | 服务端秒断时**既不退避也够不到上限**，死循环敲连接端点  |
+| Discord | `ConnResult::Reconnect` 同样清零                        | 同上                                                    |
+
+两类症状是同一个 `Close` 帧，区分它们缺的是**这条连接活了多久**。
+`connection_was_productive(lived)`（阈值 30 秒）现在是四个插件共用的那一次判断：
+活够了就清零重连，秒断就计入失败，让上限和退避照常生效。
+
+### 三、B8 下游：`quick_check` 15 秒
+
+报告附录 A.7 的 `PRAGMA quick_check(1)` 耗时 15.19 秒、告警阈值 1 秒。查下来
+「阈值 1 秒」不是我们设的，是 **sqlx 的默认值**：
+
+```rust
+// sqlx-core-0.9.1/src/connection.rs:201
+slow_statements_level: LevelFilter::Warn,
+slow_statements_duration: Duration::from_secs(1),
+```
+
+本仓库从没覆盖过它。而 `quick_check` **按设计就要读完每一页**，耗时随库体积线性
+增长——本机 68 MB 的真实库实测 0.82 秒（热缓存），照这个斜率约 85 MB 以上就必然
+越过 1 秒。也就是说**任何一个库长大了的用户，每次启动都会收到一条读起来像故障的
+WARN**，而它什么事也没有。报告里那 5,032 条告警就包含它，还得先排查一遍才能排除。
+
+改动：
+
+- 检查改在 `Database` 自己持有的单连接池上跑，`disable_statement_logging()`，
+  sqlx 不再为它报警；耗时改由我们自己用 `info!(elapsed_ms = …)` 如实记一条。
+- 检查跑完立刻 `pool.close()`，不长期占着句柄。
+
+> ⚠️ **这里我自己引入过一个真回归，被既有测试当场抓住。** 第一版用的是一条裸
+> `SqliteConnection`，`Database::close()` 管不到它。于是
+> `recovery_rebuilds_after_corruption_surfaces_on_an_open_pool` 红了：恢复流程要把
+> 损坏的库改名做备份，而那条连接还开着，Windows 上 `ERROR_SHARING_VIOLATION`
+> ——报错里不会提到任何别的程序，因为占着文件的就是本进程。这正是
+> `database.rs` 里早就写着的那段注释警告过的事。
+> 改成池之后 `close()` 重新成为「此文件上再无 SQLite 句柄」的唯一闸门，
+> 语义和改之前完全一致。
+>
+> 判据：**在 Windows 上给一个会被改名的文件新开句柄，必须先回答谁来关它。**
+
+顺带补上了这条路径此前一个测试都没有的三个用例：健康库通过、**中间页被写坏
+仍能检出**（页 1 头部完好，正是那种能打开、只在某次列表查询上报 500 的形状）、
+文件不存在时如实报告而不是凭空造一个空库出来。
+
+`/api/conversations` 的 579~765 ms **没有动**：`conversations` 表的
+`(user_id, updated_at DESC)` 复合索引本来就在，页查询走的就是它；在没有拿到那台
+810 MB 机器上的 `EXPLAIN QUERY PLAN` 之前，我不打算宣称知道那 600 毫秒花在哪。
+
 ## 遗留
 
-1. **插件放弃重连后数据库状态仍是 `Running`**，没有终态上报通路（`PluginCallbacks`
-   只有 `message_tx`/`confirm_tx`）。Telegram/Lark/Slack/Discord 同样如此，UI 会一直
-   显示已连接。属另一处改动。
-2. **810 MB 库 / `quick_check` 15 秒 / `SELECT m.* FROM messages` 慢查询**（B8 的下游、
-   报告附录 A.7）。需要单独排查索引与 `messages` 表体积。
+1. ~~插件放弃重连后数据库状态仍是 `Running`~~ — 已做，见上面「收尾」。
+2. ~~`quick_check` 15 秒~~ — 已做。但 **`/api/conversations` 579~765 ms 仍未定位**，
+   需要那台机器上的 `EXPLAIN QUERY PLAN`；810 MB 的库本身也还没有任何清理或归档机制。
 3. **用户机器上那 15 个空壳 skill 目录**仍在，只是不再刷屏。见 B1 里为什么刻意不自动删。
 4. **这两个提交都还没发版**：dream-core 的改动要先发 dreamcore、再 bump dream-ui 的
    `dreamcoreVersion` 才进安装包；dream-ui 的改动等下次打包。
