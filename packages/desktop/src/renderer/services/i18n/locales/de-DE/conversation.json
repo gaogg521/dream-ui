@@ -579,7 +579,9 @@
     "compactAction": "Kontext komprimieren",
     "compactActionHint": "Frühere Nachrichten zusammenfassen, um Platz für das Gespräch zu schaffen.",
     "compactBusy": "Warten Sie auf das Ende der Antwort oder stoppen Sie die Generierung vor dem Komprimieren.",
-    "compactUnavailable": "Direkte Komprimierung ist in diesem Gespräch nicht verfügbar. Setzen Sie es in einem neuen Gespräch fort."
+    "compactUnavailable": "Direkte Komprimierung ist in diesem Gespräch nicht verfügbar. Setzen Sie es in einem neuen Gespräch fort.",
+    "compactSupportPending": "Es wird geprüft, ob diese Unterhaltung komprimiert werden kann.",
+    "compactSupportUnknown": "Die verfügbaren Befehle dieser Unterhaltung konnten nicht gelesen werden. Sende eine Nachricht, um es erneut zu versuchen."
   },
   "skill_generator": {
     "title": "Skill/Regel generieren",

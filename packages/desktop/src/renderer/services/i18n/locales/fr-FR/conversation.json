@@ -578,7 +578,9 @@
     "compactAction": "Compresser le contexte",
     "compactActionHint": "Résumez les messages précédents pour libérer de la place dans la conversation.",
     "compactBusy": "Attendez la fin de la réponse ou arrêtez la génération avant de compresser.",
-    "compactUnavailable": "La compression directe est indisponible dans cette conversation. Continuez dans une nouvelle conversation."
+    "compactUnavailable": "La compression directe est indisponible dans cette conversation. Continuez dans une nouvelle conversation.",
+    "compactSupportPending": "Vérification de la possibilité de compresser cette conversation.",
+    "compactSupportUnknown": "Impossible de lire les commandes disponibles de cette conversation. Envoyez un message pour réessayer."
   },
   "skill_generator": {
     "title": "Générer une compétence/règle",

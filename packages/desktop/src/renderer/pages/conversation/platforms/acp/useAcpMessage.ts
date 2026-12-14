@@ -40,8 +40,22 @@ export type UseAcpMessageReturn = {
   context_limit: number;
   hasThinkingMessage: boolean;
   slashCommands: SlashCommandItem[];
+  /**
+   * Whether `slashCommands` is an answer yet.
+   *
+   * It starts empty and is reset to empty on every conversation switch, so an
+   * empty list means "not asked yet" far more often than "this backend has no
+   * commands". Consumers that render a verdict from the list — the compact
+   * button saying a session cannot be compacted, and advising a new
+   * conversation, which discards the context the user wanted compacted — need
+   * to tell the two apart.
+   */
+  slashCommandsStatus: SlashCommandsStatus;
   fetchSlashCommands: () => void;
 };
+
+/** `pending` until the first fetch settles; `failed` when it rejected. */
+export type SlashCommandsStatus = 'pending' | 'ready' | 'failed';
 
 const BREAKDOWN_KEYS = [
   'input_tokens',
@@ -136,6 +150,7 @@ export const useAcpMessage = (
   const [tokenUsage, setTokenUsage] = useState<TokenUsageData | null>(null);
   const [context_limit, setContextLimit] = useState<number>(0);
   const [slashCommands, setSlashCommands] = useState<SlashCommandItem[]>([]);
+  const [slashCommandsStatus, setSlashCommandsStatus] = useState<SlashCommandsStatus>('pending');
 
   // Use refs to sync state for immediate access in event handlers
   const runningRef = useRef(running);
@@ -608,6 +623,7 @@ export const useAcpMessage = (
     setTokenUsage(null);
     setContextLimit(0);
     setSlashCommands([]);
+    setSlashCommandsStatus('pending');
     hasContentInTurnRef.current = false;
     turnFinishedRef.current = false;
     hasThinkingMessageRef.current = false;
@@ -731,10 +747,16 @@ export const useAcpMessage = (
       })
       .then((commands) => {
         if (cancelled) return;
+        // An empty answer is still an answer: the list stays empty, but the
+        // status says we asked.
+        setSlashCommandsStatus('ready');
         if (!commands?.length) return;
         setSlashCommands(commands);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (cancelled) return;
+        setSlashCommandsStatus('failed');
+      });
     // Hydrate the context-usage indicator from the backend snapshot. Live
     // acp_context_usage stream events may land first, so never overwrite a
     // value that is already set.
@@ -772,10 +794,13 @@ export const useAcpMessage = (
     void runtimeReady
       .then(() => fetchAcpSlashCommands(conversation_id))
       .then((commands) => {
+        setSlashCommandsStatus('ready');
         if (!commands.length) return;
         setSlashCommands(commands);
       })
-      .catch(() => {});
+      .catch(() => {
+        setSlashCommandsStatus('failed');
+      });
   }, [conversation_id, options?.prepareRuntime]);
 
   return {
@@ -792,6 +817,7 @@ export const useAcpMessage = (
     context_limit,
     hasThinkingMessage,
     slashCommands,
+    slashCommandsStatus,
     fetchSlashCommands,
   };
 };

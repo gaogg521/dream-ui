@@ -579,7 +579,9 @@
     "compactAction": "Comprimir contexto",
     "compactActionHint": "Resume los mensajes anteriores para liberar espacio en la conversación.",
     "compactBusy": "Espera a que termine la respuesta o detén la generación antes de comprimir.",
-    "compactUnavailable": "La compresión directa no está disponible en esta conversación. Continúa en una nueva conversación."
+    "compactUnavailable": "La compresión directa no está disponible en esta conversación. Continúa en una nueva conversación.",
+    "compactSupportPending": "Comprobando si esta conversación se puede compactar.",
+    "compactSupportUnknown": "No se pudieron leer los comandos disponibles de esta conversación. Envía un mensaje para reintentarlo."
   },
   "skill_generator": {
     "title": "Generar habilidad/regla",

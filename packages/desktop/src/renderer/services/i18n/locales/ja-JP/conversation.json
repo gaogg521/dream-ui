@@ -578,7 +578,9 @@
     "compactAction": "コンテキストを圧縮",
     "compactActionHint": "以前のメッセージを要約し、会話を続けるための空きを確保します。",
     "compactBusy": "現在の応答が完了するか生成を停止してから圧縮してください。",
-    "compactUnavailable": "この会話では直接圧縮できません。新しい会話で続けてください。"
+    "compactUnavailable": "この会話では直接圧縮できません。新しい会話で続けてください。",
+    "compactSupportPending": "この会話を圧縮できるか確認しています。",
+    "compactSupportUnknown": "この会話で使えるコマンドを読み込めませんでした。メッセージを送ると再試行します。"
   },
   "skill_generator": {
     "title": "Generate Skill/Rule",

@@ -86,6 +86,43 @@ describe('ContextUsageIndicator', () => {
     expect(popover).not.toContain('%');
   });
 
+  // A nearly-full window, so the inline reminder renders and carries the hint.
+  const nearlyFull = { tokenUsage: { total_tokens: 240_000 }, context_limit: 262_144 } as const;
+
+  it('does not claim a conversation cannot be compacted before anything checked', () => {
+    // ACP empties its slash-command list on every conversation switch, so
+    // "no compact command" is the state of not having asked yet. Telling the
+    // user to start a new conversation here throws away the context they were
+    // trying to keep.
+    const { container } = render(<ContextUsageIndicator {...nearlyFull} compactSupportStatus='pending' />);
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('conversation.contextUsage.compactSupportPending');
+    expect(text).not.toContain('compactUnavailable');
+  });
+
+  it('says the lookup failed rather than that compaction is unsupported', () => {
+    const { container } = render(<ContextUsageIndicator {...nearlyFull} compactSupportStatus='failed' />);
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('conversation.contextUsage.compactSupportUnknown');
+    expect(text).not.toContain('compactUnavailable');
+  });
+
+  it('still says compaction is unavailable once the backend has answered', () => {
+    const { container } = render(<ContextUsageIndicator {...nearlyFull} compactSupportStatus='ready' />);
+
+    expect(container.textContent ?? '').toContain('conversation.contextUsage.compactUnavailable');
+  });
+
+  it('keeps the old verdict for a host that does not report a status', () => {
+    // dream-engine conversations pass no status; their `onCompact` is the
+    // whole answer and must not start rendering a "checking…" hint.
+    const { container } = render(<ContextUsageIndicator {...nearlyFull} />);
+
+    expect(container.textContent ?? '').toContain('conversation.contextUsage.compactUnavailable');
+  });
+
   it('renders nothing without any usage report', () => {
     const { container } = render(<ContextUsageIndicator tokenUsage={null} context_limit={262_144} />);
     expect(container.querySelector('.context-usage-indicator')).toBeNull();

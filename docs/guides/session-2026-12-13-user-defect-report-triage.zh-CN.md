@@ -476,6 +476,9 @@ WARN**，而它什么事也没有。报告里那 5,032 条告警就包含它，�
 3. **用户机器上那 15 个空壳 skill 目录**仍在，只是不再刷屏。见 B1 里为什么刻意不自动删。
 4. **这两个提交都还没发版**：dream-core 的改动要先发 dreamcore、再 bump dream-ui 的
    `dreamcoreVersion` 才进安装包；dream-ui 的改动等下次打包。
-5. `tests/unit/renderer/mermaidBlockPanZoom.dom.test.tsx` 是**偶发**的：它让 12-12 的
+5. 同一位用户 12-13 / 12-14 又交了两篇补充（C1–C7 上下文压缩漂移、D1–D5 外部浏览器桥），
+   核实与处置见
+   [session-2026-12-14-compaction-drift-and-webbridge-triage.zh-CN.md](./session-2026-12-14-compaction-drift-and-webbridge-triage.zh-CN.md)。
+6. `tests/unit/renderer/mermaidBlockPanZoom.dom.test.tsx` 是**偶发**的：它让 12-12 的
    Main Guard（run 48985046163）红过一次，但本地 7/7 过、本次两轮 CI 都没再复现。
    按 AGENTS.md 的说法，这类是 CI 上的 CPU 争用导致的，不是真实回归。

@@ -563,7 +563,9 @@
     "compactAction": "Bağlamı sıkıştır",
     "compactActionHint": "Sohbette yer açmak için önceki mesajları özetleyin.",
     "compactBusy": "Sıkıştırmadan önce mevcut yanıtın bitmesini bekleyin veya üretimi durdurun.",
-    "compactUnavailable": "Bu sohbette doğrudan sıkıştırma kullanılamıyor. Devam etmek için yeni sohbet başlatın."
+    "compactUnavailable": "Bu sohbette doğrudan sıkıştırma kullanılamıyor. Devam etmek için yeni sohbet başlatın.",
+    "compactSupportPending": "Bu konuşmanın sıkıştırılabilir olup olmadığı denetleniyor.",
+    "compactSupportUnknown": "Bu konuşmanın kullanılabilir komutları okunamadı. Yeniden denemek için bir mesaj gönderin."
   },
   "skill_generator": {
     "title": "Yetenek/Kural Oluştur",

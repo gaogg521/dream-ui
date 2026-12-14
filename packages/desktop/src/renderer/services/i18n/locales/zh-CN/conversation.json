@@ -588,7 +588,9 @@
     "compactAction": "压缩上下文",
     "compactActionHint": "将较早消息整理为摘要，为后续对话腾出上下文。",
     "compactBusy": "请先等待当前回复结束或停止生成，再压缩上下文。",
-    "compactUnavailable": "当前会话尚未提供直接压缩能力，可新建会话继续。"
+    "compactUnavailable": "当前会话尚未提供直接压缩能力，可新建会话继续。",
+    "compactSupportPending": "正在确认该会话是否支持压缩。",
+    "compactSupportUnknown": "无法读取该会话的可用命令，发一条消息可重试。"
   },
   "skill_generator": {
     "title": "生成 Skill/规则",

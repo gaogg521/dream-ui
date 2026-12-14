@@ -578,7 +578,9 @@
     "compactAction": "컨텍스트 압축",
     "compactActionHint": "이전 메시지를 요약하여 대화를 이어갈 공간을 확보합니다.",
     "compactBusy": "현재 응답이 완료되거나 생성을 중지한 후 압축하세요.",
-    "compactUnavailable": "이 대화에서는 직접 압축할 수 없습니다. 새 대화에서 계속하세요."
+    "compactUnavailable": "이 대화에서는 직접 압축할 수 없습니다. 새 대화에서 계속하세요.",
+    "compactSupportPending": "이 대화를 압축할 수 있는지 확인하는 중입니다.",
+    "compactSupportUnknown": "이 대화에서 사용할 수 있는 명령을 읽지 못했습니다. 메시지를 보내면 다시 시도합니다."
   },
   "skill_generator": {
     "title": "스킬/규칙 생성",

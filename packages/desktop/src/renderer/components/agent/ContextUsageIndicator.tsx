@@ -21,6 +21,20 @@ interface ContextUsageIndicatorProps {
   size?: number;
   /** Uses the normal send path, which owns error presentation. */
   onCompact?: () => Promise<void> | void;
+  /**
+   * Whether the host has established yet that this conversation can be
+   * compacted. `undefined` means the host does not probe and `onCompact`
+   * alone is the answer.
+   *
+   * ACP conversations learn their slash commands from the bridged CLI after
+   * the session is up, and the list is emptied on every conversation switch.
+   * Reading "no compact command" off that empty list produced a confident
+   * "this conversation cannot be compacted — start a new one" for the whole
+   * startup window, and permanently whenever the lookup failed. Starting a new
+   * conversation throws away the context the user was trying to keep, so the
+   * wrong verdict here is worse than no verdict.
+   */
+  compactSupportStatus?: 'pending' | 'ready' | 'failed';
   compactDisabled?: boolean;
 }
 
@@ -30,14 +44,23 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
   className = '',
   size = 20,
   onCompact,
+  compactSupportStatus,
   compactDisabled = false,
 }) => {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const compactRequest = useRef(false);
   const [requestingCompact, setRequestingCompact] = useState(false);
+  // Only claim the conversation cannot be compacted once something actually
+  // checked. `undefined` keeps the old behaviour for hosts that never probe.
+  const compactSupportUnknown = !onCompact && compactSupportStatus !== undefined && compactSupportStatus !== 'ready';
+  const unavailableHint = compactSupportUnknown
+    ? compactSupportStatus === 'failed'
+      ? t('conversation.contextUsage.compactSupportUnknown')
+      : t('conversation.contextUsage.compactSupportPending')
+    : t('conversation.contextUsage.compactUnavailable');
   const compactHint = !onCompact
-    ? t('conversation.contextUsage.compactUnavailable')
+    ? unavailableHint
     : compactDisabled
       ? t('conversation.contextUsage.compactBusy')
       : t('conversation.contextUsage.compactActionHint');
@@ -209,7 +232,7 @@ const ContextUsageIndicator: React.FC<ContextUsageIndicatorProps> = ({
                 defaultValue:
                   'Context is over {{threshold}}% full. Choose Compact context to continue, or start a new conversation.',
               })
-            : t('conversation.contextUsage.compactUnavailable')}
+            : unavailableHint}
         </div>
       )}
       {details}

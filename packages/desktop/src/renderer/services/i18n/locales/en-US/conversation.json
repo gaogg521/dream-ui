@@ -588,7 +588,9 @@
     "compactAction": "Compact context",
     "compactActionHint": "Summarize earlier messages to make room for the conversation.",
     "compactBusy": "Wait for the current reply to finish or stop generation before compacting.",
-    "compactUnavailable": "Direct compaction is not available in this conversation. Start a new conversation to continue."
+    "compactUnavailable": "Direct compaction is not available in this conversation. Start a new conversation to continue.",
+    "compactSupportPending": "Checking whether this conversation can be compacted.",
+    "compactSupportUnknown": "Could not read this conversation's available commands. Send a message to retry."
   },
   "skill_generator": {
     "title": "Generate Skill/Rule",

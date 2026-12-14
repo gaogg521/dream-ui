@@ -584,7 +584,9 @@
     "compactAction": "Compactar contexto",
     "compactActionHint": "Resuma mensagens anteriores para abrir espaço na conversa.",
     "compactBusy": "Aguarde a resposta terminar ou interrompa a geração antes de compactar.",
-    "compactUnavailable": "A compactação direta não está disponível nesta conversa. Continue em uma nova conversa."
+    "compactUnavailable": "A compactação direta não está disponível nesta conversa. Continue em uma nova conversa.",
+    "compactSupportPending": "Verificando se esta conversa pode ser compactada.",
+    "compactSupportUnknown": "Não foi possível ler os comandos disponíveis desta conversa. Envie uma mensagem para tentar de novo."
   },
   "skill_generator": {
     "title": "Gerar Habilidade/Regra",

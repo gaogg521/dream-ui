@@ -150,6 +150,7 @@ const AcpSendBox: React.FC<{
     resetState,
     hasThinkingMessage,
     slashCommands,
+    slashCommandsStatus,
     tokenUsage,
     context_limit,
   } = messageState;
@@ -1078,6 +1079,11 @@ Please check your local CLI tool authentication status`,
                     ? () => executeCommand({ input: '/compact', files: [] })
                     : undefined
                 }
+                // Without this the button renders "this conversation cannot be
+                // compacted, start a new one" during the whole window before the
+                // backend has answered — advice that discards the very context
+                // the user wanted compacted.
+                compactSupportStatus={teamSendMessage ? 'ready' : slashCommandsStatus}
                 compactDisabled={isBusy || isQueueInteractionLocked || !commandQueueRuntimeGate.hydrated}
               />
             ) : undefined}
