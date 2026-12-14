@@ -3672,5 +3672,18 @@
   "webui.tempTitle": "临时公网链接",
   "webui.tempDesc": "借助 Cloudflare 隧道生成一个临时的公网地址：每次重新生成都会变，适合临时分享。需要先让管家帮你申请开通。",
   "webui.tempTag": "临时",
-  "webui.fixedTag": "固定地址"
+  "webui.fixedTag": "固定地址",
+  "toolBoundary": {
+    "title": "工具调用边界",
+    "description": "本机对智能体所执行命令应用的规则。只检查带协议头的网址（https://…），命令里单写的主机名不检查。已同步的公司策略先生效，且无法在这里放宽。",
+    "allowedHostsLabel": "允许访问的主机",
+    "allowedHostsAdd": "添加",
+    "allowedHostsHint": "允许智能体访问的主机。一个主机连同其下所有子域：填 bilibili.com 也涵盖 member.bilibili.com。留空表示不限制主机。",
+    "blockedPatternsLabel": "禁止的命令文本",
+    "blockedPatternsAdd": "添加",
+    "blockedPatternsHint": "命令中含有这段文本就拒绝执行，不区分大小写。",
+    "save": "保存规则",
+    "saved": "工具规则已保存。",
+    "saveFailed": "工具规则保存失败。"
+  }
 }

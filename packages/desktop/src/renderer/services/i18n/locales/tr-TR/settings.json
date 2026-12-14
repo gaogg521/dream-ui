@@ -3451,5 +3451,18 @@
   "webui.tempTitle": "Geçici genel bağlantı",
   "webui.tempDesc": "Cloudflare tüneliyle geçici bir genel adres oluşturur. Her oluşturulduğunda değişir, bu yüzden kısa süreli paylaşım için uygundur. Önce kâhyadan sizin için kurmasını istemeniz gerekir.",
   "webui.tempTag": "Geçici",
-  "webui.fixedTag": "Sabit adres"
+  "webui.fixedTag": "Sabit adres",
+  "toolBoundary": {
+    "title": "Araç çağrısı sınırı",
+    "description": "Bu makinenin, aracının çalıştırdığı komutlara uyguladığı kurallar. Yalnızca şema taşıyan URL’ler (https://…) denetlenir; komut içindeki çıplak bir ana makine adı denetlenmez. Eşitlenmiş bir şirket ilkesi varsa önce o uygulanır ve burada gevşetilemez.",
+    "allowedHostsLabel": "İzin verilen ana makineler",
+    "allowedHostsAdd": "Ekle",
+    "allowedHostsHint": "Aracının erişebileceği ana makineler. Bir ana makine altındakileri de kapsar: bilibili.com, member.bilibili.com’u da kapsar. Boş bırakılırsa ana makine kısıtı olmaz.",
+    "blockedPatternsLabel": "Engellenen komut metni",
+    "blockedPatternsAdd": "Ekle",
+    "blockedPatternsHint": "Bu metni içeren her komutu reddet (büyük/küçük harf duyarsız).",
+    "save": "Kuralları kaydet",
+    "saved": "Araç kuralları kaydedildi.",
+    "saveFailed": "Araç kuralları kaydedilemedi."
+  }
 }

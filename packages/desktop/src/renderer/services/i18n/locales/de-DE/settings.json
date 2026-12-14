@@ -3451,5 +3451,18 @@
   "webui.tempTitle": "Temporärer öffentlicher Link",
   "webui.tempDesc": "Erstellt über einen Cloudflare-Tunnel eine temporäre öffentliche Adresse. Sie ändert sich bei jeder Erstellung und eignet sich daher zum kurzen Teilen. Der Butler muss sie zuerst für Sie einrichten.",
   "webui.tempTag": "Temporär",
-  "webui.fixedTag": "Feste Adresse"
+  "webui.fixedTag": "Feste Adresse",
+  "toolBoundary": {
+    "title": "Grenze für Werkzeugaufrufe",
+    "description": "Regeln, die dieser Rechner auf die Befehle des Agenten anwendet. Geprüft werden nur URLs mit Schema (https://…) — ein bloßer Hostname im Befehl wird nicht geprüft. Eine synchronisierte Unternehmensrichtlinie greift zuerst und lässt sich hier nicht lockern.",
+    "allowedHostsLabel": "Erlaubte Hosts",
+    "allowedHostsAdd": "Hinzufügen",
+    "allowedHostsHint": "Hosts, die der Agent erreichen darf. Ein Host schließt alles darunter ein: bilibili.com deckt auch member.bilibili.com ab. Leer lassen heißt keine Host-Einschränkung.",
+    "blockedPatternsLabel": "Gesperrter Befehlstext",
+    "blockedPatternsAdd": "Hinzufügen",
+    "blockedPatternsHint": "Jeden Befehl ablehnen, der diesen Text enthält (ohne Beachtung der Groß-/Kleinschreibung).",
+    "save": "Regeln speichern",
+    "saved": "Werkzeugregeln gespeichert.",
+    "saveFailed": "Werkzeugregeln konnten nicht gespeichert werden."
+  }
 }

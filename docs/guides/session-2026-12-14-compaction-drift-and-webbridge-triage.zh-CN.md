@@ -234,12 +234,124 @@ onCompact={
 
 ---
 
+## 兼容性：独立用 Claude Code 没事，走我们的 ACP 才出事
+
+用户提的那个判断是对的，而且查下来**两处差异都是我们造成的**。
+
+### 一、我们把用户自己的 `~/.claude` 整个藏掉了
+
+provider 桥接生效时我们给桥接的 CLI 设 `CLAUDE_CONFIG_DIR` 指向隔离目录
+（`dream-core-common/src/agent_bridge.rs`），理由成立——用户真实的
+`~/.claude/settings.json` 的 `env` 块会覆盖桥接注入的 `ANTHROPIC_BASE_URL`。
+
+但 claude 二进制自己的措辞是：
+
+> the folder named local in **`.claude` in your home folder, or in the folder that
+> the `CLAUDE_CONFIG_DIR` environment variable names if it is set**
+
+它**整体替换**配置目录。这台机器上的实测对比：
+
+|                                            | 用户真实 `~/.claude/` | 我们的隔离 HOME    |
+| ------------------------------------------ | --------------------- | ------------------ |
+| `CLAUDE.md`（用户级常驻指令）              | ✅                    | ❌                 |
+| `agents/`（自定义子代理）                  | ✅                    | ❌                 |
+| `.claude.json` / `projects/` / `sessions/` | ✅                    | ✅（CLI 自己写的） |
+
+独立用 Claude Code：`~/.claude/CLAUDE.md` 每轮进系统提示，压缩吃不掉。
+走我们的 ACP：那个文件根本没被读到。这正好解释了报告里那句「这条规则用户本来
+已经写在项目里的 AGENTS.md，只是没进会话层」。
+
+**已修**（`5446b27`）：新增 `factory/claude_user_assets.rs`，每次拼桥接 env 前把
+`CLAUDE.md` 和 `agents/` 镜像进隔离目录。单向、每次刷新（改了下次生效，删了镜像也删）。
+`settings.json` 和 `.claude.json` **刻意不复制**，各有一个护栏测试钉住。
+`user_claude_home()` 认用户自己设的 `CLAUDE_CONFIG_DIR`——他要是搬过家，拿
+`~/.claude` 去镜像等于用空目录盖掉他的真东西。
+
+> 镜像是单向的：应用内 `/memory` 的改动落在副本上，不会写回用户自己的文件。保守方向，
+> 但两边会漂移，所以用刷新而不是合并。
+
+### 二、助手规则该走适配器自带的系统提示扩展点
+
+12-13 那版让规则每轮跟 prompt 正文走，行为正确但不是正路。适配器
+`client-system-prompt.js` 的 `sessionSystemPrompt` 会读 `session/new` 的
+`_meta.systemPrompt`，对象形式原样转给 SDK：
+
+```js
+return { ...metaPrompt, type: 'preset', preset: 'claude_code' };
+```
+
+所以 `_meta: { systemPrompt: { append: "<规则>" } }` 就能把规则放进真正的系统提示——
+Claude Code 放 `CLAUDE.md` 的同一层。三点都更好：**不用升依赖**（`_meta` 是协议扩展字段，
+1.5.0 就有）、**每轮零额外 token**（系统提示是缓存前缀）、**天然扛压缩**（每轮重建，
+不在被总结的历史里）。
+
+**已修**（`a5efe02`）：路由由 catalog 行决定，不嗅探后端名（`mode_normalize` 的既定做法）——
+`BehaviorPolicy` 新增 `system_prompt_via_meta_field`，迁移 066 只给没有这个键的 Claude Code
+行写上。不声明的后端（Codex、Antigravity）继续走每轮正文前缀，两条路都有用例钉住。
+
+⚠️ `open_session_resume` 自己拼 `_meta`，而 `NewSessionRequest::meta` 是**覆盖不是合并**——
+它现在从 `params.base_meta()` 起手，否则一次 resume 会把系统提示悄悄丢掉、那条会话余生
+都没有助手规则。
+
+---
+
+## D1/D2：单机也能设工具调用边界
+
+拦截点一直都在，而且个人版也编进去了（`permission_router.rs` 的
+`tool_call_security_gate`，拿得到命令原文、`is_network_fetch`、`is_terminal_tool`）。
+缺的只是**没有人能把规则放进去**：`ToolSecurityPolicy` 只能由企业服务器同步下来，
+单机用户没有任何入口，于是策略为空、`is_permissive()` 短路、全部放行。
+
+改动：
+
+| 层         | 做法                                                                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 策略       | `ToolSecurityPolicy` 加 `allowed_hosts`（公司侧也能下发）；新增独立的 `LocalToolPolicy`（`allowed_hosts` + `blocked_command_patterns`） |
+| 存储       | 客户端偏好键 `toolSecurityLocalPolicy`；`GET/POST /api/tool-security/local-policy` 同时写内存和存储                                     |
+| 加载       | 策略服务没有数据库，由网关在**进程首次调用**时读一次（`ensure_local_policy_loaded`）——只在别处推过之后才生效的护栏等于没有              |
+| 会话作用域 | `conversation.extra.allowedHosts`，网关按 `context.conversation_id` 读                                                                  |
+| 界面       | 设置 → 工具里的「工具调用边界」面板，13 语言                                                                                            |
+
+**两个槽位不能合并。** 公司策略每次同步整体替换，而且全默认的 body 在那边是合法的
+「不执行」指令——任何并进去的东西下次同步就没了。两层顺序评估，谁也不能放宽谁。
+
+**白名单是这里唯一说「允许什么」的字段。** 黑名单表达不了「这台机器只跟 bilibili.com
+说话」，你得把整个互联网枚举一遍。空列表 = 不限制主机，必须是 opt-in，否则所有存量
+安装一升级就断网。
+
+**只检查带协议头的网址**，这是写在拒绝文案里的明说限制，不是疏漏：命令行里单写的
+`member.bilibili.com` 和 `config.release.json` 没法在不猜 TLD 的情况下区分，而因为
+命令里提到一个文件名就拒绝执行，比有个写明的盲区更糟。
+
+**会话的列表只能收紧、不能放宽**：会话是智能体能被说服去创建的东西，让它加一个主机
+会让机器的边界变成摆设。
+
+顺带修的性能问题（复查自己代码时发现）：`conversation_allowed_hosts` 原本对**每一次**
+工具调用都读一次库，哪怕命令里压根没有网址。现在先 `hosts_in_text` 判一次，空就跳过——
+一个会话几百条 `ls`/`cargo build`，每条都查一次库不值当，何况这个闸门服务的正是那位
+库已经 810 MB 的用户。
+
+### D3：只有一片是我们的
+
+报告那个现象不是我们的：那条 `curl` 跑在 Claude Code 自己的 Bash 工具里，我们看不见也
+拦不到；第三方桥没有 abort 接口，我们也无从调用。
+
+但回查发现同一个误读在**我们自己的 `ExecCommand`** 里也存在：超时后我们杀进程树、回执
+写了「Command timed out after Nms」+ 部分输出（所以「空结果」这条不成立），**但没说
+副作用可能已经发生**，而且 `is_error: true`。模型读到「超时 + 错误」会判成「失败了，重试」——
+对一条有副作用的命令那就是错的。已修（dream-engine `d22eaa5`）：回执明说结果未知、
+不是失败，并让它重跑前先确认是否已生效、不可重复的别重试。
+
 ## 遗留
 
-1. **C3 的摘要正文**：要升 `agent-client-protocol` 到带 `session.compaction` 能力的
-   版本，再声明能力、消费 `compaction_update`、做 UI。未做。
+1. **C3 的摘要正文**：要把 `agent-client-protocol` 从 **2.0.0**（schema 1.5.0）升到
+   **5.x**（schema 1.25.0，`ClientSessionCapabilities` 才有 `compaction` 字段），再声明
+   能力、消费 `compaction_update`、做 UI。跨三个大版本、26 个文件 58 处引用横跨三个
+   crate，是一次协议层迁移，不是一次 bump。未做。
 2. **C5/C6/D5**：会话专属子目录、会话 tag、同名提示、外部操作回放——都是特性，未做。
-3. **D1/D2 的单机入口**：`ToolSecurityPolicy` 加一个本地设置面 + 白名单语义 + 按会话
-   作用域。未做。
-4. **这些改动都还没发版**：dream-core 的要先发 dreamcore、再 bump
+3. **会话级 `allowedHosts` 没有界面**：后端已接（`conversation.extra.allowedHosts`，
+   写入复用既有的会话更新接口），但设置里只做了机器级那一层的面板。
+4. **D3 剩下的两条做不了**：代第三方桥调 `/abort`、给 Claude Code 自己的重试设上限——
+   都不在我们这一侧。
+5. **这些改动都还没发版**：dream-core 的要先发 dreamcore、再 bump
    `dreamcoreVersion`；dream-ui 的等下次打包。

@@ -1536,6 +1536,19 @@ export const mode = {
     (p) => p
   ),
   /**
+   * This machine's own tool rules — the half a standalone user can set.
+   *
+   * Separate from `syncToolSecurityPolicy` all the way down: that one is
+   * replaced wholesale on every company sync, so anything merged into it would
+   * be erased the next time one ran. The backend keeps them in two slots and
+   * evaluates both; neither can relax the other.
+   */
+  getLocalToolPolicy: httpGetLocal<LocalToolPolicyPayload, void>('/api/tool-security/local-policy'),
+  setLocalToolPolicy: httpPostLocal<LocalToolPolicyPayload, LocalToolPolicyPayload>(
+    '/api/tool-security/local-policy',
+    (p) => p
+  ),
+  /**
    * Push the company-server channel (address + this member's token) into
    * *this machine's* backend (C0-1 plan A): the terminal-tool approval gate
    * lives there, and the approval round trip must outlive any single request
@@ -1667,6 +1680,24 @@ export type DlpEventEntry = {
  * inspection's job and already delivered by its own channel. Carrying fields
  * the local backend cannot honour would make "synced" read as "enforced".
  */
+/**
+ * The rules this machine's own user set, as the backend stores them.
+ *
+ * `allowedHosts` is an allowlist and the only field here that says what is
+ * permitted rather than what is refused: a blocklist cannot express "this
+ * machine only talks to bilibili.com" without enumerating the internet. Empty
+ * means no host restriction — it has to be opt-in, or every install would lose
+ * the network on upgrade.
+ *
+ * Only URLs with a scheme are inspected, so a bare hostname in a shell line is
+ * not checked. That is a stated limit, not an oversight: `member.bilibili.com`
+ * cannot be told apart from `config.release.json` without guessing at TLDs.
+ */
+export type LocalToolPolicyPayload = {
+  allowedHosts: string[];
+  blockedCommandPatterns: string[];
+};
+
 export type ToolSecurityPolicyPayload = {
   /** C0-1 plan A: enforced client-side via the enterprise upstream channel. */
   terminalToolsRequireApproval: boolean;

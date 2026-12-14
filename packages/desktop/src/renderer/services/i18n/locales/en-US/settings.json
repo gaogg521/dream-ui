@@ -3451,5 +3451,18 @@
   "webui.tempTitle": "Temporary public link",
   "webui.tempDesc": "Creates a temporary public address through a Cloudflare tunnel. It changes every time it is made, so it suits quick sharing. The butler has to set it up for you first.",
   "webui.tempTag": "Temporary",
-  "webui.fixedTag": "Fixed address"
+  "webui.fixedTag": "Fixed address",
+  "toolBoundary": {
+    "title": "Tool-call boundary",
+    "description": "Rules this machine applies to commands the agent runs. Only URLs carrying a scheme (https://…) are inspected — a bare hostname in a command is not checked. A company policy, where one is synced, is applied first and cannot be relaxed here.",
+    "allowedHostsLabel": "Allowed hosts",
+    "allowedHostsAdd": "Add",
+    "allowedHostsHint": "Hosts the agent may reach. A host covers everything under it: bilibili.com also covers member.bilibili.com. Leave empty for no host restriction.",
+    "blockedPatternsLabel": "Blocked command text",
+    "blockedPatternsAdd": "Add",
+    "blockedPatternsHint": "Refuse any command containing this text, case-insensitively.",
+    "save": "Save rules",
+    "saved": "Tool rules saved.",
+    "saveFailed": "Could not save the tool rules."
+  }
 }

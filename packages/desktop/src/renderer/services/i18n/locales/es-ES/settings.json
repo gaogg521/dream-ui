@@ -3451,5 +3451,18 @@
   "webui.tempTitle": "Enlace público temporal",
   "webui.tempDesc": "Crea una dirección pública temporal mediante un túnel de Cloudflare. Cambia cada vez que se genera, así que sirve para compartir rápido. Primero pídele al mayordomo que lo configure.",
   "webui.tempTag": "Temporal",
-  "webui.fixedTag": "Dirección fija"
+  "webui.fixedTag": "Dirección fija",
+  "toolBoundary": {
+    "title": "Límite de llamadas a herramientas",
+    "description": "Reglas que esta máquina aplica a los comandos que ejecuta el agente. Solo se inspeccionan las URL con esquema (https://…); un nombre de host suelto en el comando no se comprueba. La política de empresa, cuando está sincronizada, se aplica primero y no puede relajarse aquí.",
+    "allowedHostsLabel": "Hosts permitidos",
+    "allowedHostsAdd": "Añadir",
+    "allowedHostsHint": "Hosts a los que el agente puede acceder. Un host cubre todo lo que hay por debajo: bilibili.com también cubre member.bilibili.com. Déjalo vacío para no restringir hosts.",
+    "blockedPatternsLabel": "Texto de comando bloqueado",
+    "blockedPatternsAdd": "Añadir",
+    "blockedPatternsHint": "Rechazar cualquier comando que contenga este texto, sin distinguir mayúsculas.",
+    "save": "Guardar reglas",
+    "saved": "Reglas de herramientas guardadas.",
+    "saveFailed": "No se pudieron guardar las reglas de herramientas."
+  }
 }

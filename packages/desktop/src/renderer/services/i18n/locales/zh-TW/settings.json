@@ -3673,5 +3673,18 @@
   "webui.tempTitle": "臨時公網連結",
   "webui.tempDesc": "藉由 Cloudflare 隧道產生一個臨時的公網位址：每次重新產生都會變，適合臨時分享。需要先讓管家幫你申請開通。",
   "webui.tempTag": "臨時",
-  "webui.fixedTag": "固定位址"
+  "webui.fixedTag": "固定位址",
+  "toolBoundary": {
+    "title": "工具呼叫邊界",
+    "description": "本機對智慧體所執行指令套用的規則。只檢查帶協定開頭的網址（https://…），指令裡單寫的主機名稱不檢查。已同步的公司原則先生效，且無法在這裡放寬。",
+    "allowedHostsLabel": "允許存取的主機",
+    "allowedHostsAdd": "新增",
+    "allowedHostsHint": "允許智慧體存取的主機。一個主機連同其下所有子網域：填 bilibili.com 也涵蓋 member.bilibili.com。留空表示不限制主機。",
+    "blockedPatternsLabel": "禁止的指令文字",
+    "blockedPatternsAdd": "新增",
+    "blockedPatternsHint": "指令中含有這段文字就拒絕執行，不分大小寫。",
+    "save": "儲存規則",
+    "saved": "工具規則已儲存。",
+    "saveFailed": "工具規則儲存失敗。"
+  }
 }

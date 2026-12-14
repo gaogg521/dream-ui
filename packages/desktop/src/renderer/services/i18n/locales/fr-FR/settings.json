@@ -3451,5 +3451,18 @@
   "webui.tempTitle": "Lien public temporaire",
   "webui.tempDesc": "Crée une adresse publique temporaire via un tunnel Cloudflare. Elle change à chaque génération, ce qui convient à un partage rapide. Il faut d'abord demander au majordome de la configurer.",
   "webui.tempTag": "Temporaire",
-  "webui.fixedTag": "Adresse fixe"
+  "webui.fixedTag": "Adresse fixe",
+  "toolBoundary": {
+    "title": "Limite des appels d’outils",
+    "description": "Règles que cette machine applique aux commandes exécutées par l’agent. Seules les URL comportant un schéma (https://…) sont inspectées — un nom d’hôte seul dans une commande n’est pas vérifié. Une politique d’entreprise, lorsqu’elle est synchronisée, s’applique d’abord et ne peut pas être assouplie ici.",
+    "allowedHostsLabel": "Hôtes autorisés",
+    "allowedHostsAdd": "Ajouter",
+    "allowedHostsHint": "Hôtes que l’agent peut atteindre. Un hôte couvre tout ce qui se trouve en dessous : bilibili.com couvre aussi member.bilibili.com. Laissez vide pour ne pas restreindre les hôtes.",
+    "blockedPatternsLabel": "Texte de commande bloqué",
+    "blockedPatternsAdd": "Ajouter",
+    "blockedPatternsHint": "Refuser toute commande contenant ce texte, sans tenir compte de la casse.",
+    "save": "Enregistrer les règles",
+    "saved": "Règles d’outils enregistrées.",
+    "saveFailed": "Impossible d’enregistrer les règles d’outils."
+  }
 }
