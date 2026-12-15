@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "新增標籤頁",
+    "history": {
+      "title": "瀏覽歷史",
+      "search": "搜尋標題或網址",
+      "empty": "沒有相符的瀏覽記錄",
+      "confirm": "清空目前對話的瀏覽歷史？",
+      "failed": "無法刪除瀏覽記錄"
+    },
     "downloads": {
       "title": "下載記錄",
       "progressing": "下載中",

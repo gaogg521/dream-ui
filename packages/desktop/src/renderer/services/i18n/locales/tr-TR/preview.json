@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "Yeni sekme",
+    "history": {
+      "title": "Tarama geçmişi",
+      "search": "Başlık veya URL ara",
+      "empty": "Eşleşen kayıt yok",
+      "confirm": "Bu sohbetin geçmişi temizlensin mi?",
+      "failed": "Geçmiş silinemedi"
+    },
     "downloads": {
       "title": "İndirmeler",
       "progressing": "İndiriliyor",

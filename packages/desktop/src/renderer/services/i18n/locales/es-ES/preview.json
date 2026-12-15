@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "Nueva pestaña",
+    "history": {
+      "title": "Historial de navegación",
+      "search": "Buscar título o URL",
+      "empty": "Sin resultados",
+      "confirm": "¿Borrar el historial de esta conversación?",
+      "failed": "No se pudo borrar el historial"
+    },
     "downloads": {
       "title": "Descargas",
       "progressing": "Descargando",

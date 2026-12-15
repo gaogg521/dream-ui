@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Message, Popover } from '@arco-design/web-react';
 import { Download, FolderOpen } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +14,8 @@ function size(bytes: number) {
 
 export default function BrowserDownloads({ owner, toolbar = false }: { owner?: string; toolbar?: boolean }) {
   const { t } = useTranslation();
+  const translate = useRef(t);
+  translate.current = t;
   const [items, setItems] = useState<BrowserDownload[]>([]);
   const [open, setOpen] = useState(false);
   const desktop = isElectronDesktop();
@@ -37,7 +39,7 @@ export default function BrowserDownloads({ owner, toolbar = false }: { owner?: s
       received.set(row.id, row);
       update();
       if (!toolbar && previous?.state !== row.state) {
-        const label = t(`preview.browser.downloads.${row.state}`) + ' · ' + row.name;
+        const label = translate.current(`preview.browser.downloads.${row.state}`) + ' · ' + row.name;
         if (row.state === 'completed') Message.success(label);
         else if (row.state === 'interrupted') Message.error(label);
         else Message.info(label);
@@ -55,7 +57,7 @@ export default function BrowserDownloads({ owner, toolbar = false }: { owner?: s
       alive = false;
       off();
     };
-  }, [desktop, owner, toolbar, t]);
+  }, [desktop, owner, toolbar]);
 
   const visible = items.filter((row) => row.owner === owner || (toolbar && !row.owner));
   const latest = visible[0];

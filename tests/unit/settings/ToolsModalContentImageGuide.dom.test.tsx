@@ -95,6 +95,7 @@ vi.mock('@/renderer/services/clientBusinessSettings', () => ({
 
 vi.mock('@/common/adapter/ipcBridge', () => ({
   mcpService: {},
+  mode: { getLocalToolPolicy: { invoke: async () => ({ allowedHosts: [], blockedCommandPatterns: [] }) } },
 }));
 
 import ToolsModalContent from '@/renderer/components/settings/SettingsModal/contents/ToolsModalContent';

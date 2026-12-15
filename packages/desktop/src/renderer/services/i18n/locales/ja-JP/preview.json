@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "新しいタブ",
+    "history": {
+      "title": "閲覧履歴",
+      "search": "タイトルまたは URL を検索",
+      "empty": "該当する履歴がありません",
+      "confirm": "この会話の閲覧履歴を消去しますか？",
+      "failed": "履歴を削除できません"
+    },
     "downloads": {
       "title": "ダウンロード履歴",
       "progressing": "ダウンロード中",

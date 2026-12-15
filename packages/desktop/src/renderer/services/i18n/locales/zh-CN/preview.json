@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "新建标签页",
+    "history": {
+      "title": "浏览历史",
+      "search": "搜索标题或网址",
+      "empty": "暂无匹配的浏览记录",
+      "confirm": "清空当前会话的浏览历史？",
+      "failed": "无法删除浏览记录"
+    },
     "downloads": {
       "title": "下载记录",
       "progressing": "正在下载",

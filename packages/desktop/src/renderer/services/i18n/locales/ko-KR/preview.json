@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "새 탭",
+    "history": {
+      "title": "방문 기록",
+      "search": "제목 또는 URL 검색",
+      "empty": "일치하는 기록 없음",
+      "confirm": "이 대화의 방문 기록을 지울까요?",
+      "failed": "기록을 삭제할 수 없습니다"
+    },
     "downloads": {
       "title": "다운로드 기록",
       "progressing": "다운로드 중",

@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import { Left, Right, Refresh, Loading } from '@icon-park/react';
 import { ipcBridge } from '@/common';
 import BrowserDownloads from './BrowserDownloads';
+import BrowserHistory from './BrowserHistory';
+import { recordVisit } from './browserVisits';
 import { InternalNavTracker, shouldResetHistoryForUrlProp } from './webviewHistory';
 
 export interface WebviewHostProps {
@@ -77,6 +79,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
+  const lastVisit = useRef<string | undefined>(undefined);
   const webviewRef = useRef<Electron.WebviewTag | null>(null);
   const autoFitPendingRef = useRef(false);
 
@@ -313,8 +316,12 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       }
     };
 
-    const handleDidNavigate = (event: Event & { url?: string }) => {
-      if (registerFirst) return;
+    const handleDidNavigate = (event: Event & { url?: string; isMainFrame?: boolean; httpResponseCode?: number }) => {
+      if (registerFirst || event.isMainFrame === false) return;
+      if (browserActive !== undefined && event.url && (event.httpResponseCode ?? 200) < 400) {
+        lastVisit.current = event.url;
+        recordVisit(browserOwner, event.url);
+      } else lastVisit.current = undefined;
       const newUrl = event.url;
       if (newUrl && newUrl !== currentUrl) {
         internalNavRef.current.record(newUrl);
@@ -442,6 +449,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     };
 
     const handlePageTitleUpdated = (event: Event & { title?: string }) => {
+      if (event.title && lastVisit.current) recordVisit(browserOwner, lastVisit.current, event.title);
       if (event.title) onTitleChangeRef.current?.(event.title);
     };
 
@@ -475,6 +483,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     };
   }, [
     registerFirst,
+    browserOwner,
     browserActive,
     reportBrowser,
     navigateToWithHistory,
@@ -803,6 +812,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
               placeholder={t('preview.browser.addressPlaceholder')}
             />
           </form>
+          {browserActive && <BrowserHistory owner={browserOwner} navigate={navigateToWithHistory} />}
           {browserActive && <BrowserDownloads owner={browserOwner} toolbar />}
           <button
             onClick={handleOpenExternal}

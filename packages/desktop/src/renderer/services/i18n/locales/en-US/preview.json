@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "New tab",
+    "history": {
+      "title": "Browsing history",
+      "search": "Search titles or URLs",
+      "empty": "No matching history",
+      "confirm": "Clear browsing history for this conversation?",
+      "failed": "Could not remove history"
+    },
     "downloads": {
       "title": "Downloads",
       "progressing": "Downloading",

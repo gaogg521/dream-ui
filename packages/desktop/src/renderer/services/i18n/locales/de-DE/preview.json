@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "Neuer Tab",
+    "history": {
+      "title": "Browserverlauf",
+      "search": "Titel oder URL suchen",
+      "empty": "Keine passenden Einträge",
+      "confirm": "Verlauf für diesen Chat löschen?",
+      "failed": "Verlauf konnte nicht gelöscht werden"
+    },
     "downloads": {
       "title": "Downloads",
       "progressing": "Wird heruntergeladen",

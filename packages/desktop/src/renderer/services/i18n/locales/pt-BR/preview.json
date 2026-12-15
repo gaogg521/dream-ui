@@ -141,6 +141,13 @@
   },
   "browser": {
     "newTab": "Nova aba",
+    "history": {
+      "title": "Histórico de navegação",
+      "search": "Buscar título ou URL",
+      "empty": "Nenhum resultado",
+      "confirm": "Limpar o histórico desta conversa?",
+      "failed": "Não foi possível excluir o histórico"
+    },
     "downloads": {
       "title": "Downloads",
       "progressing": "Baixando",
