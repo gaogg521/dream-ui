@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "新增標籤頁",
+    "downloads": {
+      "title": "下載記錄",
+      "progressing": "下載中",
+      "completed": "下載完成",
+      "interrupted": "下載中斷",
+      "cancelled": "已取消",
+      "folder": "在資料夾中顯示",
+      "directory": "開啟下載資料夾",
+      "empty": "暫無下載記錄",
+      "missing": "檔案已移動或無法存取"
+    },
     "addressPlaceholder": "輸入網址或搜尋內容",
     "openInExternalBrowser": "在系統瀏覽器中開啟",
     "agentActiveTooltip": "Agent 正在操作此標籤頁",

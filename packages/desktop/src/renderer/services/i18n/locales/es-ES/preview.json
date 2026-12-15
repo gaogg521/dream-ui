@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "Nueva pestaña",
+    "downloads": {
+      "title": "Descargas",
+      "progressing": "Descargando",
+      "completed": "Descarga completada",
+      "interrupted": "Descarga interrumpida",
+      "cancelled": "Cancelada",
+      "folder": "Mostrar en carpeta",
+      "directory": "Abrir carpeta de descargas",
+      "empty": "Sin descargas",
+      "missing": "Archivo movido o no disponible"
+    },
     "addressPlaceholder": "Escribe una URL o busca",
     "openInExternalBrowser": "Abrir en el navegador predeterminado",
     "agentActiveTooltip": "El agente está operando esta pestaña",

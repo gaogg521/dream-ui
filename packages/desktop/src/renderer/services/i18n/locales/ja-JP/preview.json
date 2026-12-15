@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "新しいタブ",
+    "downloads": {
+      "title": "ダウンロード履歴",
+      "progressing": "ダウンロード中",
+      "completed": "ダウンロード完了",
+      "interrupted": "ダウンロード中断",
+      "cancelled": "キャンセル済み",
+      "folder": "フォルダーに表示",
+      "directory": "ダウンロードフォルダーを開く",
+      "empty": "履歴はありません",
+      "missing": "ファイルが移動されたかアクセスできません"
+    },
     "addressPlaceholder": "URL を入力または検索",
     "openInExternalBrowser": "既定のブラウザで開く",
     "agentActiveTooltip": "エージェントがこのタブを操作しています",

@@ -8,7 +8,8 @@ import * as fs from 'fs/promises';
 import { readFileSync } from 'node:fs';
 import * as os from 'os';
 import type { BrowserWindow } from 'electron';
-import { app, session } from 'electron';
+import { app, session, shell, webContents } from 'electron';
+import { registerDownloadOwner, trackBrowserDownloads } from '@process/utils/browserDownloads';
 import { ipcBridge } from '@/common';
 import { resolveBrowserPartition } from '@process/utils/browserPartition';
 import { ProcessConfig } from '@process/utils/initStorage';
@@ -221,6 +222,26 @@ export function initApplicationBridge(): void {
   // Platform-agnostic handlers: systemInfo, updateSystemInfo, getPath
   initApplicationBridgeCore();
 
+  const downloads = app
+    .whenReady()
+    .then(() =>
+      trackBrowserDownloads(
+        session.fromPartition(resolveBrowserPartition()),
+        path.join(app.getPath('userData'), 'browser-downloads.json'),
+        (row) => ipcBridge.application.browserDownloadChanged.emit(row)
+      )
+    );
+  ipcBridge.application.browserDownloads.provider(async () => (await downloads).list());
+  ipcBridge.application.revealBrowserDownload.provider(async (id) => {
+    if (!id) {
+      return (await shell.openPath(app.getPath('downloads'))) === '';
+    }
+    const target = (await downloads).target(id);
+    if (!target || !(await fs.stat(target).catch((): null => null))?.isFile()) return false;
+    shell.showItemInFolder(target);
+    return true;
+  });
+
   ipcBridge.application.restart.provider(async () => {
     // Backend subprocess shutdown is handled by backendManager.stop() in the
     // main window's before-quit hook; agent children are killed transitively
@@ -357,6 +378,8 @@ export function initApplicationBridge(): void {
   ipcBridge.application.reportBrowserWebContentsId.provider(async ({ webContentsId, owner, active }) => {
     // Only a foreground tab switch may retarget an already attached conversation.
     try {
+      const guest = webContents.fromId(webContentsId);
+      if (guest && !guest.isDestroyed()) registerDownloadOwner(guest, owner);
       const handle = getCdpBridgeHandle();
       if (!handle) return { success: false, msg: 'Agent browser control is not enabled.' };
       const result = handle.attach(webContentsId, owner, active);

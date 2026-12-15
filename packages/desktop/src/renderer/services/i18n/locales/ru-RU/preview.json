@@ -143,6 +143,17 @@
   },
   "browser": {
     "newTab": "Новая вкладка",
+    "downloads": {
+      "title": "Загрузки",
+      "progressing": "Загрузка",
+      "completed": "Загрузка завершена",
+      "interrupted": "Загрузка прервана",
+      "cancelled": "Отменено",
+      "folder": "Показать в папке",
+      "directory": "Открыть папку загрузок",
+      "empty": "Нет загрузок",
+      "missing": "Файл перемещён или недоступен"
+    },
     "addressPlaceholder": "Введите URL или поисковый запрос",
     "openInExternalBrowser": "Открыть в браузере по умолчанию",
     "agentActiveTooltip": "Агент управляет этой вкладкой",

@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "新建标签页",
+    "downloads": {
+      "title": "下载记录",
+      "progressing": "正在下载",
+      "completed": "下载完成",
+      "interrupted": "下载中断",
+      "cancelled": "已取消",
+      "folder": "在文件夹中显示",
+      "directory": "打开下载目录",
+      "empty": "暂无下载记录",
+      "missing": "文件已移动或无法访问"
+    },
     "addressPlaceholder": "输入网址或搜索内容",
     "openInExternalBrowser": "在系统浏览器中打开",
     "agentActiveTooltip": "Agent 正在操作此标签页",

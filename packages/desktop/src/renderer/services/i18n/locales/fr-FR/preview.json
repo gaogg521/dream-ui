@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "Nouvel onglet",
+    "downloads": {
+      "title": "Téléchargements",
+      "progressing": "En cours",
+      "completed": "Téléchargement terminé",
+      "interrupted": "Téléchargement interrompu",
+      "cancelled": "Annulé",
+      "folder": "Afficher dans le dossier",
+      "directory": "Ouvrir le dossier",
+      "empty": "Aucun téléchargement",
+      "missing": "Fichier déplacé ou inaccessible"
+    },
     "addressPlaceholder": "Saisissez une URL ou recherchez",
     "openInExternalBrowser": "Ouvrir dans le navigateur par défaut",
     "agentActiveTooltip": "L'agent utilise cet onglet",

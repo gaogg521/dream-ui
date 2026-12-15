@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "Nova aba",
+    "downloads": {
+      "title": "Downloads",
+      "progressing": "Baixando",
+      "completed": "Download concluído",
+      "interrupted": "Download interrompido",
+      "cancelled": "Cancelado",
+      "folder": "Mostrar na pasta",
+      "directory": "Abrir pasta de downloads",
+      "empty": "Nenhum download",
+      "missing": "Arquivo movido ou indisponível"
+    },
     "addressPlaceholder": "Digite uma URL ou pesquise",
     "openInExternalBrowser": "Abrir no navegador padrão",
     "agentActiveTooltip": "O agente está operando esta aba",

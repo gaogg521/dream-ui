@@ -143,6 +143,17 @@
   },
   "browser": {
     "newTab": "Нова вкладка",
+    "downloads": {
+      "title": "Завантаження",
+      "progressing": "Завантажується",
+      "completed": "Завантажено",
+      "interrupted": "Завантаження перервано",
+      "cancelled": "Скасовано",
+      "folder": "Показати в папці",
+      "directory": "Відкрити папку завантажень",
+      "empty": "Немає завантажень",
+      "missing": "Файл переміщено або недоступний"
+    },
     "addressPlaceholder": "Введіть URL або пошуковий запит",
     "openInExternalBrowser": "Відкрити в браузері за умовчанням",
     "agentActiveTooltip": "Агент керує цією вкладкою",

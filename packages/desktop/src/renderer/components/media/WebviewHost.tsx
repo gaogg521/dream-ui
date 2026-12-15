@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Left, Right, Refresh, Loading } from '@icon-park/react';
 import { ipcBridge } from '@/common';
+import BrowserDownloads from './BrowserDownloads';
 import { InternalNavTracker, shouldResetHistoryForUrlProp } from './webviewHistory';
 
 export interface WebviewHostProps {
@@ -89,6 +90,9 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
   onFaviconChangeRef.current = onFaviconChange;
 
   // Navigation state
+  // Direct attachment URLs never reach dom-ready. Register the guest before
+  // navigating so even a tiny download has a conversation from its first byte.
+  const [registerFirst, setRegisterFirst] = useState(() => Boolean(browserOwner && url !== 'about:blank'));
   const [currentUrl, setCurrentUrl] = useState(url);
   const [inputUrl, setInputUrl] = useState(url);
   const [isLoading, setIsLoading] = useState(true);
@@ -186,16 +190,16 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       setCurrentUrl(targetUrl);
       setInputUrl(targetUrl);
 
-      webviewEl.src = targetUrl;
+      if (!registerFirst) webviewEl.src = targetUrl;
     },
-    [currentUrl]
+    [currentUrl, registerFirst]
   );
 
   // Webview event listeners
   const reportBrowser = useCallback(() => {
     const webContentsId = webviewRef.current?.getWebContentsId?.();
     if (typeof webContentsId === 'number') {
-      void ipcBridge.application.reportBrowserWebContentsId
+      return ipcBridge.application.reportBrowserWebContentsId
         .invoke({ webContentsId, owner: browserOwner, active: browserActive })
         .catch((error) => console.warn('[browser] could not register page', error));
     }
@@ -213,7 +217,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     }
   }, [browserActive, reportBrowser]);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const webviewEl = webviewRef.current;
     if (!webviewEl) return;
 
@@ -310,6 +314,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     };
 
     const handleDidNavigate = (event: Event & { url?: string }) => {
+      if (registerFirst) return;
       const newUrl = event.url;
       if (newUrl && newUrl !== currentUrl) {
         internalNavRef.current.record(newUrl);
@@ -320,6 +325,13 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     };
 
     const handleDomReady = () => {
+      if (registerFirst) {
+        void Promise.resolve()
+          .then(reportBrowser)
+          .catch((error) => console.warn('[browser] initial page registration failed', error))
+          .finally(() => setRegisterFirst(false));
+        return;
+      }
       setWebviewReady(true);
       syncNavState();
       injectClickInterceptor();
@@ -419,6 +431,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
     };
 
     const handleDidFinishLoad = () => {
+      if (registerFirst) return;
       setIsLoading(false);
       onDidFinishLoad?.();
     };
@@ -461,6 +474,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       webviewEl.removeEventListener('page-favicon-updated', handlePageFaviconUpdated as EventListener);
     };
   }, [
+    registerFirst,
     browserActive,
     reportBrowser,
     navigateToWithHistory,
@@ -789,6 +803,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
               placeholder={t('preview.browser.addressPlaceholder')}
             />
           </form>
+          {browserActive && <BrowserDownloads owner={browserOwner} toolbar />}
           <button
             onClick={handleOpenExternal}
             disabled={!currentUrl || currentUrl === 'about:blank'}
@@ -820,7 +835,7 @@ const WebviewHost: React.FC<WebviewHostProps> = ({
       >
         <webview
           ref={webviewRef as any}
-          src={currentUrl}
+          src={registerFirst ? 'about:blank' : currentUrl}
           className='border-0 absolute start-0 top-0'
           style={{
             opacity: !showNavBar && isLoading ? 0 : 1,

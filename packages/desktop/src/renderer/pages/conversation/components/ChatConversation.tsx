@@ -38,6 +38,7 @@ import { useConversationRuntimeView } from '../runtime/useConversationRuntimeVie
 import { isLegacyReadOnlyConversationType } from '../utils/conversationRuntime';
 import { resolveConversationBackend } from '../utils/conversationAssistantIdentity';
 import LegacyReadOnlyConversation from '../platforms/legacy/LegacyReadOnlyConversation';
+import BrowserDownloads from '@/renderer/components/media/BrowserDownloads';
 import { useActiveLease } from '../hooks/useActiveLease';
 import { useConversationHistoryContextSafe } from '@/renderer/hooks/context/ConversationHistoryContext';
 // import SkillRuleGenerator from './components/SkillRuleGenerator'; // Temporarily hidden
@@ -254,6 +255,7 @@ const DreamEngineConversationPanel: React.FC<{
   return (
     <ChatLayout {...chatLayoutProps} conversation_id={conversation.id}>
       <McpRecoveryNotice conversation={conversation} />
+      <BrowserDownloads owner={conversation.id} />
       <DreamEngineChat
         conversation_id={conversation.id}
         workspace={conversation.extra.workspace}
@@ -445,6 +447,7 @@ const ChatConversation: React.FC<{
       conversation_id={conversation?.id}
     >
       <McpRecoveryNotice conversation={conversation} />
+      {conversation?.id && <BrowserDownloads owner={conversation.id} />}
       {conversationNode}
     </ChatLayout>
   );

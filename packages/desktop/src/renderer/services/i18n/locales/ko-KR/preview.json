@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "새 탭",
+    "downloads": {
+      "title": "다운로드 기록",
+      "progressing": "다운로드 중",
+      "completed": "다운로드 완료",
+      "interrupted": "다운로드 중단",
+      "cancelled": "취소됨",
+      "folder": "폴더에 표시",
+      "directory": "다운로드 폴더 열기",
+      "empty": "다운로드 기록 없음",
+      "missing": "파일이 이동되었거나 사용할 수 없습니다"
+    },
     "addressPlaceholder": "URL 입력 또는 검색",
     "openInExternalBrowser": "기본 브라우저에서 열기",
     "agentActiveTooltip": "에이전트가 이 탭을 조작하고 있습니다",

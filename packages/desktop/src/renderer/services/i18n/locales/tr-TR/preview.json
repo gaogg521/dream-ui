@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "Yeni sekme",
+    "downloads": {
+      "title": "İndirmeler",
+      "progressing": "İndiriliyor",
+      "completed": "İndirme tamamlandı",
+      "interrupted": "İndirme kesildi",
+      "cancelled": "İptal edildi",
+      "folder": "Klasörde göster",
+      "directory": "İndirilenler klasörünü aç",
+      "empty": "Henüz indirme yok",
+      "missing": "Dosya taşındı veya kullanılamıyor"
+    },
     "addressPlaceholder": "Bir URL girin veya arama yapın",
     "openInExternalBrowser": "Varsayılan tarayıcıda aç",
     "agentActiveTooltip": "Aracı bu sekmeyi kullanıyor",

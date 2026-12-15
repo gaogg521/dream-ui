@@ -737,6 +737,10 @@ export const application = {
     IBridgeResponse<void>,
     { webContentsId: number; owner?: string; active?: boolean }
   >('app.report-browser-webcontents-id'),
+  browserDownloadChanged:
+    bridge.buildEmitter<import('../browserDownload').BrowserDownload>('app.browser-download-changed'),
+  browserDownloads: bridge.buildProvider<import('../browserDownload').BrowserDownload[], void>('app.browser-downloads'),
+  revealBrowserDownload: bridge.buildProvider<boolean, string>('app.reveal-browser-download'),
   agentBrowserIdle: bridge.buildEmitter<string>('app.agent-browser-idle'),
   agentBrowserRequested: bridge.buildEmitter<string | void>('app.agent-browser-requested'),
   getStartOnBootStatus: bridge.buildProvider<IBridgeResponse<IStartOnBootStatus>, void>('app.get-start-on-boot-status'),

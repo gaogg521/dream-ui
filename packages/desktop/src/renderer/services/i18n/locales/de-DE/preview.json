@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "Neuer Tab",
+    "downloads": {
+      "title": "Downloads",
+      "progressing": "Wird heruntergeladen",
+      "completed": "Download abgeschlossen",
+      "interrupted": "Download unterbrochen",
+      "cancelled": "Abgebrochen",
+      "folder": "Im Ordner anzeigen",
+      "directory": "Downloadordner öffnen",
+      "empty": "Noch keine Downloads",
+      "missing": "Datei verschoben oder nicht verfügbar"
+    },
     "addressPlaceholder": "URL eingeben oder suchen",
     "openInExternalBrowser": "Im Standardbrowser öffnen",
     "agentActiveTooltip": "Der Agent bedient diesen Tab",

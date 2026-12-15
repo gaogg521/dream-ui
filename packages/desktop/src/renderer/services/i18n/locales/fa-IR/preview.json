@@ -141,6 +141,17 @@
   },
   "browser": {
     "newTab": "زبانه جدید",
+    "downloads": {
+      "title": "دانلودها",
+      "progressing": "در حال دانلود",
+      "completed": "دانلود کامل شد",
+      "interrupted": "دانلود قطع شد",
+      "cancelled": "لغو شد",
+      "folder": "نمایش در پوشه",
+      "directory": "باز کردن پوشه دانلودها",
+      "empty": "هنوز دانلودی نیست",
+      "missing": "فایل منتقل شده یا در دسترس نیست"
+    },
     "addressPlaceholder": "نشانی اینترنتی را وارد کنید یا جست‌وجو کنید",
     "openInExternalBrowser": "باز کردن در مرورگر پیش‌فرض",
     "agentActiveTooltip": "عامل در حال کار با این زبانه است",
