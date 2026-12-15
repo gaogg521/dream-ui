@@ -74,6 +74,7 @@ type GuidNavigationState = {
   openSceneKey?: string;
   preservePrefillDraft?: boolean;
   focusPrefill?: boolean;
+  focusComposer?: boolean;
   workspace?: string;
   [key: string]: unknown;
 };
@@ -176,6 +177,7 @@ const GuidPage: React.FC = () => {
   const { assistantOrder } = useAssistantOrder();
 
   const navState = location.state as GuidNavigationState | null;
+  const focusComposerRequested = navState?.focusComposer === true;
   const resetAssistantRequested = navState?.resetAssistant === true;
   const preselectAssistantId = navState?.selectedAssistantId;
   const agentSelection = useGuidAssistantSelection({
@@ -731,12 +733,20 @@ const GuidPage: React.FC = () => {
   // next hard reload, the browser would then request '/guid' directly from
   // the dev server (which has no SPA fallback) and 404.
   useEffect(() => {
-    if (!resetAssistantRequested && !preselectAssistantId) return;
+    if (!resetAssistantRequested && !preselectAssistantId && !focusComposerRequested) return;
     // Consuming navigation flags is not a second new-chat action. Keep any
     // draft entered while the assistant selection was settling.
     skipNextClearRef.current = true;
     navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
-  }, [resetAssistantRequested, preselectAssistantId, location.pathname, location.search, location.hash, navigate]);
+  }, [
+    resetAssistantRequested,
+    preselectAssistantId,
+    focusComposerRequested,
+    location.pathname,
+    location.search,
+    location.hash,
+    navigate,
+  ]);
 
   // Agents that use configured model providers instead of ACP probe-based models.
   // Only dream now — Gemini runs as a regular ACP backend with ACP-cached models.
@@ -994,7 +1004,11 @@ const GuidPage: React.FC = () => {
             />
 
             <GuidInputCard
-              focusRequestKey={navState?.focusPrefill && navState.prefillPrompt ? location.key : undefined}
+              focusRequestKey={
+                resetAssistantRequested || focusComposerRequested || (navState?.focusPrefill && navState.prefillPrompt)
+                  ? location.key
+                  : undefined
+              }
               input={guidInput.input}
               onInputChange={handleInputChange}
               onKeyDown={handleInputKeyDown}

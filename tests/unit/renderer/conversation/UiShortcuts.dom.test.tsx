@@ -144,7 +144,7 @@ describe('common desktop UI shortcuts', () => {
 
     const event = dispatchShortcut(window, { key: 't', metaKey: true });
 
-    expect(navigate).toHaveBeenCalledWith('/guid');
+    expect(navigate).toHaveBeenCalledWith('/guid', { state: { focusComposer: true } });
     expect(toggleSider).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(true);
   });

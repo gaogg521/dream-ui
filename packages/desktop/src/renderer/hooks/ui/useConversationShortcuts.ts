@@ -68,7 +68,7 @@ export const useConversationShortcuts = ({ navigate, toggleSider }: UseConversat
 
       if (isNewConversationShortcut(event)) {
         event.preventDefault();
-        void navigate('/guid');
+        void navigate('/guid', { state: { focusComposer: true } });
         return;
       }
 

@@ -350,7 +350,7 @@ const Layout: React.FC<{
 
     // Navigate to guid page when requested from tray / 托盘请求导航到 guid 页面
     const handleNavigateToGuid = () => {
-      void navigate('/guid');
+      void navigate('/guid', { state: { focusComposer: true } });
     };
 
     // Navigate to conversation when requested from tray / 托盘请求导航到对话页面

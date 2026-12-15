@@ -459,6 +459,19 @@ describe('GuidPage', () => {
     }
   });
 
+  it.each([{ resetAssistant: true }, { resetAssistant: true, workspace: '/project' }, { focusComposer: true }])(
+    'requests composer focus once for a new chat with %o',
+    (state) => {
+      locationMock.state = state;
+      const { rerender } = render(<GuidPage />);
+      expect(capturedGuidInputCardProps.at(-1)?.focusRequestKey).toBe('guid-location');
+      locationMock.state = null;
+      locationMock.key = 'consumed';
+      rerender(<GuidPage />);
+      expect(capturedGuidInputCardProps.at(-1)?.focusRequestKey).toBeUndefined();
+    }
+  );
+
   it('keeps the existing replace contract for ordinary Guid prefills', () => {
     locationMock.state = { prefillPrompt: 'Replace with this prompt' };
     guidInputMock.setInput.mockClear();
@@ -831,6 +844,23 @@ describe('GuidInputCard prefill focus', () => {
     while (outsideTargets.length > 0) {
       outsideTargets.pop()?.remove();
     }
+  });
+
+  it('focuses an empty desktop composer again on each new chat', () => {
+    const composer = (key?: string) => (
+      <LayoutContext.Provider value={{ isMobile: false, siderCollapsed: false, setSiderCollapsed: vi.fn() }}>
+        <GuidInputCard {...guidInputCardProps} input='' focusRequestKey={key} />
+      </LayoutContext.Provider>
+    );
+    const { rerender } = render(composer('new-chat-1'));
+    const textarea = screen.getByTestId('guid-input');
+    expect(textarea).toHaveFocus();
+    rerender(composer());
+    expect(textarea).toHaveFocus();
+    const button = createOutsideTarget();
+    button.focus();
+    rerender(composer('new-chat-2'));
+    expect(textarea).toHaveFocus();
   });
 
   it('focuses a draft-preserving prefill on desktop', async () => {
