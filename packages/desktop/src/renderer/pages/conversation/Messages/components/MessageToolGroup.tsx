@@ -25,6 +25,7 @@ import { ImagePreviewContext } from '../MessageList';
 import { COLLAPSE_CONFIG, TEXT_CONFIG } from '../constants';
 import type { ImageGenerationResult, WriteFileResult } from '../types';
 import { protectedDownloadBytes } from '@/renderer/utils/enterprise/secureExport/protectedDownload';
+import { copyImageToClipboard } from '@/renderer/utils/copyImageToClipboard';
 import { browserToolDisplayName } from './browserToolLabels';
 
 const CODE_STYLE = { marginTop: 4, marginBottom: 4 };
@@ -270,64 +271,13 @@ const ImageDisplay: React.FC<{
 
   const handleCopy = useCallback(async () => {
     try {
-      const blob = await getImageBlob();
-
-      // Try using Clipboard API with blob (requires secure context in WebUI)
-      if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.write === 'function') {
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({
-              [blob.type]: blob,
-            }),
-          ]);
-          messageApi.success(t('messages.copySuccess', { defaultValue: 'Copied' }));
-          return;
-        } catch (clipboardError) {
-          console.warn('[ImageDisplay] Clipboard API failed, trying fallback:', clipboardError);
-        }
-      }
-
-      // Fallback: Use canvas to copy image for browsers/Electron that don't support ClipboardItem with images
-      const img = document.createElement('img');
-      img.src = imageUrl;
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-      });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Failed to get canvas context');
-
-      ctx.drawImage(img, 0, 0);
-      canvas.toBlob(async (canvasBlob) => {
-        if (!canvasBlob) {
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
-          return;
-        }
-        if (!navigator.clipboard || !window.isSecureContext || typeof navigator.clipboard.write !== 'function') {
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
-          return;
-        }
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({
-              'image/png': canvasBlob,
-            }),
-          ]);
-          messageApi.success(t('messages.copySuccess', { defaultValue: 'Copied' }));
-        } catch (canvasError) {
-          console.error('[ImageDisplay] Canvas fallback also failed:', canvasError);
-          messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
-        }
-      }, 'image/png');
+      await copyImageToClipboard(() => imageUrl);
+      messageApi.success(t('messages.copySuccess', { defaultValue: 'Copied' }));
     } catch (error) {
       console.error('Failed to copy image:', error);
       messageApi.error(t('messages.copyFailed', { defaultValue: 'Failed to copy' }));
     }
-  }, [getImageBlob, imageUrl, t, messageApi]);
+  }, [imageUrl, t, messageApi]);
 
   const handleDownload = useCallback(async () => {
     try {

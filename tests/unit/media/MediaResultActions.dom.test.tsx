@@ -11,12 +11,14 @@
  */
 
 import React from 'react';
+import { Message } from '@arco-design/web-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { MediaJobView } from '@/common/media/jobView';
 
 const showItemInFolder = vi.fn().mockResolvedValue(undefined);
 const startJob = vi.fn().mockResolvedValue({ job: { jobId: 'mj-2' } });
+const getImageBase64 = vi.fn();
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const emit = vi.fn();
@@ -27,6 +29,7 @@ vi.mock('@/renderer/hooks/context/ConversationContext', () => ({
 }));
 vi.mock('@/common', () => ({
   ipcBridge: {
+    fs: { getImageBase64: { invoke: (request: unknown) => getImageBase64(request) } },
     shell: { showItemInFolder: { invoke: (p: string) => showItemInFolder(p) } },
     media: { startJob: { invoke: (p: unknown) => startJob(p) } },
   },
@@ -59,6 +62,50 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('MediaResultActions', () => {
+  it('starts a PNG clipboard write while the desktop image is still loading', async () => {
+    let finishReading!: (url: string) => void;
+    getImageBase64.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        finishReading = resolve;
+      })
+    );
+    const dataUrl = 'data:image/png;base64,AA==';
+    const image = new Blob(['png'], { type: 'image/png' });
+    const fetchImage = vi.fn().mockResolvedValue({ ok: true, blob: async () => image });
+    const clipboardItem = vi.fn(function (this: object, data: Record<string, Promise<Blob>>) {
+      Object.assign(this, data);
+    });
+    const write = vi.fn(async ([item]: Record<string, Promise<Blob>>[]) => {
+      await item['image/png'];
+    });
+    vi.stubGlobal('ClipboardItem', clipboardItem);
+    vi.stubGlobal('fetch', fetchImage);
+    const success = vi.spyOn(Message, 'success').mockImplementation(() => undefined);
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { write } });
+    try {
+      render(<MediaResultActions job={job()} />);
+      fireEvent.click(screen.getByTestId('media-action-copy'));
+
+      expect(getImageBase64).toHaveBeenCalledWith({
+        path: job().assets[0].filePath,
+        workspace: job().origin?.workspaceDir,
+      });
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(fetchImage).not.toHaveBeenCalled();
+
+      finishReading(dataUrl);
+      await expect(clipboardItem.mock.calls[0][0]['image/png']).resolves.toBe(image);
+      expect(fetchImage).toHaveBeenCalledWith(dataUrl);
+      await waitFor(() => expect(success).toHaveBeenCalledWith('conversation.mediaResultCopied'));
+    } finally {
+      success.mockRestore();
+      if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+      else Reflect.deleteProperty(navigator, 'clipboard');
+      vi.unstubAllGlobals();
+    }
+  });
+
   /**
    * A job with no asset used to render nothing at all, which left a failed
    * generation with no action whatsoever — retrying meant retyping the prompt.

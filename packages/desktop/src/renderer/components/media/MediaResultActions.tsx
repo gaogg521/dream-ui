@@ -20,13 +20,14 @@ import { Copy, Download, FolderOpen, Quote, Refresh } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 import type { MediaJobView } from '@/common/media/jobView';
-import { isShellHostUnreachable } from '@/common/adapter/httpBridge';
+import { isShellHostUnreachable, isWebUiBrowserMode } from '@/common/adapter/httpBridge';
 import { buildMediaUrl } from '@/common/media/mediaUrl';
 import { fileNameOf } from '@/common/media/mediaResultText';
 import { startMediaJob } from '@/renderer/hooks/media/mediaJobsTransport';
 import { iconColors } from '@/renderer/styles/colors';
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { emitter } from '@/renderer/utils/emitter';
+import { copyImageToClipboard } from '@/renderer/utils/copyImageToClipboard';
 
 const MediaResultActions: React.FC<{ job: MediaJobView }> = ({ job }) => {
   const { t } = useTranslation();
@@ -49,11 +50,18 @@ const MediaResultActions: React.FC<{ job: MediaJobView }> = ({ job }) => {
     // it if a caller ever changed that.
     if (!asset) return;
     try {
-      // The protocol is registered with `supportFetchAPI`, so the bytes can be
-      // read here without ever crossing the message channel (rule D6).
-      const response = await fetch(buildMediaUrl(asset.filePath));
-      const blob = await response.blob();
-      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+      await copyImageToClipboard(async () => {
+        if (isWebUiBrowserMode()) return buildMediaUrl(asset.filePath);
+
+        // The desktop media protocol can display images, but its URLs cannot
+        // be fetched across origins from the renderer.
+        const dataUrl = await ipcBridge.fs.getImageBase64.invoke({
+          path: asset.filePath,
+          workspace: job.origin?.workspaceDir,
+        });
+        if (!dataUrl) throw new Error('Image file not found');
+        return dataUrl;
+      });
       Message.success(t('conversation.mediaResultCopied'));
     } catch (error) {
       Message.error(t('conversation.mediaResultCopyFailed', { reason: String(error).slice(0, 120) }));
