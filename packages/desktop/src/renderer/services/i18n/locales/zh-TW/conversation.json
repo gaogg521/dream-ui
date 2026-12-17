@@ -1021,7 +1021,10 @@
   "policyDenied_employeeResourceDenied": "員工權限或相依資源已變更，請從「員工與場景」重新開始對話；若找不到員工，請聯絡管理員。",
   "externalReach": {
     "reached": "本工作階段存取了外部網站：",
-    "pin": "僅允許這些",
+    "restrict": "僅限已用站點",
+    "restrictHint": "只保留這個對話此前已經用過的站點——不包含上面剛被點名的這個，所以不會把警示本身所指的那個站點，順手變成允許存取的站點。",
+    "restrictDisabledHint": "此前還沒有用過其它站點，沒有可以限定的範圍。",
+    "trustNew": "連新站點也信任",
     "dismiss": "忽略",
     "pinned": "已限定為 {{count}} 個網站，本工作階段無法再存取其它網站。",
     "pinFailed": "限定網站失敗。"

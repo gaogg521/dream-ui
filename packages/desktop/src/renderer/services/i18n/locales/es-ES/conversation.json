@@ -1012,7 +1012,10 @@
   "policyDenied_employeeResourceDenied": "El acceso o las dependencias del empleado han cambiado. Inicia un chat nuevo desde Empleados y escenarios; si no aparece, contacta con tu administrador.",
   "externalReach": {
     "reached": "Esta sesión accedió a sitios externos:",
-    "pin": "Permitir solo estos",
+    "restrict": "Restringir a los sitios ya usados",
+    "restrictHint": "Mantiene solo lo que esta sesión ya ha usado, dejando fuera el sitio recién señalado arriba. Así la propia alerta sobre un sitio indebido no termina permitiéndolo.",
+    "restrictDisabledHint": "Todavía no se ha usado ningún otro sitio, no hay nada que restringir.",
+    "trustNew": "Confiar también en el sitio nuevo",
     "dismiss": "Descartar",
     "pinned": "Limitado a {{count}} sitio(s). Esta sesión no puede acceder a otros.",
     "pinFailed": "No se pudieron limitar los sitios."

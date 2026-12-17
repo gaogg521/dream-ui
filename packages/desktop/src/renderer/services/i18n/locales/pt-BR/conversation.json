@@ -1017,7 +1017,10 @@
   "policyDenied_employeeResourceDenied": "O acesso ou as dependências do funcionário mudaram. Inicie uma nova conversa em Funcionários e cenários; se ele não aparecer, contate seu administrador.",
   "externalReach": {
     "reached": "Esta sessão acessou sites externos:",
-    "pin": "Permitir apenas estes",
+    "restrict": "Restringir aos sites já usados",
+    "restrictHint": "Mantém apenas os sites que esta sessão já usou — deixando de fora o que acabou de ser citado acima. Assim o próprio alerta sobre um site indevido não acaba liberando esse mesmo site.",
+    "restrictDisabledHint": "Ainda não há outro site em uso, então não há nada para restringir.",
+    "trustNew": "Confiar também no site novo",
     "dismiss": "Dispensar",
     "pinned": "Limitado a {{count}} site(s). Esta sessão não pode acessar outros.",
     "pinFailed": "Não foi possível limitar os sites."

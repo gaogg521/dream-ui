@@ -6,13 +6,17 @@
 
 /**
  * The bar that tells a member their session just reached a site it had never
- * reached before, and pins the session to what it has already used.
+ * reached before, and lets them lock the conversation to what it had already
+ * used.
  *
- * What these pin down is the part that makes it a guardrail rather than a
- * toast: the pin must write the conversation's own allowlist with the WHOLE
- * tally the backend holds, not with the hosts the bar happens to be showing.
- * A member who dismissed the bar earlier and pins later would otherwise lock
- * the session out of sites it is actively using.
+ * What these pin down is the part that makes "restrict" actually safe rather
+ * than self-defeating: the call that just reached a new host was NOT
+ * refused — nothing was restricting it yet — so it sits in the backend's
+ * tally as an ordinary successful visit, right alongside everything else.
+ * A button that locked in the WHOLE tally would therefore also lock in the
+ * exact site the alert exists to flag. "Restrict" must exclude the newly
+ * named host(s); only the separate, de-emphasized "trust new too" action may
+ * include them.
  */
 
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -68,6 +72,13 @@ const emit = (event: Reached) => {
   });
 };
 
+/** Arco `Alert`'s native close control — no text label, just this class. */
+const closeAlert = () => {
+  const btn = document.querySelector('.arco-alert-close-btn');
+  expect(btn, 'Alert must render its own close button').toBeTruthy();
+  (btn as HTMLButtonElement).click();
+};
+
 describe('ExternalReachNotice', () => {
   beforeEach(() => {
     handlers = [];
@@ -101,10 +112,11 @@ describe('ExternalReachNotice', () => {
     expect(container.textContent).toBe('');
   });
 
-  it('pins the conversation to the backend’s whole tally, not to what the bar shows', async () => {
-    // The bar is showing one host; the tally holds two because an earlier one
-    // was dismissed. Pinning to the bar's view would cut the session off from
-    // a site it is actively using.
+  it('restrict excludes the newly-flagged host, keeping only what was already established', async () => {
+    // This is the exact shape the field report was about: a session with an
+    // established, legitimate host (bilibili) drifts to one it should not
+    // have touched (xiaohongshu). The tally holds both, because the drifting
+    // call was never refused — nothing was restricting it yet.
     getExternalReach.mockResolvedValue({
       hosts: { 'member.bilibili.com': 12, 'www.xiaohongshu.com': 1 },
       calls: 13,
@@ -113,27 +125,69 @@ describe('ExternalReachNotice', () => {
     render(<ExternalReachNotice conversationId='conv' />);
     emit({ conversationId: 'conv', hosts: ['www.xiaohongshu.com'], atMs: 1 });
 
-    const pin = await screen.findByText('conversation.externalReach.pin');
+    const restrict = await screen.findByText('conversation.externalReach.restrict');
+    await waitFor(() => expect(restrict.closest('button')).not.toHaveAttribute('disabled'));
     await act(async () => {
-      pin.closest('button')?.click();
+      restrict.closest('button')?.click();
     });
 
     await waitFor(() => expect(updateConversation).toHaveBeenCalledTimes(1));
     expect(updateConversation).toHaveBeenCalledWith({
       id: 'conv',
-      updates: { extra: { allowedHosts: ['member.bilibili.com', 'www.xiaohongshu.com'] } },
+      updates: { extra: { allowedHosts: ['member.bilibili.com'] } },
       merge_extra: true,
     });
   });
 
-  it('writes with merge_extra so the conversation’s other settings survive', async () => {
-    getExternalReach.mockResolvedValue({ hosts: { 'a.example': 1 }, calls: 1, hostsTruncated: false });
+  it('disables restrict when the newly-flagged host is the only one in the tally', async () => {
+    // The first tool call this session ever made happens to be the flagged
+    // one. Excluding it would leave an empty allowlist — which means
+    // "unrestricted", not "restricted" — so the button must not pretend to
+    // do something here.
+    getExternalReach.mockResolvedValue({
+      hosts: { 'www.xiaohongshu.com': 1 },
+      calls: 1,
+      hostsTruncated: false,
+    });
     render(<ExternalReachNotice conversationId='conv' />);
-    emit({ conversationId: 'conv', hosts: ['a.example'], atMs: 1 });
+    emit({ conversationId: 'conv', hosts: ['www.xiaohongshu.com'], atMs: 1 });
 
-    const pin = await screen.findByText('conversation.externalReach.pin');
+    const restrict = await screen.findByText('conversation.externalReach.restrict');
+    await waitFor(() => expect(restrict.closest('button')).toHaveAttribute('disabled'));
+  });
+
+  it('trust-new-too is the one action that includes the just-flagged host', async () => {
+    getExternalReach.mockResolvedValue({
+      hosts: { 'member.bilibili.com': 12, 'www.xiaohongshu.com': 1 },
+      calls: 13,
+      hostsTruncated: false,
+    });
+    render(<ExternalReachNotice conversationId='conv' />);
+    emit({ conversationId: 'conv', hosts: ['www.xiaohongshu.com'], atMs: 1 });
+
+    const trustNew = await screen.findByText('conversation.externalReach.trustNew');
     await act(async () => {
-      pin.closest('button')?.click();
+      trustNew.closest('button')?.click();
+    });
+
+    await waitFor(() => expect(updateConversation).toHaveBeenCalledTimes(1));
+    const [params] = updateConversation.mock.calls[0] as [{ updates: { extra: { allowedHosts: string[] } } }];
+    expect(params.updates.extra.allowedHosts.sort()).toEqual(['member.bilibili.com', 'www.xiaohongshu.com']);
+  });
+
+  it('writes with merge_extra so the conversation’s other settings survive', async () => {
+    getExternalReach.mockResolvedValue({
+      hosts: { 'a.example': 1, 'b.example': 1 },
+      calls: 2,
+      hostsTruncated: false,
+    });
+    render(<ExternalReachNotice conversationId='conv' />);
+    emit({ conversationId: 'conv', hosts: ['b.example'], atMs: 1 });
+
+    const restrict = await screen.findByText('conversation.externalReach.restrict');
+    await waitFor(() => expect(restrict.closest('button')).not.toHaveAttribute('disabled'));
+    await act(async () => {
+      restrict.closest('button')?.click();
     });
 
     await waitFor(() => expect(updateConversation).toHaveBeenCalled());
@@ -141,25 +195,28 @@ describe('ExternalReachNotice', () => {
     expect(params.merge_extra).toBe(true);
   });
 
-  it('offers no pin when the conversation already carries its own allowlist', async () => {
+  it('offers neither action when the conversation already carries its own allowlist', async () => {
     getConversation.mockResolvedValue({ extra: { allowedHosts: ['member.bilibili.com'] } });
     render(<ExternalReachNotice conversationId='conv' />);
     emit({ conversationId: 'conv', hosts: ['member.bilibili.com'], atMs: 1 });
 
-    // The host still shows — a newly reached site is news either way — but the
-    // action that is already taken is not offered again.
+    // The host still shows — a newly reached site is news either way — but
+    // the actions that would change scope are not offered on top of a scope
+    // that is already set.
     expect(screen.getByText('member.bilibili.com')).toBeTruthy();
     await waitFor(() => expect(getConversation).toHaveBeenCalled());
-    await waitFor(() => expect(screen.queryByText('conversation.externalReach.pin')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('conversation.externalReach.restrict')).toBeNull());
+    expect(screen.queryByText('conversation.externalReach.trustNew')).toBeNull();
   });
 
   it('comes back when a host is reached after it was dismissed', async () => {
+    getExternalReach.mockResolvedValue({ hosts: { 'a.example': 1 }, calls: 1, hostsTruncated: false });
     render(<ExternalReachNotice conversationId='conv' />);
     emit({ conversationId: 'conv', hosts: ['a.example'], atMs: 1 });
+    await screen.findByText('a.example');
 
-    const dismiss = screen.getByText('conversation.externalReach.dismiss');
     await act(async () => {
-      dismiss.closest('button')?.click();
+      closeAlert();
     });
     expect(screen.queryByText('a.example')).toBeNull();
 

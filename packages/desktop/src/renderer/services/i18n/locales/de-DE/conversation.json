@@ -1012,7 +1012,10 @@
   "policyDenied_employeeResourceDenied": "Zugriff oder Abhängigkeiten des Mitarbeiters wurden geändert. Starten Sie einen neuen Chat unter Mitarbeiter und Szenarien. Fehlt der Mitarbeiter, wenden Sie sich an Ihren Administrator.",
   "externalReach": {
     "reached": "Diese Sitzung hat externe Websites erreicht:",
-    "pin": "Nur diese erlauben",
+    "restrict": "Auf bestehende Seiten beschränken",
+    "restrictHint": "Behält nur, was diese Sitzung bereits genutzt hat — die oben gerade genannte Seite bleibt außen vor. So erlaubt der Hinweis nicht nachträglich genau die Seite, vor der er warnt.",
+    "restrictDisabledHint": "Es wurde noch keine andere Seite genutzt, es gibt nichts zum Einschränken.",
+    "trustNew": "Auch der neuen Seite vertrauen",
     "dismiss": "Ausblenden",
     "pinned": "Auf {{count}} Website(s) begrenzt. Andere sind für diese Sitzung gesperrt.",
     "pinFailed": "Die Websites konnten nicht begrenzt werden."

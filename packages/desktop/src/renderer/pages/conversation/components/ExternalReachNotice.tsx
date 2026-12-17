@@ -2,14 +2,14 @@
  * Copyright 2026 One Work
  */
 
-import { Button, Message, Tag } from '@arco-design/web-react';
+import { Alert, Button, Message, Tag, Tooltip } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
 
 /**
  * Tells the member when this conversation reaches a site it has never reached
- * before, and lets them pin it to the sites it has already used.
+ * before, and lets them lock the conversation to the sites already in use.
  *
  * Why a bar here rather than a line in Settings: the field report this answers
  * is a member who watched his real browser fill with tabs for three platforms
@@ -21,14 +21,32 @@ import { ipcBridge } from '@/common';
  * The notice is per host, not per call: the backend announces first touch only
  * (see `ExternalReachLedger`), so a session hammering one bridge produces one
  * row, not hundreds.
+ *
+ * The primary action EXCLUDES the host(s) this very alert is naming, rather
+ * than including them. The call that just reached a new host was not refused
+ * — nothing was restricting it yet — so it sits in the backend's tally as a
+ * normal, successful visit alongside everything else. A button that pinned
+ * the whole tally would therefore pin in the exact site the alert exists to
+ * flag: the one response offered to "this went somewhere it shouldn't have"
+ * would have been to retroactively bless that somewhere. Restricting to what
+ * was already established before this alert, instead, can never make things
+ * worse than leaving the conversation unrestricted — at worst (nothing
+ * established yet) it is a no-op, which is why it is disabled rather than
+ * silently doing nothing in that case. A member who really does want this new
+ * host allowed still has that option, just not as the one-click default next
+ * to a security notice.
  */
 const ExternalReachNotice: React.FC<{ conversationId: string }> = ({ conversationId }) => {
   const { t } = useTranslation();
   const [reached, setReached] = useState<string[]>([]);
   const [dismissed, setDismissed] = useState(false);
-  const [pinning, setPinning] = useState(false);
+  const [restricting, setRestricting] = useState(false);
+  const [trusting, setTrusting] = useState(false);
   /** Whether this conversation already carries its own allowlist. */
   const [alreadyScoped, setAlreadyScoped] = useState(false);
+  /** Hosts the tally holds that are NOT in `reached` — what "restrict" would
+   *  actually keep. `null` while unknown (nothing to disable on yet). */
+  const [establishedHosts, setEstablishedHosts] = useState<string[] | null>(null);
 
   useEffect(() => {
     setReached([]);
@@ -78,18 +96,35 @@ const ExternalReachNotice: React.FC<{ conversationId: string }> = ({ conversatio
     };
   }, [conversationId, reached.length]);
 
-  const pinToReachedHosts = useCallback(async () => {
-    setPinning(true);
-    try {
-      // The whole tally, not just what this bar is showing: the member's
-      // intent is "stay on what this session has been using", and the bar may
-      // have been dismissed earlier in the session.
-      const reach = await ipcBridge.mode.getExternalReach.invoke({ conversationId });
-      const hosts = Object.keys(reach?.hosts ?? {});
-      if (hosts.length === 0) {
-        Message.error(t('conversation.externalReach.pinFailed'));
-        return;
-      }
+  /** The full tally, read fresh each time rather than assembled from `reached`
+   *  alone: the bar may have been dismissed and reopened since this session
+   *  started, so what it is currently showing is not necessarily everything
+   *  the conversation has ever touched. */
+  const readTally = useCallback(async (): Promise<string[]> => {
+    const reach = await ipcBridge.mode.getExternalReach.invoke({ conversationId });
+    return Object.keys(reach?.hosts ?? {});
+  }, [conversationId]);
+
+  // Know, before the member clicks anything, whether "restrict" would do
+  // something or nothing — a disabled button with an explanation beats a
+  // button that quietly does nothing when pressed.
+  useEffect(() => {
+    if (reached.length === 0) {
+      setEstablishedHosts(null);
+      return;
+    }
+    let cancelled = false;
+    void readTally().then((all) => {
+      if (cancelled) return;
+      setEstablishedHosts(all.filter((host) => !reached.includes(host)));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [reached, readTally]);
+
+  const writeAllowedHosts = useCallback(
+    async (hosts: string[]) => {
       await ipcBridge.conversation.update.invoke({
         id: conversationId,
         updates: { extra: { allowedHosts: hosts } } as never,
@@ -98,32 +133,100 @@ const ExternalReachNotice: React.FC<{ conversationId: string }> = ({ conversatio
       setAlreadyScoped(true);
       setDismissed(true);
       Message.success(t('conversation.externalReach.pinned', { count: hosts.length }));
+    },
+    [conversationId, t]
+  );
+
+  /** Restrict to whatever this conversation had already reached before this
+   *  alert — excluding the very host(s) the alert is naming. */
+  const restrictToEstablished = useCallback(async () => {
+    setRestricting(true);
+    try {
+      const all = await readTally();
+      const established = all.filter((host) => !reached.includes(host));
+      if (established.length === 0) return; // disabled in this state; defensive only
+      await writeAllowedHosts(established);
     } catch {
       Message.error(t('conversation.externalReach.pinFailed'));
     } finally {
-      setPinning(false);
+      setRestricting(false);
     }
-  }, [conversationId, t]);
+  }, [reached, readTally, writeAllowedHosts, t]);
+
+  /** The explicit, deliberate opt-in: lock to the full tally, the newly
+   *  flagged host(s) included. */
+  const trustIncludingNew = useCallback(async () => {
+    setTrusting(true);
+    try {
+      const all = await readTally();
+      if (all.length === 0) {
+        Message.error(t('conversation.externalReach.pinFailed'));
+        return;
+      }
+      await writeAllowedHosts(all);
+    } catch {
+      Message.error(t('conversation.externalReach.pinFailed'));
+    } finally {
+      setTrusting(false);
+    }
+  }, [readTally, writeAllowedHosts, t]);
 
   if (dismissed || reached.length === 0) return null;
 
+  // `null` (not yet known) renders as enabled-but-not-yet-clickable-feeling is
+  // wrong too — treat "still loading" the same as "nothing established" for
+  // the disabled state, since a click during that window could only ever hit
+  // the empty case once the read resolves anyway.
+  const canRestrict = (establishedHosts?.length ?? 0) > 0;
+
   return (
-    <div className='mb-8px px-12px py-8px rounded-6px bg-fill-2 flex items-center gap-8px flex-wrap'>
-      <span className='text-12px text-t-secondary'>{t('conversation.externalReach.reached')}</span>
-      {reached.map((host) => (
-        <Tag key={host} size='small'>
-          {host}
-        </Tag>
-      ))}
-      {!alreadyScoped && (
-        <Button size='mini' type='primary' loading={pinning} onClick={() => void pinToReachedHosts()}>
-          {t('conversation.externalReach.pin')}
-        </Button>
-      )}
-      <Button size='mini' type='text' onClick={() => setDismissed(true)}>
-        {t('conversation.externalReach.dismiss')}
-      </Button>
-    </div>
+    <Alert
+      className='mb-8px !rounded-8px'
+      type='warning'
+      closable
+      onClose={() => setDismissed(true)}
+      title={t('conversation.externalReach.reached')}
+      content={
+        <div className='flex items-center gap-8px flex-wrap'>
+          {reached.map((host) => (
+            <Tag key={host} size='small'>
+              {host}
+            </Tag>
+          ))}
+        </div>
+      }
+      action={
+        !alreadyScoped && (
+          <div className='flex items-center gap-8px'>
+            <Tooltip
+              content={t(
+                canRestrict
+                  ? 'conversation.externalReach.restrictHint'
+                  : 'conversation.externalReach.restrictDisabledHint'
+              )}
+            >
+              {/* Tooltip needs a focusable child even while disabled, or the
+               *  explanation for WHY it is disabled can never be read. */}
+              <span>
+                <Button
+                  size='mini'
+                  type='primary'
+                  status='warning'
+                  disabled={!canRestrict}
+                  loading={restricting}
+                  onClick={() => void restrictToEstablished()}
+                >
+                  {t('conversation.externalReach.restrict')}
+                </Button>
+              </span>
+            </Tooltip>
+            <Button size='mini' type='text' loading={trusting} onClick={() => void trustIncludingNew()}>
+              {t('conversation.externalReach.trustNew')}
+            </Button>
+          </div>
+        )
+      }
+    />
   );
 };
 

@@ -1013,7 +1013,10 @@
   "policyDenied_employeeResourceDenied": "Çalışanın erişimi veya bağımlılıkları değişti. Çalışanlar ve Senaryolar bölümünden yeni sohbet başlatın; çalışan görünmüyorsa yöneticinize başvurun.",
   "externalReach": {
     "reached": "Bu oturum dış sitelere erişti:",
-    "pin": "Yalnızca bunlara izin ver",
+    "restrict": "Mevcut sitelerle sınırla",
+    "restrictHint": "Bu oturumun şimdiye kadar kullandığı siteleri korur — yukarıda az önce belirtilen siteyi dışarıda bırakır. Böylece uyarının konusu olan sitenin kendisini yanlışlıkla izinli hâle getirmez.",
+    "restrictDisabledHint": "Henüz başka bir site kullanılmadığı için sınırlanacak bir kapsam yok.",
+    "trustNew": "Yeni siteye de güven",
     "dismiss": "Kapat",
     "pinned": "{{count}} siteyle sınırlandı. Bu oturum başka bir siteye erişemez.",
     "pinFailed": "Siteler sınırlandırılamadı."

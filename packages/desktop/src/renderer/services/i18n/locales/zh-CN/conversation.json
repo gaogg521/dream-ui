@@ -1021,7 +1021,10 @@
   "policyDenied_employeeResourceDenied": "员工权限或依赖已变更，请从「员工与场景」重新开始对话；若员工已消失，请联系管理员。",
   "externalReach": {
     "reached": "本会话访问了外部站点：",
-    "pin": "只允许这些",
+    "restrict": "仅限已用站点",
+    "restrictHint": "只保留这个会话此前已经用过的站点——不包含上面刚被点名的这个，所以不会把告警本身所指的那个站点，顺手变成允许访问的站点。",
+    "restrictDisabledHint": "此前还没有用过其它站点，没有可以限定的范围。",
+    "trustNew": "连新站点也信任",
     "dismiss": "忽略",
     "pinned": "已限定为 {{count}} 个站点，本会话不能再访问其它站点。",
     "pinFailed": "限定站点失败。"

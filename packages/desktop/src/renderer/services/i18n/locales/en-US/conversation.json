@@ -1021,7 +1021,10 @@
   "policyDenied_employeeResourceDenied": "Employee access or dependencies have changed. Start a new chat from Employees and Scenes; contact your administrator if the employee is missing.",
   "externalReach": {
     "reached": "This session reached external sites:",
-    "pin": "Allow only these",
+    "restrict": "Restrict to existing sites",
+    "restrictHint": "Keeps whatever this session already used — leaves out the site(s) just named above, so this does not retroactively allow the very thing the alert is about.",
+    "restrictDisabledHint": "Nothing else has been used yet, so there is nothing to restrict to.",
+    "trustNew": "Trust the new site(s) too",
     "dismiss": "Dismiss",
     "pinned": "Pinned to {{count}} site(s). This session can no longer reach any other.",
     "pinFailed": "Could not pin this session to these sites."
