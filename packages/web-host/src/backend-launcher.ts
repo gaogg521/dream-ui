@@ -258,7 +258,7 @@ export function buildSpawnArgs(config: SpawnConfig): string[] {
  * "try a free model" flow (see dream-core `trial_key.rs`). dreamcore only
  * enables that endpoint when `DREAM_TRIAL_BROKER_URL` is set.
  */
-export const TRIAL_BROKER_URL_DEFAULT = 'https://work.1oneclaw.com/trial-broker';
+export const TRIAL_BROKER_URL_DEFAULT = 'https://1work.vip/trial-broker';
 
 /**
  * Resolves the trial-key broker URL passed to dreamcore:
@@ -270,7 +270,7 @@ export const TRIAL_BROKER_URL_DEFAULT = 'https://work.1oneclaw.com/trial-broker'
  *    OpenRouter budget, so shipped desktop installs get the out-of-the-box
  *    experience while `bun run dev` / `bun run webui` / self-hosted server
  *    deployments stay off unless they opt in. To opt a dev client in, launch
- *    it with `DREAM_TRIAL_BROKER_URL=https://work.1oneclaw.com/trial-broker`;
+ *    it with `DREAM_TRIAL_BROKER_URL=https://1work.vip/trial-broker`;
  *    without it the trial UI reports "体验功能暂不可用" (backend 400) — that
  *    is the configured-off posture, not a malfunction.
  */
