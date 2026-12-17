@@ -3464,5 +3464,10 @@
     "save": "Save rules",
     "saved": "Tool rules saved.",
     "saveFailed": "Could not save the tool rules."
-  }
+  },
+  "assistantRulesEmptyNotice": "No rules are set. Anything you asked for in the conversation is not stored here — say it in these rules to make it stick across sessions and compactions.",
+  "assistantRulesImport": "Import from file",
+  "assistantRulesImported": "Imported the rules from that file.",
+  "assistantRulesImportEmpty": "That file is empty.",
+  "assistantRulesImportFailed": "Could not read that file."
 }

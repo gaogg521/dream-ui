@@ -1,7 +1,9 @@
 import MarkdownView from '@/renderer/components/Markdown';
-import { Button, Input } from '@arco-design/web-react';
-import React from 'react';
+import { Button, Input, Message } from '@arco-design/web-react';
+import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ipcBridge } from '@/common';
+import { isNativeDialogAvailable } from '@/common/adapter/ipcBridge';
 import { SectionCard } from './editorSectionPrimitives';
 
 type RulesSectionProps = {
@@ -29,6 +31,40 @@ const RulesSection: React.FC<RulesSectionProps> = ({
 }) => {
   const { t } = useTranslation();
   const isRuleEditable = !isReadOnly;
+  const [importing, setImporting] = useState(false);
+  // Empty rules are the failure this notice exists for: a member whose
+  // assistant had `rules_content: ''` was sure the session was constrained to
+  // one platform, because he had said so in the conversation. Said in a
+  // conversation is not stored anywhere — and until now nothing on this page
+  // said so either, it just looked like a field he had filled in.
+  const rulesAreEmpty = isRuleEditable && editContext.trim().length === 0;
+
+  const importFromFile = useCallback(async () => {
+    setImporting(true);
+    try {
+      const filePaths = await ipcBridge.dialog.showOpen.invoke({
+        properties: ['openFile'],
+        filters: [{ name: 'Markdown', extensions: ['md'] }],
+      });
+      if (!filePaths || filePaths.length === 0) return;
+      const files = await ipcBridge.application.readTextFiles.invoke({ filePaths });
+      const file = files?.[0];
+      // The result is a union: a file that could not be read carries `error`
+      // instead of `content`, and reporting "empty" for an unreadable file
+      // would send the member looking for the wrong problem.
+      const content = file && 'content' in file ? file.content.trim() : '';
+      if (!content) {
+        Message.error(t('settings.assistantRulesImportEmpty'));
+        return;
+      }
+      setEditContext(content);
+      Message.success(t('settings.assistantRulesImported'));
+    } catch {
+      Message.error(t('settings.assistantRulesImportFailed'));
+    } finally {
+      setImporting(false);
+    }
+  }, [setEditContext, t]);
 
   return (
     <SectionCard
@@ -79,6 +115,19 @@ const RulesSection: React.FC<RulesSectionProps> = ({
       }
       testId='assistant-card-rules'
     >
+      {rulesAreEmpty && (
+        <div
+          className='mb-8px rounded-8px bg-fill-2 px-12px py-8px text-12px lh-18px text-t-secondary flex items-start gap-8px flex-wrap'
+          data-testid='assistant-rules-empty-notice'
+        >
+          <span className='flex-1 min-w-200px'>{t('settings.assistantRulesEmptyNotice')}</span>
+          {isNativeDialogAvailable() && (
+            <Button size='mini' type='secondary' loading={importing} onClick={() => void importFromFile()}>
+              {t('settings.assistantRulesImport')}
+            </Button>
+          )}
+        </div>
+      )}
       <div className='overflow-hidden rounded-12px border border-2 bg-fill-1' style={{ height: rulesContainerHeight }}>
         {promptViewMode === 'edit' && isRuleEditable ? (
           <div className='h-full'>

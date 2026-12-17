@@ -3464,5 +3464,10 @@
     "save": "Kuralları kaydet",
     "saved": "Araç kuralları kaydedildi.",
     "saveFailed": "Araç kuralları kaydedilemedi."
-  }
+  },
+  "assistantRulesEmptyNotice": "Kural tanımlı değil. Sohbette söyledikleriniz burada saklanmaz; oturumlar ve sıkıştırmalar boyunca geçerli olması için kurallara yazın.",
+  "assistantRulesImport": "Dosyadan içe aktar",
+  "assistantRulesImported": "Dosyadaki kurallar içe aktarıldı.",
+  "assistantRulesImportEmpty": "Bu dosya boş.",
+  "assistantRulesImportFailed": "Bu dosya okunamadı."
 }

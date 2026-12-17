@@ -436,6 +436,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   const {
     renameModalVisible,
     renameModalName,
+    renameModalId,
     setRenameModalName,
     renameLoading,
     dropdownVisibleId,
@@ -514,11 +515,43 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
     (conversationId: string) => conversationNameById.get(conversationId),
     [conversationNameById]
   );
+  // Names that more than one conversation carries. The field report had two
+  // conversations called 小电视 in one project, driven by two completely
+  // different assistants (one a preset 钉钉 assistant, the other a bare
+  // "Claude Code" with empty rules) — from the sidebar they read as one
+  // session, and the member acted on the wrong one for days. Rows whose name
+  // is shared say which assistant they are; rows with a unique name stay as
+  // they were, because a label on every row is a label nobody reads.
+  const ambiguousNames = useMemo(() => {
+    const seen = new Set<string>();
+    const duplicated = new Set<string>();
+    for (const conversation of conversations) {
+      const name = conversation.name?.trim();
+      if (!name) continue;
+      if (seen.has(name)) duplicated.add(name);
+      else seen.add(name);
+    }
+    return duplicated;
+  }, [conversations]);
+  // Whether the name being typed into the rename box already belongs to a
+  // different conversation. A warning, not a block: two sessions may well be
+  // meant to share a name, and refusing the rename would be the tool deciding
+  // something that is the member's to decide. Saying nothing is what produced
+  // two indistinguishable 小电视.
+  const renameCollidesWith = useMemo(() => {
+    const typed = renameModalName.trim();
+    if (!typed) return null;
+    const clash = conversations.find(
+      (conversation) => conversation.id !== renameModalId && conversation.name?.trim() === typed
+    );
+    return clash ?? null;
+  }, [conversations, renameModalName, renameModalId]);
 
   const getConversationRowProps = useCallback(
     (conversation: TChatConversation, rowId = conversation.id): ConversationRowProps => ({
       conversation,
       rowId,
+      nameIsAmbiguous: ambiguousNames.has(conversation.name?.trim() ?? ''),
       isGenerating: isConversationGenerating(conversation.id),
       isWaitingConfirmation: isConversationWaitingConfirmation(conversation.id),
       hasUnread: hasCompletionUnread(conversation.id) || isManualUnread(conversation.id),
@@ -721,6 +754,11 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
           placeholder={t('conversation.history.renamePlaceholder')}
           allowClear
         />
+        {renameCollidesWith && (
+          <div className='mt-8px text-12px lh-18px text-warning' data-testid='rename-duplicate-name-hint'>
+            {t('conversation.history.renameDuplicateHint')}
+          </div>
+        )}
       </Modal>
 
       <Modal

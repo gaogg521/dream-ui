@@ -92,7 +92,8 @@
     "shareToSession": "自分の会話へ共有",
     "exportSelected": "選択を書き出す",
     "exportAll": "すべて書き出す",
-    "shareToOrg": "会社に共有"
+    "shareToOrg": "会社に共有",
+    "renameDuplicateHint": "同じ名前の会話がすでにあります。一覧ではアシスタント名で区別されます。"
   },
   "historySearch": {
     "tooltip": "メッセージを検索",
@@ -1007,5 +1008,12 @@
     "fileWatchUnavailable": "ライブのファイル監視を利用できません。システムのファイル監視ハンドル（inotify）が不足している可能性があります。新しい Office ファイルの自動プレビューは無効です。fs.inotify.max_user_instances を増やすか、多くのファイル監視を保持しているプログラムを閉じてください。"
   },
   "mediaFailureAdvice_serviceBusy": "プロバイダー側のキューが現在満杯です。こちらに問題はありません。しばらく待ってから再試行してください。数時間続く場合は、別のモデルやチャネルをお試しください。",
-  "policyDenied_employeeResourceDenied": "従業員の権限または依存リソースが変更されました。「社員とシーン」から新しい会話を開始してください。従業員が見つからない場合は管理者に連絡してください。"
+  "policyDenied_employeeResourceDenied": "従業員の権限または依存リソースが変更されました。「社員とシーン」から新しい会話を開始してください。従業員が見つからない場合は管理者に連絡してください。",
+  "externalReach": {
+    "reached": "このセッションが外部サイトにアクセスしました:",
+    "pin": "これだけ許可",
+    "dismiss": "閉じる",
+    "pinned": "{{count}} 件のサイトに限定しました。他のサイトにはアクセスできません。",
+    "pinFailed": "サイトの限定に失敗しました。"
+  }
 }

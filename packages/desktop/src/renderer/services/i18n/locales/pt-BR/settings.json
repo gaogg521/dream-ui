@@ -3467,5 +3467,10 @@
     "save": "Salvar regras",
     "saved": "Regras de ferramenta salvas.",
     "saveFailed": "Não foi possível salvar as regras de ferramenta."
-  }
+  },
+  "assistantRulesEmptyNotice": "Nenhuma regra definida. O que você pediu na conversa não fica guardado aqui — escreva nas regras para valer entre sessões e compactações.",
+  "assistantRulesImport": "Importar de arquivo",
+  "assistantRulesImported": "Regras do arquivo importadas.",
+  "assistantRulesImportEmpty": "Esse arquivo está vazio.",
+  "assistantRulesImportFailed": "Não foi possível ler o arquivo."
 }

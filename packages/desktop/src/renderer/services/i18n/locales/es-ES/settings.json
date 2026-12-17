@@ -3464,5 +3464,10 @@
     "save": "Guardar reglas",
     "saved": "Reglas de herramientas guardadas.",
     "saveFailed": "No se pudieron guardar las reglas de herramientas."
-  }
+  },
+  "assistantRulesEmptyNotice": "No hay reglas. Lo que pediste en la conversación no se guarda aquí; escríbelo en las reglas para que siga vigente entre sesiones y compactaciones.",
+  "assistantRulesImport": "Importar desde archivo",
+  "assistantRulesImported": "Reglas importadas del archivo.",
+  "assistantRulesImportEmpty": "Ese archivo está vacío.",
+  "assistantRulesImportFailed": "No se pudo leer el archivo."
 }

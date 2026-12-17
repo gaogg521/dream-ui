@@ -40,6 +40,10 @@ export type ExportTask =
 
 export type ConversationRowProps = {
   conversation: TChatConversation;
+  /** Another conversation in this list carries the same name. The row then
+   *  names its assistant, so two same-named sessions can be told apart
+   *  without opening either. */
+  nameIsAmbiguous?: boolean;
   isGenerating: boolean;
   /** The agent is blocked awaiting the user (tool permission or a question).
    *  Takes display precedence over `isGenerating` — a distinct "needs you" icon

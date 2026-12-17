@@ -3464,5 +3464,10 @@
     "save": "Regeln speichern",
     "saved": "Werkzeugregeln gespeichert.",
     "saveFailed": "Werkzeugregeln konnten nicht gespeichert werden."
-  }
+  },
+  "assistantRulesEmptyNotice": "Keine Regeln gesetzt. Was im Gespräch gesagt wurde, wird hier nicht gespeichert — schreiben Sie es in die Regeln, damit es über Sitzungen und Komprimierungen hinweg gilt.",
+  "assistantRulesImport": "Aus Datei importieren",
+  "assistantRulesImported": "Regeln aus der Datei importiert.",
+  "assistantRulesImportEmpty": "Diese Datei ist leer.",
+  "assistantRulesImportFailed": "Die Datei konnte nicht gelesen werden."
 }

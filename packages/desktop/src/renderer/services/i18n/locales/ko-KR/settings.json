@@ -3466,5 +3466,10 @@
     "save": "규칙 저장",
     "saved": "도구 규칙을 저장했습니다.",
     "saveFailed": "도구 규칙을 저장하지 못했습니다."
-  }
+  },
+  "assistantRulesEmptyNotice": "규칙이 비어 있습니다. 대화에서 말한 제약은 여기에 저장되지 않습니다. 세션과 압축을 넘어 적용하려면 규칙에 적어 두세요.",
+  "assistantRulesImport": "파일에서 가져오기",
+  "assistantRulesImported": "파일의 규칙을 가져왔습니다.",
+  "assistantRulesImportEmpty": "해당 파일이 비어 있습니다.",
+  "assistantRulesImportFailed": "해당 파일을 읽을 수 없습니다."
 }

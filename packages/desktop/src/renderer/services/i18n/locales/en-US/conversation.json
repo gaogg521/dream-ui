@@ -102,7 +102,8 @@
     "shareToOrg": "Share to company",
     "shareToSession": "Share to my conversation",
     "exportSelected": "Export selected",
-    "exportAll": "Export all"
+    "exportAll": "Export all",
+    "renameDuplicateHint": "Another conversation already has this name. They will be told apart by their assistant in the list."
   },
   "historySearch": {
     "tooltip": "Search messages",
@@ -1017,5 +1018,12 @@
     "importFailed": "Import failed",
     "importAsCopy": "Import as my copy (continue chatting)"
   },
-  "policyDenied_employeeResourceDenied": "Employee access or dependencies have changed. Start a new chat from Employees and Scenes; contact your administrator if the employee is missing."
+  "policyDenied_employeeResourceDenied": "Employee access or dependencies have changed. Start a new chat from Employees and Scenes; contact your administrator if the employee is missing.",
+  "externalReach": {
+    "reached": "This session reached external sites:",
+    "pin": "Allow only these",
+    "dismiss": "Dismiss",
+    "pinned": "Pinned to {{count}} site(s). This session can no longer reach any other.",
+    "pinFailed": "Could not pin this session to these sites."
+  }
 }

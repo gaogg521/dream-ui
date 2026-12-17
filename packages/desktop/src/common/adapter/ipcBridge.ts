@@ -453,6 +453,13 @@ export const conversation = {
   /** A terminal call is held until a company administrator decides (see the backend's LocalToolSecurityGate). */
   approvalPending: wsEmitter<IConversationApprovalPendingEvent>('conversation.approvalPending'),
   approvalResolved: wsEmitter<IConversationApprovalResolvedEvent>('conversation.approvalResolved'),
+  /**
+   * This conversation's tool calls just reached a host it had never reached
+   * before. Fires once per host per conversation, not once per call — the
+   * field report's session made hundreds of calls to one bridge, and a notice
+   * on each is a notice the user turns off.
+   */
+  externalHostReached: wsEmitter<IConversationExternalHostReachedEvent>('conversation.externalHostReached'),
   sessionDeliveryCompleted: wsEmitter<{
     user_id: string;
     conversation_id: string;
@@ -1553,6 +1560,18 @@ export const mode = {
     (p) => p
   ),
   /**
+   * What one conversation's allowed tool calls actually reached outside this
+   * machine. Answers with an empty tally rather than failing for a
+   * conversation the backend has no record of: "reached nothing" and "the app
+   * restarted so we no longer know" are the same answer to the user.
+   */
+  getExternalReach: httpGetLocal<ExternalReachPayload, { conversationId: string }>(
+    (p) => `/api/tool-security/external-reach/${encodeURIComponent(p.conversationId)}`
+  ),
+  forgetExternalReach: httpDeleteLocal<boolean, { conversationId: string }>(
+    (p) => `/api/tool-security/external-reach/${encodeURIComponent(p.conversationId)}`
+  ),
+  /**
    * Push the company-server channel (address + this member's token) into
    * *this machine's* backend (C0-1 plan A): the terminal-tool approval gate
    * lives there, and the approval round trip must outlive any single request
@@ -1700,6 +1719,19 @@ export type DlpEventEntry = {
 export type LocalToolPolicyPayload = {
   allowedHosts: string[];
   blockedCommandPatterns: string[];
+};
+
+/**
+ * What one conversation reached outside this machine, as the backend tallies
+ * it. In-process only, so it starts empty again after a restart.
+ */
+export type ExternalReachPayload = {
+  /** Host -> how many allowed tool calls named it. */
+  hosts: Record<string, number>;
+  /** Allowed tool calls that named at least one host. */
+  calls: number;
+  /** True once the tally stopped learning new names (64 per conversation). */
+  hostsTruncated: boolean;
 };
 
 export type ToolSecurityPolicyPayload = {
@@ -2693,6 +2725,13 @@ export interface IConversationApprovalResolvedEvent {
   taskId: string;
   outcome: 'approved' | 'denied' | 'failed';
   reason?: string | null;
+}
+
+export interface IConversationExternalHostReachedEvent {
+  conversationId: string;
+  /** Only the hosts that are new to this conversation. */
+  hosts: string[];
+  atMs: number;
 }
 
 export interface IConversationListChangedEvent {

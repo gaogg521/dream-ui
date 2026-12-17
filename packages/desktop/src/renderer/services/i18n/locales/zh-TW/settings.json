@@ -3686,5 +3686,10 @@
     "save": "儲存規則",
     "saved": "工具規則已儲存。",
     "saveFailed": "工具規則儲存失敗。"
-  }
+  },
+  "assistantRulesEmptyNotice": "規則為空。對話中說過的約束不會存在這裡——寫進規則才能跨工作階段、跨壓縮持續生效。",
+  "assistantRulesImport": "從檔案匯入",
+  "assistantRulesImported": "已匯入該檔案的規則。",
+  "assistantRulesImportEmpty": "該檔案是空的。",
+  "assistantRulesImportFailed": "無法讀取該檔案。"
 }

@@ -92,7 +92,8 @@
     "shareToSession": "Partager dans ma conversation",
     "exportSelected": "Exporter la sélection",
     "exportAll": "Tout exporter",
-    "shareToOrg": "Partager avec l’entreprise"
+    "shareToOrg": "Partager avec l’entreprise",
+    "renameDuplicateHint": "Une autre conversation porte déjà ce nom. Dans la liste, l’assistant les distinguera."
   },
   "historySearch": {
     "tooltip": "Rechercher des messages",
@@ -1007,5 +1008,12 @@
     "fileWatchUnavailable": "La surveillance des fichiers en direct n’est pas disponible — le système a peut-être épuisé ses descripteurs de surveillance de fichiers (inotify). L’aperçu automatique des nouveaux fichiers Office est désactivé. Augmentez fs.inotify.max_user_instances ou fermez les programmes qui occupent de nombreuses surveillances de fichiers."
   },
   "mediaFailureAdvice_serviceBusy": "La file d’attente du fournisseur est pleine en ce moment — rien n’est anormal ici. Patientez un instant et réessayez ; si cela dure des heures, essayez un autre modèle ou un autre canal.",
-  "policyDenied_employeeResourceDenied": "Les accès ou dépendances de cet employé ont changé. Ouvrez une nouvelle conversation depuis Employés et scénarios ; si cet employé est absent, contactez votre administrateur."
+  "policyDenied_employeeResourceDenied": "Les accès ou dépendances de cet employé ont changé. Ouvrez une nouvelle conversation depuis Employés et scénarios ; si cet employé est absent, contactez votre administrateur.",
+  "externalReach": {
+    "reached": "Cette session a atteint des sites externes :",
+    "pin": "Autoriser uniquement ceux-ci",
+    "dismiss": "Ignorer",
+    "pinned": "Limitée à {{count}} site(s). Cette session ne peut plus en atteindre d’autres.",
+    "pinFailed": "Impossible de limiter les sites."
+  }
 }

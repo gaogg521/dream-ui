@@ -3464,5 +3464,10 @@
     "save": "Enregistrer les règles",
     "saved": "Règles d’outils enregistrées.",
     "saveFailed": "Impossible d’enregistrer les règles d’outils."
-  }
+  },
+  "assistantRulesEmptyNotice": "Aucune règle définie. Ce que vous avez demandé dans la conversation n’est pas conservé ici — écrivez-le dans les règles pour qu’il tienne d’une session à l’autre et après compactage.",
+  "assistantRulesImport": "Importer depuis un fichier",
+  "assistantRulesImported": "Règles importées depuis le fichier.",
+  "assistantRulesImportEmpty": "Ce fichier est vide.",
+  "assistantRulesImportFailed": "Impossible de lire ce fichier."
 }

@@ -3466,5 +3466,10 @@
     "save": "ルールを保存",
     "saved": "ツールのルールを保存しました。",
     "saveFailed": "ツールのルールを保存できませんでした。"
-  }
+  },
+  "assistantRulesEmptyNotice": "ルールが未設定です。会話で伝えた制約はここには保存されません。セッションや圧縮をまたいで効かせるにはルールに書いてください。",
+  "assistantRulesImport": "ファイルから読み込む",
+  "assistantRulesImported": "ファイルのルールを読み込みました。",
+  "assistantRulesImportEmpty": "そのファイルは空です。",
+  "assistantRulesImportFailed": "そのファイルを読み込めませんでした。"
 }

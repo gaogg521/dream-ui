@@ -320,6 +320,9 @@ export const useConversationActions = ({
 
   return {
     renameModalVisible,
+    /** Which conversation the rename box is for — the caller needs it to
+     *  exclude that row when checking the typed name against its siblings. */
+    renameModalId,
     renameModalName,
     setRenameModalName,
     renameLoading,

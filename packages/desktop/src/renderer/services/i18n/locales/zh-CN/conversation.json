@@ -102,7 +102,8 @@
     "shareToOrg": "分享到企业",
     "shareToSession": "分享到我的会话",
     "exportSelected": "导出所选",
-    "exportAll": "导出全部"
+    "exportAll": "导出全部",
+    "renameDuplicateHint": "已有同名会话。列表里会用助手名区分它们。"
   },
   "historySearch": {
     "tooltip": "检索会话",
@@ -1017,5 +1018,12 @@
     "importFailed": "导入失败",
     "importAsCopy": "导入为我的会话副本（可继续对话）"
   },
-  "policyDenied_employeeResourceDenied": "员工权限或依赖已变更，请从「员工与场景」重新开始对话；若员工已消失，请联系管理员。"
+  "policyDenied_employeeResourceDenied": "员工权限或依赖已变更，请从「员工与场景」重新开始对话；若员工已消失，请联系管理员。",
+  "externalReach": {
+    "reached": "本会话访问了外部站点：",
+    "pin": "只允许这些",
+    "dismiss": "忽略",
+    "pinned": "已限定为 {{count}} 个站点，本会话不能再访问其它站点。",
+    "pinFailed": "限定站点失败。"
+  }
 }

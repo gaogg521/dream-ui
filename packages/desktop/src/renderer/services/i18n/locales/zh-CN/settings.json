@@ -3685,5 +3685,10 @@
     "save": "保存规则",
     "saved": "工具规则已保存。",
     "saveFailed": "工具规则保存失败。"
-  }
+  },
+  "assistantRulesEmptyNotice": "规则为空。会话里说过的约束不会存在这里——写进规则才能跨会话、跨压缩一直生效。",
+  "assistantRulesImport": "从文件导入",
+  "assistantRulesImported": "已导入该文件的规则。",
+  "assistantRulesImportEmpty": "该文件是空的。",
+  "assistantRulesImportFailed": "读不了该文件。"
 }

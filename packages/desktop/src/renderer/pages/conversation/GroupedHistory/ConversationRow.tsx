@@ -75,6 +75,7 @@ const resolveModeKind = (latestMedia: ConversationRowProps['latestMedia']): Mode
 const ConversationRow: React.FC<ConversationRowProps> = (props) => {
   const {
     conversation,
+    nameIsAmbiguous,
     isGenerating,
     isWaitingConfirmation,
     hasUnread,
@@ -367,6 +368,17 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
                 <span className='block overflow-hidden text-ellipsis whitespace-nowrap min-w-0'>
                   {conversation.name}
                 </span>
+                {nameIsAmbiguous && assistantInfo?.name && (
+                  // Only when the name alone cannot tell them apart. The
+                  // assistant is already drawn as the leading mark, but two
+                  // marks are compared by looking; a name is read.
+                  <span
+                    className='flex-shrink-0 text-12px lh-16px font-[400] text-t-tertiary overflow-hidden text-ellipsis whitespace-nowrap'
+                    data-testid='conversation-assistant-disambiguator'
+                  >
+                    {assistantInfo.name}
+                  </span>
+                )}
                 {forkLineage && (
                   <span className='flex-shrink-0 line-height-0 text-t-tertiary' data-testid='conversation-fork-badge'>
                     <ForkBranchIcon size={12} />
@@ -404,6 +416,17 @@ const ConversationRow: React.FC<ConversationRowProps> = (props) => {
                 <span className='block overflow-hidden text-ellipsis whitespace-nowrap min-w-0'>
                   {conversation.name}
                 </span>
+                {nameIsAmbiguous && assistantInfo?.name && (
+                  // Only when the name alone cannot tell them apart. The
+                  // assistant is already drawn as the leading mark, but two
+                  // marks are compared by looking; a name is read.
+                  <span
+                    className='flex-shrink-0 text-12px lh-16px font-[400] text-t-tertiary overflow-hidden text-ellipsis whitespace-nowrap'
+                    data-testid='conversation-assistant-disambiguator'
+                  >
+                    {assistantInfo.name}
+                  </span>
+                )}
                 {forkLineage && (
                   <Tooltip
                     content={
