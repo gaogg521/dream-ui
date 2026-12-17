@@ -3455,6 +3455,7 @@
   "toolBoundary": {
     "title": "Araç çağrısı sınırı",
     "description": "Bu makinenin, aracının çalıştırdığı komutlara uyguladığı kurallar. Yalnızca şema taşıyan URL’ler (https://…) denetlenir; komut içindeki çıplak bir ana makine adı denetlenmez. Eşitlenmiş bir şirket ilkesi varsa önce o uygulanır ve burada gevşetilemez.",
+    "enforcementLimit": "Reddetme, aracının o çağrı için izin istemesine bağlıdır. Araçları otomatik onaylayan bir oturum hiç sormaz, bu yüzden bu kurallar onu durduramaz — eriştiği yerleri yine de kaydeder.",
     "allowedHostsLabel": "İzin verilen ana makineler",
     "allowedHostsAdd": "Ekle",
     "allowedHostsHint": "Aracının erişebileceği ana makineler. Bir ana makine altındakileri de kapsar: bilibili.com, member.bilibili.com’u da kapsar. Boş bırakılırsa ana makine kısıtı olmaz.",

@@ -155,7 +155,14 @@ const ToolBoundaryPanel: React.FC = () => {
       <Typography.Title heading={6} style={{ marginTop: 0 }}>
         {t('settings.toolBoundary.title')}
       </Typography.Title>
-      <div className='text-12px text-t-tertiary mb-16px'>{t('settings.toolBoundary.description')}</div>
+      <div className='text-12px text-t-tertiary mb-8px'>{t('settings.toolBoundary.description')}</div>
+      {/* Said on the panel, not only in the docs: a guardrail whose reach is
+       *  narrower than it looks is worse than none, because the member stops
+       *  watching. Refusal rides on `session/request_permission`, and a
+       *  session whose mode auto-approves tools never sends one. */}
+      <div className='mb-16px rounded-6px bg-fill-2 px-10px py-6px text-12px lh-18px text-t-secondary'>
+        {t('settings.toolBoundary.enforcementLimit')}
+      </div>
 
       <ListEditor
         label={t('settings.toolBoundary.allowedHostsLabel')}

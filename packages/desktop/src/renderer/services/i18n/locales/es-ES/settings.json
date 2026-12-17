@@ -3455,6 +3455,7 @@
   "toolBoundary": {
     "title": "Límite de llamadas a herramientas",
     "description": "Reglas que esta máquina aplica a los comandos que ejecuta el agente. Solo se inspeccionan las URL con esquema (https://…); un nombre de host suelto en el comando no se comprueba. La política de empresa, cuando está sincronizada, se aplica primero y no puede relajarse aquí.",
+    "enforcementLimit": "El rechazo requiere que el agente pida permiso para la llamada. Una sesión que aprueba herramientas automáticamente nunca lo pide, así que estas reglas no la detienen, aunque siguen registrando a qué accedió.",
     "allowedHostsLabel": "Hosts permitidos",
     "allowedHostsAdd": "Añadir",
     "allowedHostsHint": "Hosts a los que el agente puede acceder. Un host cubre todo lo que hay por debajo: bilibili.com también cubre member.bilibili.com. Déjalo vacío para no restringir hosts.",

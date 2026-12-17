@@ -3457,6 +3457,7 @@
   "toolBoundary": {
     "title": "도구 호출 경계",
     "description": "에이전트가 실행하는 명령에 이 컴퓨터가 적용하는 규칙입니다. 스킴이 있는 URL(https://…)만 검사하며, 명령에 그냥 적힌 호스트 이름은 검사하지 않습니다. 동기화된 회사 정책이 먼저 적용되며 여기서 완화할 수 없습니다.",
+    "enforcementLimit": "차단하려면 에이전트가 해당 호출의 권한을 요청해야 합니다. 도구를 자동 승인하는 모드의 세션은 요청하지 않으므로 이 규칙으로는 막을 수 없습니다(접근한 사이트는 계속 기록됩니다).",
     "allowedHostsLabel": "허용할 호스트",
     "allowedHostsAdd": "추가",
     "allowedHostsHint": "에이전트가 접근할 수 있는 호스트. 하위 호스트까지 모두 포함합니다(bilibili.com은 member.bilibili.com도 포함). 비워 두면 호스트 제한 없음.",

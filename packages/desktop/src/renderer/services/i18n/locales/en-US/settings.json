@@ -3455,6 +3455,7 @@
   "toolBoundary": {
     "title": "Tool-call boundary",
     "description": "Rules this machine applies to commands the agent runs. Only URLs carrying a scheme (https://…) are inspected — a bare hostname in a command is not checked. A company policy, where one is synced, is applied first and cannot be relaxed here.",
+    "enforcementLimit": "Refusal needs the agent to ask permission for the call. A session whose mode approves tools automatically never asks, so these rules cannot stop it — they still record what it reached.",
     "allowedHostsLabel": "Allowed hosts",
     "allowedHostsAdd": "Add",
     "allowedHostsHint": "Hosts the agent may reach. A host covers everything under it: bilibili.com also covers member.bilibili.com. Leave empty for no host restriction.",

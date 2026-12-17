@@ -3455,6 +3455,7 @@
   "toolBoundary": {
     "title": "Limite des appels d’outils",
     "description": "Règles que cette machine applique aux commandes exécutées par l’agent. Seules les URL comportant un schéma (https://…) sont inspectées — un nom d’hôte seul dans une commande n’est pas vérifié. Une politique d’entreprise, lorsqu’elle est synchronisée, s’applique d’abord et ne peut pas être assouplie ici.",
+    "enforcementLimit": "Le refus suppose que l’agent demande l’autorisation pour l’appel. Une session qui approuve les outils automatiquement ne demande jamais : ces règles ne l’arrêtent donc pas, mais enregistrent toujours ce qu’elle a atteint.",
     "allowedHostsLabel": "Hôtes autorisés",
     "allowedHostsAdd": "Ajouter",
     "allowedHostsHint": "Hôtes que l’agent peut atteindre. Un hôte couvre tout ce qui se trouve en dessous : bilibili.com couvre aussi member.bilibili.com. Laissez vide pour ne pas restreindre les hôtes.",

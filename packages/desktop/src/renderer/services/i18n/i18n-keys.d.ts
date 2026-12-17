@@ -5096,6 +5096,7 @@ export type I18nKey =
   | 'settings.toolBoundary.blockedPatternsHint'
   | 'settings.toolBoundary.blockedPatternsLabel'
   | 'settings.toolBoundary.description'
+  | 'settings.toolBoundary.enforcementLimit'
   | 'settings.toolBoundary.save'
   | 'settings.toolBoundary.saveFailed'
   | 'settings.toolBoundary.saved'

@@ -3677,6 +3677,7 @@
   "toolBoundary": {
     "title": "工具呼叫邊界",
     "description": "本機對智慧體所執行指令套用的規則。只檢查帶協定開頭的網址（https://…），指令裡單寫的主機名稱不檢查。已同步的公司原則先生效，且無法在這裡放寬。",
+    "enforcementLimit": "攔截要靠智慧代理為該次呼叫請求權限。工作階段若處於自動放行工具的模式，它根本不會詢問，這些規則也就攔不住它——但仍會記錄它存取過哪些網站。",
     "allowedHostsLabel": "允許存取的主機",
     "allowedHostsAdd": "新增",
     "allowedHostsHint": "允許智慧體存取的主機。一個主機連同其下所有子網域：填 bilibili.com 也涵蓋 member.bilibili.com。留空表示不限制主機。",
