@@ -104,8 +104,16 @@ const ToolBoundaryPanel: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    void ipcBridge.mode.getLocalToolPolicy
-      .invoke()
+    // Reaching the channel is itself guarded, not just the call: this panel is
+    // one section of the Tools settings page, and a bridge that does not carry
+    // `mode` must leave the rest of that page standing rather than take the
+    // whole modal down with it.
+    const read = ipcBridge.mode?.getLocalToolPolicy?.invoke;
+    if (!read) {
+      setLoading(false);
+      return;
+    }
+    void read()
       .then((policy) => {
         if (cancelled || !policy) return;
         setAllowedHosts(normalizeEntries(policy.allowedHosts ?? []));
