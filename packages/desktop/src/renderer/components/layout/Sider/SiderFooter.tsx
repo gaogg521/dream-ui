@@ -210,7 +210,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
         <Popover
           content={themePanel}
           trigger='click'
-          position={collapsed ? 'right' : 'tr'}
+          position={collapsed ? 'right' : 'rb'}
           popupVisible={themePanelOpen}
           onVisibleChange={setThemePanelOpen}
         >
