@@ -1,6 +1,6 @@
 {
   "name": "1one-claudecode",
-  "version": "3.0.23",
+  "version": "3.0.24",
   "private": true,
   "description": "One Work — Visual control center for Claude Code native capabilities.",
   "keywords": [],
@@ -276,8 +276,8 @@
   "engines": {
     "node": ">=22 <25"
   },
-  "dreamcoreMinimumVersion": "v0.1.113",
-  "dreamcoreVersion": "v0.1.113",
+  "dreamcoreMinimumVersion": "v0.1.114",
+  "dreamcoreVersion": "v0.1.114",
   "electronRebuild": {
     "electronVersion": "^39.8.10"
   },
