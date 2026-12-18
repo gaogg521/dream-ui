@@ -175,9 +175,12 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
         <WorkspaceIdentityEntry collapsed={collapsed} />
 
         <Popover
+          // Opens upward. It used to swing out to the right to keep a boxed
+          // panel off the conversation list; a transparent row of six circles
+          // has nothing to keep off it.
           content={themePanel}
           trigger='click'
-          position={collapsed ? 'right' : 'rb'}
+          position='top'
           popupVisible={themePanelOpen}
           onVisibleChange={setThemePanelOpen}
           className='theme-swatch-popover'
