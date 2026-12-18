@@ -9,14 +9,14 @@
 
 ## 一、范围
 
-| 仓库         | 区间                                    | 提交数                               |
-| ------------ | --------------------------------------- | ------------------------------------ |
-| dream-ui     | `1efce028..HEAD`                        | 57                                   |
-| dream-core   | `cb6bdba..HEAD`（0.1.113 release 之后） | 20                                   |
-| dream-engine | `95b51a5..HEAD`                         | 1（**未被 dream-core 拉取**，见 §4） |
+| 仓库         | 区间                | 提交数                      |
+| ------------ | ------------------- | --------------------------- |
+| dream-ui     | `1efce028..HEAD`    | 59                          |
+| dream-core   | `cb6bdba..v0.1.114` | 22（含安全依赖升级）        |
+| dream-engine | `95b51a5..d22eaa5`  | 1（**已随 Core 一起发出**） |
 
-> 两个仓库的 main 都已干净推送（dream-ui `09a0ed28`、dream-core `bcb6179`）。
-> **具体打包步骤与先后顺序见 §7，现在还不能直接打包。**
+> **前置工作已全部完成，可以开始打包。** 当前状态见 §7.0；§7.1–7.2 是已完成的前置记录，
+> 留作下次发版的流程参考。
 
 ## 二、dream-ui（52 条）
 
@@ -76,13 +76,16 @@
 | 其它       | `quick_check` 走独立连接池不再冒充慢查询告警；为内置浏览器与正文读取工具传对话标识；超时归因、空 provider 报错、技能与 stderr 日志分级；模型恢复后同一会话不再一直报错；已卸载的 cc-switch 残留不再覆盖用户 provider；claude 镜像改同步、跳过未变更文件 |
 | 12-18 新增 | 安全闸门拒绝的工具调用在界面显示真实原因（不再是适配器通用文案）；修掉主干连续两轮 CI 失败的两处                                                                                                                                                        |
 
-## 四、dream-engine 有 1 条没被拉进来
+## 四、dream-engine 的那 1 条（已处理）
 
 `d22eaa5 fix(tools): 命令超时的回执改说「结果未知」，不再读起来像失败`。
 
-dream-core 的 `Cargo.lock` 目前钉在 `95b51a5`，**比它旧一个提交**。如果希望这条修复随下次发版出去，
-需要在 dream-core 执行 `cargo update -p dream-engine-agent -p dream-engine-providers -p dream-engine-types`
-并提交 lock 文件，然后重新发 dreamcore。
+dream-core 的 `Cargo.lock` 当时钉在 `95b51a5`，比它旧一个提交。**已在 `8fb1065` 用
+`cargo update -p dream-engine-agent -p dream-engine-providers -p dream-engine-types` 对齐到
+`d22eaa5`**，随 Core v0.1.114 一起发出；发布二进制里能 grep 到它的新措辞。
+
+内容是纯文案：命令超时后回执改说「结果未知、不是失败」，让模型重跑前先确认是否已生效——现场案例是
+curl 到本地浏览器桥超时后重试，浏览器每次都多开一批标签页。更新说明值得提一句。
 
 ## 五、发版一条龙注意事项
 
@@ -156,9 +159,33 @@ dev 客户端已连接企业、权限模式「默认」、1ONE CLI + `deepseek-f
 
 ## 七、打包交接（2026-12-18 收尾时的状态）
 
-### 7.1 现在还不能直接打包
+### 7.0 当前状态：前置已完成，可以打包
 
-安装包里的 dreamcore 是**下载**的固定版本，不是 dev 里本地编的那个。当前：
+交接给执行发布的人时，下面这些已经做完并逐项核对过：
+
+| 项                        | 值 / 状态                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| dream-core main CI        | **绿**（`a4af63c`，含 Security Audit）                                           |
+| Core 版本                 | **v0.1.114 已发布**，6 个平台产物齐全                                            |
+| 产物校验                  | 6 个 sha256 **逐个比对通过**（含 `glibc-2.28`，它的校验在 compatibility 文件里） |
+| 二进制内容核验            | Windows 包里 grep 到本轮四条修复的独有字符串（见 §7.4）                          |
+| dream-engine              | `d22eaa5` 已随 Core 发出（lock 对齐在 `8fb1065`）                                |
+| dream-ui `version`        | **3.0.24**                                                                       |
+| `dreamcoreVersion`        | **v0.1.114**                                                                     |
+| `dreamcoreMinimumVersion` | **v0.1.114**（见下）                                                             |
+| dream-ui 打包预检         | **已通过**（`node scripts/preflight-package.js`，win32/x64）                     |
+| 两仓 main                 | 均已干净推送（dream-ui `6c6fc3ec`，dream-core v0.1.114 tag）                     |
+
+最低版本也抬到 v0.1.114 是有意的：它是**打包期护栏**（`scripts/resolveDreamcoreVersion.js`，
+选定 Core 比它旧就拒绝打包）。本轮前端的工具边界面板、外部访问告警、审批等待条都依赖
+v0.1.113 之后才有的后端端点与事件，拿更旧的 Core 打包这些面板会 404。
+
+**接下来就是 `docs/guides/desktop-release-runbook.zh-CN.md` 的统一入口
+`scripts/release/release.py`，本文不复述。** 这一轮要特别盯的见 §7.3。
+
+### 7.1 为什么必须先发 Core（已完成，留作流程参考）
+
+安装包里的 dreamcore 是**下载**的固定版本，不是 dev 里本地编的那个。本轮动手前的状态：
 
 | 项                           | 值                                                |
 | ---------------------------- | ------------------------------------------------- |
@@ -168,13 +195,13 @@ dev 客户端已连接企业、权限模式「默认」、1ONE CLI + `deepseek-f
 | dream-core main 领先该版本   | **20 个提交**                                     |
 | dream-core release-please PR | **#47「chore(main): release 0.1.114」已开着未合** |
 
-也就是说，此刻打包出来的客户端里，**这 20 个后端提交一个都不在**——包括本轮刚做的闸门拒绝原因、
-外部访问账本两处修复。而且 `scripts/preflight-package.js` 会因为 pin 落后于 main 直接中止，
-打不出来。
+也就是说，在那个状态下打包出来的客户端里，**这 20 个后端提交一个都不在**——包括本轮刚做的闸门
+拒绝原因、外部访问账本两处修复。而且 `scripts/preflight-package.js` 会因为 pin 落后于 main 直接
+中止，根本打不出来。这就是为什么必须先把 Core 发出去再打包。
 
 前端改动（远程工作区、工具边界面板、告警条、侧栏色板等）不依赖 Core 发版，会随客户端包直接生效。
 
-### 7.2 必须按这个顺序
+### 7.2 当时执行的顺序（已全部完成）
 
 1. **先决定 dream-engine 那一条要不要带**（§4）。要带就先在 dream-core 跑
    `cargo update -p dream-engine-agent -p dream-engine-providers -p dream-engine-types`、
@@ -190,6 +217,13 @@ dev 客户端已连接企业、权限模式「默认」、1ONE CLI + `deepseek-f
    `scripts/release/release.py`，本文不复述它。
 
 ### 7.3 这一轮特别要盯的
+
+- **发 Core 时会出现两个 Release run**：合并 release-please PR 之后自动起了一个，手动
+  `gh workflow run release.yml` 又起了一个。本轮第一个已成功传齐全部产物，第二个的
+  **mac arm64 因 runner 容量拿不到机器而失败**，已取消。看到两个 run 不要慌，**以产物清单和
+  sha256 为准，不要以 run 的红绿为准**。
+- **`dreamcore-checksums.txt` 只列 5 个**，`glibc-2.28` 那个的校验在
+  `dreamcore-compatibility-checksums.txt` 里，两个文件都要核。
 
 - **发版脚本自身这轮改了 5 处**（§5.2：COS 分片校验和、Windows 验包嵌套载荷、日志脱敏、
   官网变更日志锚点 CRLF、NTFS 备用数据流）。这次发版等于同时在测它们，每个阶段都要看实际产物，
