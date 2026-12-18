@@ -11,9 +11,12 @@
 
 | 仓库         | 区间                                    | 提交数                               |
 | ------------ | --------------------------------------- | ------------------------------------ |
-| dream-ui     | `1efce028..HEAD`                        | 52                                   |
-| dream-core   | `cb6bdba..HEAD`（0.1.113 release 之后） | 18（含 12-18 两条）                  |
+| dream-ui     | `1efce028..HEAD`                        | 57                                   |
+| dream-core   | `cb6bdba..HEAD`（0.1.113 release 之后） | 20                                   |
 | dream-engine | `95b51a5..HEAD`                         | 1（**未被 dream-core 拉取**，见 §4） |
+
+> 两个仓库的 main 都已干净推送（dream-ui `09a0ed28`、dream-core `bcb6179`）。
+> **具体打包步骤与先后顺序见 §7，现在还不能直接打包。**
 
 ## 二、dream-ui（52 条）
 
@@ -150,3 +153,56 @@ dev 客户端已连接企业、权限模式「默认」、1ONE CLI + `deepseek-f
 
 附带确认的行为（之前没有写下来过）：企业审批闸门是在**用户自己点完「允许」之后**才介入的，不是
 取代用户确认。所以严格策略下终端命令要过两道：先用户、后管理员。
+
+## 七、打包交接（2026-12-18 收尾时的状态）
+
+### 7.1 现在还不能直接打包
+
+安装包里的 dreamcore 是**下载**的固定版本，不是 dev 里本地编的那个。当前：
+
+| 项                           | 值                                                |
+| ---------------------------- | ------------------------------------------------- |
+| dream-ui `version`           | 3.0.23（上一版已发布）                            |
+| `dreamcoreVersion`           | v0.1.113（2026-12-09 的 Core）                    |
+| `dreamcoreMinimumVersion`    | v0.1.113                                          |
+| dream-core main 领先该版本   | **20 个提交**                                     |
+| dream-core release-please PR | **#47「chore(main): release 0.1.114」已开着未合** |
+
+也就是说，此刻打包出来的客户端里，**这 20 个后端提交一个都不在**——包括本轮刚做的闸门拒绝原因、
+外部访问账本两处修复。而且 `scripts/preflight-package.js` 会因为 pin 落后于 main 直接中止，
+打不出来。
+
+前端改动（远程工作区、工具边界面板、告警条、侧栏色板等）不依赖 Core 发版，会随客户端包直接生效。
+
+### 7.2 必须按这个顺序
+
+1. **先决定 dream-engine 那一条要不要带**（§4）。要带就先在 dream-core 跑
+   `cargo update -p dream-engine-agent -p dream-engine-providers -p dream-engine-types`、
+   提交 lock。**必须在切 Core 版本之前做**，否则要再发一次 Core。
+2. **确认 dream-core main 的 CI 是绿的**。它 12-17 连红两轮（§5.1），根因已修并推送；
+   收尾时最后一条提交的 CI 还在跑，合 PR 前亲自看一眼结论，别只看「我修过了」。
+3. **合 release-please PR #47**，然后**手动** dispatch Release workflow
+   （`gh workflow run release.yml -f tag_name=v0.1.114`，打 tag 不会触发它），
+   等**每个平台**的产物都上传完。
+4. 回 dream-ui **同时改 `dreamcoreVersion` 和 `dreamcoreMinimumVersion`**，以及 `version`
+   （3.0.24），提交推送。
+5. 之后走 `docs/guides/desktop-release-runbook.zh-CN.md` 的统一入口
+   `scripts/release/release.py`，本文不复述它。
+
+### 7.3 这一轮特别要盯的
+
+- **发版脚本自身这轮改了 5 处**（§5.2：COS 分片校验和、Windows 验包嵌套载荷、日志脱敏、
+  官网变更日志锚点 CRLF、NTFS 备用数据流）。这次发版等于同时在测它们，每个阶段都要看实际产物，
+  别因为 run 全绿就认为出了包。
+- **远程工作区是本轮最大的新功能**，缺陷集中在交互层（焦点、菜单方向、弹层遮挡、重连），
+  单测拦不住，装包后按真实点击路径过一遍。
+- **「下载完的更新必须点立即安装才装」改变了升级时机**，更新说明里要写清楚。
+- 更新说明别忘了 `docs/release-notes/<版本>.json` 这个 sidecar。
+
+### 7.4 本轮后端改动的真机验证状态（都已验过，供发版说明取材）
+
+| 改动                      | 真机验证                                                               |
+| ------------------------- | ---------------------------------------------------------------------- |
+| 企业审批等待条（user_id） | 真实企业服务器全链路：挂起 → 显示等待条 → 管理员通过 → 执行 → 条消失   |
+| 闸门拒绝显示真实原因      | Claude Code + 本机工具规则，界面 Output 显示具体理由而非适配器通用文案 |
+| 被拒调用不计入外部访问    | 被拒的 iana.org 不再误报；允许的 example.org 正常告警                  |
