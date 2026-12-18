@@ -754,3 +754,26 @@ body[arco-theme='dark'] .arco-divider {
   color: rgb(var(--success-6));
   font-weight: 600;
 }
+
+/* Theme swatch popover: the picker is six coloured circles, and Arco's default
+ * card (white panel, border, shadow, arrow) was more of the popover than the
+ * swatches were — against the sidebar it read as a stray white box. Strip the
+ * chrome so the swatches float over whatever is behind them.
+ *
+ * Matches `html body …` and repeats `!important` deliberately: the shared
+ * overlay rules above paint every `.arco-popover-content` that way, and a
+ * plainer selector here silently lost to them. */
+html body .theme-swatch-popover .arco-popover-content,
+html body .theme-swatch-popover .arco-popover-inner {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html body .theme-swatch-popover .arco-popover-inner-content {
+  padding: 4px 6px !important;
+}
+
+html body .theme-swatch-popover .arco-popover-arrow.arco-trigger-arrow {
+  display: none !important;
+}

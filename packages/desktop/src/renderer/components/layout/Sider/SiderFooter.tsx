@@ -10,13 +10,11 @@ import { CloseOne, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
 import WorkspaceIdentityEntry from '../WorkspaceIdentityEntry';
-import type { ThemeAppearance } from '@/common/theme/types';
 import type { SiderTooltipProps } from '@renderer/utils/ui/siderTooltip';
 import {
   applyOneThemePreset,
   findOneThemePresetById,
   readStoredOneThemePresetId,
-  resolvePresetForLightDarkToggle,
   type OneThemePreset,
 } from '@renderer/utils/theme/applyOneThemePreset';
 
@@ -126,16 +124,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleLightDarkClick = useCallback(() => {
-    const nextTheme: ThemeAppearance = theme === 'dark' ? 'light' : 'dark';
-    const nextPreset = resolvePresetForLightDarkToggle(currentTheme, nextTheme);
-    const swatch = THEME_SWATCHES.find((item) => item.id === nextPreset.id) ?? THEME_SWATCHES[1];
-    applySwatch(swatch);
-    onThemeToggle();
-  }, [applySwatch, currentTheme, onThemeToggle, theme]);
-
   const appearanceLabel = theme === 'dark' ? t('settings.darkMode') : t('settings.lightMode');
-  const appearanceToggleLabel = theme === 'dark' ? t('settings.lightMode') : t('settings.darkMode');
   const themeTooltip = `${t('settings.theme')} · ${appearanceLabel}`;
 
   // Theme picker: the light/dark switch plus the preset swatches used to be a
@@ -143,62 +132,40 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   // are a once-in-a-while choice, so they live behind this single icon now and
   // the footer gets back the vertical space.
   const themePanel = (
-    <div className='flex flex-col gap-10px' style={{ minWidth: 172 }}>
-      <div
-        role='button'
-        tabIndex={0}
-        onClick={() => {
-          handleLightDarkClick();
-          setThemePanelOpen(false);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            handleLightDarkClick();
-            setThemePanelOpen(false);
-          }
-        }}
-        className='h-30px flex items-center gap-8px px-6px rd-0.5rem cursor-pointer transition-colors hover:bg-fill-3 active:bg-fill-4'
-        aria-label={appearanceToggleLabel}
-      >
-        {theme === 'dark' ? (
-          <IconSunFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
-        ) : (
-          <IconMoonFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
-        )}
-        <span className='text-13px text-t-primary'>{appearanceToggleLabel}</span>
-      </div>
-      <div className='flex items-center gap-6px px-6px pb-2px'>
-        {THEME_SWATCHES.map((th) => (
-          <Tooltip key={th.id} content={th.label} position='top' mini>
-            <div
-              onClick={() => handleSelectTheme(th)}
-              data-theme-swatch={th.id}
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: '50%',
-                background: th.gradient,
-                cursor: 'pointer',
-                border:
-                  currentTheme.id === th.id
-                    ? `2px solid ${th.theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.9)'}`
-                    : `2px solid rgba(128,128,128,0.2)`,
-                boxShadow:
-                  currentTheme.id === th.id ? `0 0 0 1px rgba(255,255,255,0.2), 0 0 6px rgba(255,255,255,0.2)` : 'none',
-                transition: 'all 0.15s ease',
-                flexShrink: 0,
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'scale(1.25)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
-              }}
-            />
-          </Tooltip>
-        ))}
-      </div>
+    // Swatches alone, on a transparent popover. Each swatch already carries
+    // its own light/dark appearance, so a separate appearance toggle asked the
+    // member to make the same choice twice — and the popover's card chrome was
+    // more of the picker than the colours were.
+    <div className='flex items-center gap-6px'>
+      {THEME_SWATCHES.map((th) => (
+        <Tooltip key={th.id} content={th.label} position='top' mini>
+          <div
+            onClick={() => handleSelectTheme(th)}
+            data-theme-swatch={th.id}
+            style={{
+              width: 16,
+              height: 16,
+              borderRadius: '50%',
+              background: th.gradient,
+              cursor: 'pointer',
+              border:
+                currentTheme.id === th.id
+                  ? `2px solid ${th.theme === 'light' ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.9)'}`
+                  : `2px solid rgba(128,128,128,0.2)`,
+              boxShadow:
+                currentTheme.id === th.id ? `0 0 0 1px rgba(255,255,255,0.2), 0 0 6px rgba(255,255,255,0.2)` : 'none',
+              transition: 'all 0.15s ease',
+              flexShrink: 0,
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.transform = 'scale(1.25)';
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.transform = 'scale(1)';
+            }}
+          />
+        </Tooltip>
+      ))}
     </div>
   );
 
@@ -213,6 +180,7 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
           position={collapsed ? 'right' : 'rb'}
           popupVisible={themePanelOpen}
           onVisibleChange={setThemePanelOpen}
+          className='theme-swatch-popover'
         >
           <div
             role='button'

@@ -185,9 +185,11 @@ const ExternalReachNotice: React.FC<{ conversationId: string }> = ({ conversatio
       type='warning'
       closable
       onClose={() => setDismissed(true)}
-      title={t('conversation.externalReach.reached')}
       content={
+        // Label and hosts on one line: a title above the hosts cost the send
+        // box a second row for what is usually one short hostname.
         <div className='flex items-center gap-8px flex-wrap'>
+          <span>{t('conversation.externalReach.reached')}</span>
           {reached.map((host) => (
             <Tag key={host} size='small'>
               {host}
