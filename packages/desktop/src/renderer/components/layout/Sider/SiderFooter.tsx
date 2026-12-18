@@ -141,8 +141,8 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
             onClick={() => handleSelectTheme(th)}
             data-theme-swatch={th.id}
             style={{
-              width: 16,
-              height: 16,
+              width: 12,
+              height: 12,
               borderRadius: '50%',
               background: th.gradient,
               cursor: 'pointer',
