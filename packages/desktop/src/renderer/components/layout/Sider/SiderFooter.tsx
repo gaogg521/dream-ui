@@ -4,8 +4,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Popover, Tooltip } from '@arco-design/web-react';
-import { IconMoonFill, IconSunFill } from '@arco-design/web-react/icon';
+import { Tooltip } from '@arco-design/web-react';
 import { CloseOne, SettingTwo } from '@icon-park/react';
 import classNames from 'classnames';
 import { iconColors } from '@renderer/styles/colors';
@@ -86,7 +85,6 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
   onLogoutClick,
 }) => {
   const { t } = useTranslation();
-  const [themePanelOpen, setThemePanelOpen] = useState(false);
 
   const [currentTheme, setCurrentTheme] = useState<ThemeSwatch>(() => {
     const saved = readStoredOneThemePresetId();
@@ -124,19 +122,19 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const appearanceLabel = theme === 'dark' ? t('settings.darkMode') : t('settings.lightMode');
-  const themeTooltip = `${t('settings.theme')} · ${appearanceLabel}`;
-
-  // Theme picker: the light/dark switch plus the preset swatches used to be a
-  // permanently expanded row of their own at the bottom of the sidebar. They
-  // are a once-in-a-while choice, so they live behind this single icon now and
-  // the footer gets back the vertical space.
-  const themePanel = (
-    // Swatches alone, on a transparent popover. Each swatch already carries
-    // its own light/dark appearance, so a separate appearance toggle asked the
-    // member to make the same choice twice — and the popover's card chrome was
-    // more of the picker than the colours were.
-    <div className='flex items-center gap-6px'>
+  // Theme picker: the swatches sit in the footer itself, laid out left to
+  // right, with nothing to open first. Each swatch already carries its own
+  // light/dark appearance, so the separate appearance toggle that used to lead
+  // them asked the member to make the same choice twice — and hiding six
+  // circles behind an icon was a click to reach a control that is smaller than
+  // the icon that hid it. Collapsed, they wrap into the narrow rail.
+  const themeSwatches = (
+    <div
+      className={classNames(
+        'flex items-center gap-6px px-2px',
+        collapsed ? 'flex-wrap justify-center' : 'justify-start'
+      )}
+    >
       {THEME_SWATCHES.map((th) => (
         <Tooltip key={th.id} content={th.label} position='top' mini>
           <div
@@ -171,39 +169,11 @@ const SiderFooter: React.FC<SiderFooterProps> = ({
 
   return (
     <div className='shrink-0 sider-footer mt-auto px-6px py-4px border-t border-solid border-[var(--color-border-2)] border-l-0 border-r-0 border-b-0'>
+      <div className='mb-4px' data-testid='sider-footer-theme'>
+        {themeSwatches}
+      </div>
       <div className={classNames('flex gap-2px', collapsed ? 'flex-col items-center' : 'items-center')}>
         <WorkspaceIdentityEntry collapsed={collapsed} />
-
-        <Popover
-          // Opens upward. It used to swing out to the right to keep a boxed
-          // panel off the conversation list; a transparent row of six circles
-          // has nothing to keep off it.
-          content={themePanel}
-          trigger='click'
-          position='top'
-          popupVisible={themePanelOpen}
-          onVisibleChange={setThemePanelOpen}
-          className='theme-swatch-popover'
-        >
-          <div
-            role='button'
-            tabIndex={0}
-            aria-label={themeTooltip}
-            title={themeTooltip}
-            data-testid='sider-footer-theme'
-            className={classNames(
-              FOOTER_ACTION_CLASS,
-              'text-t-secondary hover:bg-fill-3 active:bg-fill-4',
-              isMobile && 'sider-footer-btn-mobile'
-            )}
-          >
-            {theme === 'dark' ? (
-              <IconSunFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
-            ) : (
-              <IconMoonFill style={{ fontSize: 16, color: 'rgb(var(--primary-6))' }} />
-            )}
-          </div>
-        </Popover>
 
         <Tooltip {...siderTooltipProps} content={t('common.settings')} position='top'>
           <div
