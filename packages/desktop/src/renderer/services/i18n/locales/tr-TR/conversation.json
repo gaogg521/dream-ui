@@ -104,7 +104,10 @@
     "idle": "Mesajları aramak için anahtar kelime girin",
     "empty": "Eşleşen mesaj bulunamadı",
     "loadingMore": "Daha fazla yükleniyor...",
-    "untitled": "Adsız sohbet"
+    "untitled": "Adsız sohbet",
+    "scopeAll": "Tümü",
+    "scopeQuestions": "Yalnızca sorular",
+    "scopeAnswers": "Yalnızca yanıtlar"
   },
   "agentError": {
     "fallbackTitle": "Ajan yanıt veremedi",

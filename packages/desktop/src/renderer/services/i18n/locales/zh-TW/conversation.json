@@ -114,7 +114,10 @@
     "idle": "輸入關鍵字搜尋訊息",
     "empty": "沒有找到匹配的訊息",
     "loadingMore": "載入更多...",
-    "untitled": "未命名對話"
+    "untitled": "未命名對話",
+    "scopeAll": "全部",
+    "scopeQuestions": "僅提問",
+    "scopeAnswers": "僅回答"
   },
   "dropdown": {
     "cliAgents": "CLI Agents",

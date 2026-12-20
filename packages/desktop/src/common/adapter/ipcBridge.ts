@@ -2039,9 +2039,14 @@ export const database = {
     fromApiPaginatedConversations
   ),
   searchConversationMessages: withResponseMap(
-    httpGet<PaginatedResult<ApiMessageSearchItem>, { keyword: string; page?: number; page_size?: number }>(
+    httpGet<
+      PaginatedResult<ApiMessageSearchItem>,
+      { keyword: string; page?: number; page_size?: number; scope?: string }
+    >(
       (p) =>
-        `/api/messages/search?keyword=${encodeURIComponent(p.keyword)}&page=${p.page ?? 1}&page_size=${p.page_size ?? 50}`
+        `/api/messages/search?keyword=${encodeURIComponent(p.keyword)}&page=${p.page ?? 1}&page_size=${p.page_size ?? 50}${
+          p.scope ? `&scope=${encodeURIComponent(p.scope)}` : ''
+        }`
     ),
     fromApiSearchResult
   ),

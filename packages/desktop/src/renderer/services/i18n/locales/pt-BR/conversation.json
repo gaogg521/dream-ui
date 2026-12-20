@@ -104,7 +104,10 @@
     "idle": "Digite palavras-chave para pesquisar mensagens",
     "empty": "Nenhuma mensagem correspondente encontrada",
     "loadingMore": "Carregando mais...",
-    "untitled": "Conversa sem título"
+    "untitled": "Conversa sem título",
+    "scopeAll": "Tudo",
+    "scopeQuestions": "Só perguntas",
+    "scopeAnswers": "Só respostas"
   },
   "dropdown": {
     "cliAgents": "Agentes CLI",

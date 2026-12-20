@@ -110,7 +110,10 @@
     "idle": "Введите ключевые слова для поиска",
     "empty": "Сообщения не найдены",
     "loadingMore": "Загрузка...",
-    "untitled": "Безымянный диалог"
+    "untitled": "Безымянный диалог",
+    "scopeAll": "Все",
+    "scopeQuestions": "Только вопросы",
+    "scopeAnswers": "Только ответы"
   },
   "dropdown": {
     "cliAgents": "CLI-агенты",

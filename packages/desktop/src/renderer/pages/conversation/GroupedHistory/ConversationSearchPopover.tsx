@@ -13,7 +13,7 @@ import ThemedLogo from '@/renderer/components/agent/ThemedLogo';
 import { resolveConversationLeadingMark } from '@/renderer/pages/conversation/utils/conversationAssistantIdentity';
 import { blockMobileInputFocus, blurActiveElement } from '@/renderer/utils/ui/focus';
 import { isPrimaryApplicationShortcut } from '@/renderer/utils/ui/keyboardShortcuts';
-import { Empty, Spin, Typography } from '@arco-design/web-react';
+import { Empty, Radio, Spin, Typography } from '@arco-design/web-react';
 import { Close, MessageOne, Robot, Search } from '@icon-park/react';
 import classNames from 'classnames';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -148,6 +148,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [recentKeywords, setRecentKeywords] = useState<string[]>([]);
+  const [scope, setScope] = useState<'all' | 'questions' | 'answers'>('all');
 
   useEffect(() => {
     try {
@@ -191,6 +192,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
           keyword: debouncedKeyword,
           page: pageToLoad,
           page_size: PAGE_SIZE,
+          scope,
         });
 
         setItems((prev) => (append ? [...prev, ...result.items] : result.items));
@@ -208,7 +210,7 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
         setLoadingMore(false);
       }
     },
-    [debouncedKeyword]
+    [debouncedKeyword, scope]
   );
 
   useEffect(() => {
@@ -534,6 +536,20 @@ const ConversationSearchPopover: React.FC<ConversationSearchPopoverProps> = ({
               placeholder={t('conversation.historySearch.placeholder')}
               onChange={setKeyword}
               onClear={handleClearKeyword}
+            />
+          </div>
+
+          <div className='mb-10px flex items-center'>
+            <Radio.Group
+              type='button'
+              size='small'
+              value={scope}
+              onChange={(value) => setScope(value as 'all' | 'questions' | 'answers')}
+              options={[
+                { label: t('conversation.historySearch.scopeAll'), value: 'all' },
+                { label: t('conversation.historySearch.scopeQuestions'), value: 'questions' },
+                { label: t('conversation.historySearch.scopeAnswers'), value: 'answers' },
+              ]}
             />
           </div>
 

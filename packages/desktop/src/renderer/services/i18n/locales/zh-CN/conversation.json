@@ -114,7 +114,10 @@
     "idle": "输入关键词检索历史消息",
     "empty": "没有找到匹配的消息",
     "loadingMore": "正在加载更多...",
-    "untitled": "未命名会话"
+    "untitled": "未命名会话",
+    "scopeAll": "全部",
+    "scopeQuestions": "仅提问",
+    "scopeAnswers": "仅回答"
   },
   "dropdown": {
     "cliAgents": "CLI Agents",

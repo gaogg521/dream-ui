@@ -114,7 +114,10 @@
     "idle": "Enter keywords to search messages",
     "empty": "No matching messages found",
     "loadingMore": "Loading more...",
-    "untitled": "Untitled conversation"
+    "untitled": "Untitled conversation",
+    "scopeAll": "All",
+    "scopeQuestions": "Questions only",
+    "scopeAnswers": "Answers only"
   },
   "dropdown": {
     "cliAgents": "CLI Agents",
