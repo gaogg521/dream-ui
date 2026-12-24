@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { feedbackChannels } from '@/renderer/services/feedback/channels';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import FeedbackReportModal, {
   type FeedbackEventExtra,
@@ -78,7 +79,7 @@ export const FeedbackProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       explicitProfiles: options?.diagnosticsProfiles,
       routeAtOpen,
     });
-    if (options?.autoScreenshot) {
+    if (feedbackChannels.online && options?.autoScreenshot) {
       const shot = await captureScreenshot();
       setPrefilledScreenshots(shot ? [shot] : undefined);
     } else {

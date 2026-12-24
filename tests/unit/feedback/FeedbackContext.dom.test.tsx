@@ -8,6 +8,7 @@
  * and the modal receives module + screenshots props.
  */
 
+import { feedbackChannels } from '@/renderer/services/feedback/channels';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, waitFor } from '@testing-library/react';
@@ -90,6 +91,7 @@ describe('FeedbackProvider / useFeedback', () => {
   });
 
   afterEach(() => {
+    feedbackChannels.online = false;
     cleanup();
   });
 
@@ -216,7 +218,17 @@ describe('FeedbackProvider / useFeedback', () => {
     });
   });
 
+  it('skips automatic capture for contact-only feedback', async () => {
+    const capture = vi.fn();
+    setElectronAPI(capture);
+    renderWithProvider(<Trigger module='agent-detection' autoScreenshot={true} />);
+    await userEvent.setup().click(document.querySelector('button')!);
+    expect(modalSpy.mock.calls.at(-1)?.[0].visible).toBe(true);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it('captures a screenshot via electronAPI when autoScreenshot=true', async () => {
+    feedbackChannels.online = true;
     const capture = vi.fn(() =>
       Promise.resolve({
         filename: 'shot.png',
@@ -259,6 +271,7 @@ describe('FeedbackProvider / useFeedback', () => {
   });
 
   it('opens the modal with no screenshot when capture throws', async () => {
+    feedbackChannels.online = true;
     const capture = vi.fn(() => Promise.reject(new Error('denied')));
     setElectronAPI(capture);
 
@@ -277,6 +290,7 @@ describe('FeedbackProvider / useFeedback', () => {
   });
 
   it('clears screenshots and hides the modal on cancel', async () => {
+    feedbackChannels.online = true;
     const capture = vi.fn(() =>
       Promise.resolve({
         filename: 'shot.png',

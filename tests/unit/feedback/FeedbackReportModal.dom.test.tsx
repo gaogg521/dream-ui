@@ -8,6 +8,7 @@
  * when the modal becomes visible, and that cancel clears the form.
  */
 
+import { feedbackChannels } from '@/renderer/services/feedback/channels';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
@@ -88,6 +89,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   afterEach(() => {
+    feedbackChannels.online = false;
     cleanup();
   });
 
@@ -101,7 +103,38 @@ describe('FeedbackReportModal — prefill', () => {
     expect(screen.getByTestId('feedback-report-scroll-body')).toBeInTheDocument();
   });
 
+  it('shows only contact channels by default', () => {
+    renderModal(<FeedbackReportModal visible onCancel={vi.fn()} />);
+    expect(screen.getByText('settings.feedbackQqTitle')).toBeVisible();
+    expect(screen.getByText('settings.feedbackEmailTitle')).toBeVisible();
+    expect(screen.queryByText('settings.feedbackReportTitle')).toBeNull();
+    expect(screen.queryByPlaceholderText('settings.bugReportDescriptionPlaceholder')).toBeNull();
+    expect(screen.queryByTestId('btn-feedback-diagnose')).toBeNull();
+    expect(screen.queryByText('settings.bugReportSubmit')).toBeNull();
+  });
+
+  it('opens QQ directly without submitting a report or showing success', async () => {
+    const user = userEvent.setup();
+    renderModal(<FeedbackReportModal visible onCancel={vi.fn()} />);
+    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
+    await user.click(screen.getByText('settings.feedbackOpenQq'));
+    expect(openExternalUrl).toHaveBeenCalledWith(expect.stringContaining('uin=475332294'));
+    expect(sendFeedback).not.toHaveBeenCalled();
+    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
+  });
+  it('opens an email draft only on explicit click, without submitting online', async () => {
+    const user = userEvent.setup();
+    renderModal(<FeedbackReportModal visible onCancel={vi.fn()} defaultModule='conversation-session' />);
+    expect(openExternalUrl).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'settings.bugReportSubmit' })).not.toBeInTheDocument();
+    await user.click(screen.getByText('settings.bugReportEmailConfirmOk'));
+    expect(openExternalUrl.mock.calls[0][0]).toMatch(/^mailto:475332294@qq.com/);
+    expect(sendFeedback).not.toHaveBeenCalled();
+    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
+  });
+
   it('applies defaultModule on open, showing it as the selected option', () => {
+    feedbackChannels.online = true;
     renderModal(<FeedbackReportModal visible={true} onCancel={vi.fn()} defaultModule='mcp-tools' />);
     // The select shows the i18n key (mock returns the key itself). That is how other
     // tests in this repo verify module labels with the t() → identity mock.
@@ -109,6 +142,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('seeds the Upload list with prefilled screenshots', () => {
+    feedbackChannels.online = true;
     const shots = [buildScreenshot('shot-a.png', 1), buildScreenshot('shot-b.png', 10)];
     renderModal(
       <FeedbackReportModal
@@ -125,6 +159,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('shows the uploaded count next to the screenshot label when seeded', () => {
+    feedbackChannels.online = true;
     const shots = [buildScreenshot('a.png', 1), buildScreenshot('b.png', 2)];
     renderModal(
       <FeedbackReportModal visible={true} onCancel={vi.fn()} defaultModule='mcp-tools' prefilledScreenshots={shots} />
@@ -133,11 +168,13 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('hides the uploaded count when no screenshots are attached', () => {
+    feedbackChannels.online = true;
     renderModal(<FeedbackReportModal visible={true} onCancel={vi.fn()} defaultModule='mcp-tools' />);
     expect(screen.queryByTestId('feedback-report-screenshot-count')).not.toBeInTheDocument();
   });
 
   it('caps prefilled screenshots to the 3-item upload limit', () => {
+    feedbackChannels.online = true;
     const shots = [
       buildScreenshot('a.png', 1),
       buildScreenshot('b.png', 2),
@@ -161,6 +198,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('calls onCancel when the close button is clicked', async () => {
+    feedbackChannels.online = true;
     const onCancel = vi.fn();
     const user = userEvent.setup();
     renderModal(<FeedbackReportModal visible={true} onCancel={onCancel} defaultModule='agent-detection' />);
@@ -173,6 +211,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('submits tags and context and shows an inline receipt only after acknowledgement', async () => {
+    feedbackChannels.online = true;
     const user = userEvent.setup();
     const onCancel = vi.fn();
     renderModal(
@@ -202,6 +241,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('submits route and module diagnostics context for DB attachment collection', async () => {
+    feedbackChannels.online = true;
     window.location.hash = '#/conversation/conv-1';
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(
@@ -252,6 +292,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('attaches the signed-in account email to the feedback event', async () => {
+    feedbackChannels.online = true;
     authMock.user = { id: 'u1', username: 'user-one', email: '  me@account.com  ' };
     const user = userEvent.setup();
     renderModal(<FeedbackReportModal visible={true} onCancel={vi.fn()} defaultModule='conversation-session' />);
@@ -269,6 +310,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('submits without a scoped user when the signed-in user has no email', async () => {
+    feedbackChannels.online = true;
     authMock.user = { id: 'u1', username: 'user-one' };
     const user = userEvent.setup();
     renderModal(<FeedbackReportModal visible={true} onCancel={vi.fn()} defaultModule='conversation-session' />);
@@ -284,6 +326,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('keeps online feedback discoverable and preserves drafts when switching contact tabs', async () => {
+    feedbackChannels.online = true;
     const user = userEvent.setup();
     renderModal(<FeedbackReportModal visible onCancel={vi.fn()} />);
     await user.type(screen.getByPlaceholderText('settings.bugReportDescriptionPlaceholder'), 'Keep my feedback draft');
@@ -297,29 +340,8 @@ describe('FeedbackReportModal — prefill', () => {
     expect(sendFeedback).not.toHaveBeenCalled();
   });
 
-  it('opens QQ directly without submitting a report or showing success', async () => {
-    const user = userEvent.setup();
-    renderModal(<FeedbackReportModal visible onCancel={vi.fn()} />);
-    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
-    await user.click(screen.getByText('settings.feedbackContactTitle'));
-    await user.click(screen.getByText('settings.feedbackOpenQq'));
-    expect(openExternalUrl).toHaveBeenCalledWith(expect.stringContaining('uin=475332294'));
-    expect(sendFeedback).not.toHaveBeenCalled();
-    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
-  });
-  it('opens an email draft only on explicit click, without submitting online', async () => {
-    const user = userEvent.setup();
-    renderModal(<FeedbackReportModal visible onCancel={vi.fn()} defaultModule='conversation-session' />);
-    await user.type(screen.getByPlaceholderText('settings.bugReportDescriptionPlaceholder'), 'draft details');
-    await user.click(screen.getByText('settings.feedbackContactTitle'));
-    expect(screen.queryByRole('button', { name: 'settings.bugReportSubmit' })).not.toBeInTheDocument();
-    await user.click(screen.getByText('settings.bugReportEmailConfirmOk'));
-    expect(decodeURIComponent(openExternalUrl.mock.calls[0][0])).toContain('draft details');
-    expect(openExternalUrl.mock.calls[0][0]).toMatch(/^mailto:475332294@qq.com/);
-    expect(sendFeedback).not.toHaveBeenCalled();
-    expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
-  });
   it('keeps the draft and screenshots when delivery fails', async () => {
+    feedbackChannels.online = true;
     sendFeedback.mockRejectedValue(new Error('service unavailable'));
     const user = userEvent.setup();
     renderModal(<FeedbackReportModal visible onCancel={vi.fn()} defaultModule='conversation-session' />);
@@ -330,6 +352,7 @@ describe('FeedbackReportModal — prefill', () => {
     expect(screen.queryByText('settings.bugReportSuccess')).not.toBeInTheDocument();
   });
   it('does not show success while waiting for the delivery receipt', async () => {
+    feedbackChannels.online = true;
     let accept!: (value: { eventId: string; acceptedAt: number }) => void;
     sendFeedback.mockImplementationOnce(
       () =>
@@ -348,6 +371,7 @@ describe('FeedbackReportModal — prefill', () => {
   });
 
   it('no longer renders the contact email field or its account-fill button', () => {
+    feedbackChannels.online = true;
     authMock.user = { id: 'u1', username: 'user-one', email: 'me@account.com' };
     renderModal(<FeedbackReportModal visible={true} onCancel={vi.fn()} />);
     // Positive control: the description field still renders, so the modal mounted.

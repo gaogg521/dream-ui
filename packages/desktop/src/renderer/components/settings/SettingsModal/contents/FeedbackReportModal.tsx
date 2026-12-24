@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { feedbackChannels } from '@/renderer/services/feedback/channels';
 import DreamModal from '@renderer/components/base/DreamModal';
 import { FEEDBACK_MODULES } from './feedbackModules';
 import { useTalkToButler } from '@/renderer/hooks/assistant/useTalkToButler';
@@ -105,12 +106,12 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   const [diagnosing, setDiagnosing] = useState(false);
   const descriptionRef = useRef<RefTextAreaType | null>(null);
   const [error, setError] = useState('');
-  const [feedbackView, setFeedbackView] = useState('report');
+  const [feedbackView, setFeedbackView] = useState(feedbackChannels.online ? 'report' : 'contact');
   const [receipt, setReceipt] = useState<string | null>(null);
   const submitLock = useRef(false);
 
   const resetForm = useCallback(() => {
-    setFeedbackView('report');
+    setFeedbackView(feedbackChannels.online ? 'report' : 'contact');
     setModule(undefined);
     setDescription('');
     setScreenshots([]);
@@ -122,7 +123,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   // start typing immediately. Deferred one frame after the open transition so
   // ModalWrapper's internal focus lock has finished installing its traps.
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || !feedbackChannels.online) return;
     const id = window.setTimeout(() => {
       descriptionRef.current?.focus?.();
     }, 80);
@@ -136,7 +137,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   useEffect(() => {
     if (!visible) return;
     setModule(defaultModule);
-    if (prefilledScreenshots && prefilledScreenshots.length > 0) {
+    if (feedbackChannels.online && prefilledScreenshots && prefilledScreenshots.length > 0) {
       const items: UploadItem[] = prefilledScreenshots.slice(0, MAX_SCREENSHOTS).map((shot, index) => {
         // Normalize into a Blob so the BlobPart typing accepts SharedArrayBuffer-backed
         // Uint8Array values returned over IPC on some Electron/TS target combos.
@@ -366,7 +367,7 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
   );
 
   useEffect(() => {
-    if (!visible) {
+    if (!visible || !feedbackChannels.online) {
       return;
     }
 
@@ -451,101 +452,103 @@ const FeedbackReportModal: React.FC<FeedbackReportModalProps> = ({
           onChange={setFeedbackView}
           style={{ '--primary-6': 'var(--blue-6)', '--arcoblue-6': 'var(--blue-6)' } as React.CSSProperties}
         >
-          <Tabs.TabPane key='report' title={t('settings.feedbackReportTitle')} disabled={submitting}>
-            <div className='flex flex-col gap-16px pt-8px'>
-              {receipt && (
-                <Alert
-                  type='success'
-                  title={t('settings.bugReportSuccess')}
-                  content={<span className='break-all'>{t('settings.feedbackReceipt', { id: receipt })}</span>}
-                />
-              )}
-              {/* Description */}
-              <div className='flex flex-col gap-4px'>
-                <label className='text-13px text-t-secondary'>
-                  {t('settings.bugReportDescriptionLabel')} <span className='text-red-500'>*</span>
-                </label>
-                <Input.TextArea
-                  ref={descriptionRef}
-                  disabled={submitting || Boolean(receipt)}
-                  placeholder={t('settings.bugReportDescriptionPlaceholder')}
-                  value={description}
-                  onChange={(val) => {
-                    setDescription(val);
-                    setError('');
-                  }}
-                  maxLength={DESCRIPTION_MAX_LENGTH}
-                  showWordLimit
-                  autoSize={{ minRows: 3, maxRows: 6 }}
-                />
-              </div>
-
-              {/* Module Select */}
-              <div className='flex flex-col gap-4px'>
-                <label className='text-13px text-t-secondary'>
-                  {t('settings.bugReportModuleLabel')} <span className='text-red-500'>*</span>
-                </label>
-                <Select
-                  disabled={submitting || Boolean(receipt)}
-                  placeholder={t('settings.bugReportModulePlaceholder')}
-                  value={module}
-                  onChange={(val) => {
-                    setModule(val);
-                    setError('');
-                  }}
-                >
-                  {FEEDBACK_MODULES.map((m) => (
-                    <Select.Option key={m.tag} value={m.tag}>
-                      {t(m.i18nKey)}
-                    </Select.Option>
-                  ))}
-                </Select>
-              </div>
-
-              {/* Screenshot Upload */}
-              <div className='flex flex-col gap-4px'>
-                <label className='text-13px text-t-secondary'>
-                  {t('settings.bugReportScreenshotLabel')}
-                  {screenshots.length > 0 && (
-                    <span data-testid='feedback-report-screenshot-count'>
-                      {' '}
-                      {t('settings.bugReportScreenshotUploaded', { count: screenshots.length })}
-                    </span>
-                  )}
-                </label>
-                <div data-testid='feedback-report-upload-trigger'>
-                  <Upload
+          {feedbackChannels.online && (
+            <Tabs.TabPane key='report' title={t('settings.feedbackReportTitle')} disabled={submitting}>
+              <div className='flex flex-col gap-16px pt-8px'>
+                {receipt && (
+                  <Alert
+                    type='success'
+                    title={t('settings.bugReportSuccess')}
+                    content={<span className='break-all'>{t('settings.feedbackReceipt', { id: receipt })}</span>}
+                  />
+                )}
+                {/* Description */}
+                <div className='flex flex-col gap-4px'>
+                  <label className='text-13px text-t-secondary'>
+                    {t('settings.bugReportDescriptionLabel')} <span className='text-red-500'>*</span>
+                  </label>
+                  <Input.TextArea
+                    ref={descriptionRef}
                     disabled={submitting || Boolean(receipt)}
-                    listType='picture-card'
-                    multiple
-                    accept={ACCEPTED_IMAGE_TYPES}
-                    autoUpload={false}
-                    fileList={screenshots}
-                    onChange={handleScreenshotChange}
-                    limit={MAX_SCREENSHOTS}
-                    imagePreview
+                    placeholder={t('settings.bugReportDescriptionPlaceholder')}
+                    value={description}
+                    onChange={(val) => {
+                      setDescription(val);
+                      setError('');
+                    }}
+                    maxLength={DESCRIPTION_MAX_LENGTH}
+                    showWordLimit
+                    autoSize={{ minRows: 3, maxRows: 6 }}
                   />
                 </div>
-              </div>
 
-              {/* Auto-info Banner */}
-              <div className='flex'>
-                <div
-                  data-testid='feedback-report-auto-info'
-                  className='inline-flex max-w-full items-start gap-6px px-10px py-8px bg-fill-1 rd-8px text-12px leading-18px text-t-tertiary'
-                >
-                  <Info theme='outline' size='14' className='mt-2px flex-shrink-0' />
-                  <span>{t('settings.bugReportAutoInfo')}</span>
+                {/* Module Select */}
+                <div className='flex flex-col gap-4px'>
+                  <label className='text-13px text-t-secondary'>
+                    {t('settings.bugReportModuleLabel')} <span className='text-red-500'>*</span>
+                  </label>
+                  <Select
+                    disabled={submitting || Boolean(receipt)}
+                    placeholder={t('settings.bugReportModulePlaceholder')}
+                    value={module}
+                    onChange={(val) => {
+                      setModule(val);
+                      setError('');
+                    }}
+                  >
+                    {FEEDBACK_MODULES.map((m) => (
+                      <Select.Option key={m.tag} value={m.tag}>
+                        {t(m.i18nKey)}
+                      </Select.Option>
+                    ))}
+                  </Select>
                 </div>
-              </div>
 
-              {error ? (
-                <div className='px-12px py-8px bg-[rgba(var(--danger-6),0.1)] rd-8px text-13px text-red-500 b-1px b-solid b-[rgba(var(--danger-6),0.4)]'>
-                  {error}
+                {/* Screenshot Upload */}
+                <div className='flex flex-col gap-4px'>
+                  <label className='text-13px text-t-secondary'>
+                    {t('settings.bugReportScreenshotLabel')}
+                    {screenshots.length > 0 && (
+                      <span data-testid='feedback-report-screenshot-count'>
+                        {' '}
+                        {t('settings.bugReportScreenshotUploaded', { count: screenshots.length })}
+                      </span>
+                    )}
+                  </label>
+                  <div data-testid='feedback-report-upload-trigger'>
+                    <Upload
+                      disabled={submitting || Boolean(receipt)}
+                      listType='picture-card'
+                      multiple
+                      accept={ACCEPTED_IMAGE_TYPES}
+                      autoUpload={false}
+                      fileList={screenshots}
+                      onChange={handleScreenshotChange}
+                      limit={MAX_SCREENSHOTS}
+                      imagePreview
+                    />
+                  </div>
                 </div>
-              ) : null}
-            </div>
-          </Tabs.TabPane>
+
+                {/* Auto-info Banner */}
+                <div className='flex'>
+                  <div
+                    data-testid='feedback-report-auto-info'
+                    className='inline-flex max-w-full items-start gap-6px px-10px py-8px bg-fill-1 rd-8px text-12px leading-18px text-t-tertiary'
+                  >
+                    <Info theme='outline' size='14' className='mt-2px flex-shrink-0' />
+                    <span>{t('settings.bugReportAutoInfo')}</span>
+                  </div>
+                </div>
+
+                {error ? (
+                  <div className='px-12px py-8px bg-[rgba(var(--danger-6),0.1)] rd-8px text-13px text-red-500 b-1px b-solid b-[rgba(var(--danger-6),0.4)]'>
+                    {error}
+                  </div>
+                ) : null}
+              </div>
+            </Tabs.TabPane>
+          )}
           <Tabs.TabPane key='contact' title={t('settings.feedbackContactTitle')} disabled={submitting}>
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-16px py-12px'>
               <section className='border border-2 rd-20px p-20px flex flex-col gap-16px min-w-0 bg-fill-1'>
