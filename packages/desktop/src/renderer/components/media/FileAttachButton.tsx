@@ -4,7 +4,7 @@
 
 import type { IConversationMcpStatus, IConversationMcpStatusKind } from '@/common/config/storage';
 import { ipcBridge } from '@/common';
-import { Button, Message, Tooltip, Trigger } from '@arco-design/web-react';
+import { Button, Message, Trigger } from '@arco-design/web-react';
 import { BookOpen, FolderOpen, Lightning, Paperclip, Plus, Right, Shield, UploadOne } from '@icon-park/react';
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { iconColors } from '@/renderer/styles/colors';
@@ -65,6 +65,16 @@ const MCP_STATUS_CLASS_NAME: Record<IConversationMcpStatusKind, string> = {
   unsupported: 'text-[var(--color-warning-6)]',
 };
 
+const cardStyle: React.CSSProperties = {
+  backgroundColor: 'var(--color-bg-2, #fff)',
+  borderRadius: 12,
+  boxShadow: '0 4px 24px rgba(0,0,0,0.13)',
+  border: '1px solid var(--color-border-1, #e5e6eb)',
+  padding: '6px 0',
+  minWidth: 220,
+  zIndex: 1050,
+};
+
 const buildLoadedMcpStatuses = (
   statuses?: IConversationMcpStatus[],
   legacyNames?: string[]
@@ -106,17 +116,25 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
   const { data: skillIndex } = useSWR(skillNames.length > 0 ? 'skills-index' : null, () =>
     ipcBridge.fs.listAvailableSkills.invoke()
   );
-  const descriptionByName = new Map((skillIndex ?? []).map((s) => [s.name, s.description]));
-  const metaByName = new Map((skillIndex ?? []).map((s) => [s.name, s]));
+  const metaByName = useMemo(() => new Map((skillIndex ?? []).map((s) => [s.name, s])), [skillIndex]);
+  const descriptionByName = useMemo(
+    () => new Map((skillIndex ?? []).map((s) => [s.name, s.description])),
+    [skillIndex]
+  );
   const [skillQuery, setSkillQuery] = useState('');
+  // Keyed by content, not identity: the conversation context value — and with it this
+  // array — is rebuilt on every streamed-token render, and a fresh identity would
+  // rebuild the memoized skills panel below each time.
+  const skillNamesKey = skillNames.join('\u0000');
   const filteredSkillNames = useMemo(() => {
+    const names = skillNamesKey === '' ? [] : skillNamesKey.split('\u0000');
     const keyword = skillQuery.trim().toLowerCase();
-    if (!keyword) return skillNames;
-    return skillNames.filter((name) => {
+    if (!keyword) return names;
+    return names.filter((name) => {
       const meta = metaByName.get(name);
       return name.toLowerCase().includes(keyword) || (meta?.display_name ?? '').toLowerCase().includes(keyword);
     });
-  }, [skillNames, skillQuery]);
+  }, [skillNamesKey, skillQuery, metaByName]);
 
   const handleSkillClick = useCallback((name: string) => {
     setOpen(false);
@@ -178,57 +196,44 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
     );
   }
 
-  const cardStyle: React.CSSProperties = {
-    backgroundColor: 'var(--color-bg-2, #fff)',
-    borderRadius: 12,
-    boxShadow: '0 4px 24px rgba(0,0,0,0.13)',
-    border: '1px solid var(--color-border-1, #e5e6eb)',
-    padding: '6px 0',
-    minWidth: 220,
-    zIndex: 1050,
-  };
-
-  // The panels below are render functions, not elements: this component
-  // re-renders on every streamed token (the send box above it does), and
-  // building a Tooltip per installed skill each time kept the renderer too busy
-  // to read the realtime socket. Arco only calls `popup` while it is open.
-  const renderSkillsPanel = () => (
-    <div style={{ ...cardStyle, width: 400 }} onClick={(e) => e.stopPropagation()}>
-      <div className='px-6px pt-6px pb-4px'>
-        <input
-          value={skillQuery}
-          onChange={(e) => setSkillQuery(e.target.value)}
-          placeholder={t('settings.skillsHub.searchPlaceholder', { defaultValue: 'Search skills...' })}
-          data-testid='conversation-skill-search'
-          className='w-full h-32px bg-fill-1 hover:bg-fill-2 border border-1 focus:border-primary-5 focus:bg-base outline-none rd-8px px-10px text-13px text-t-primary placeholder:text-t-tertiary transition-all box-border m-0'
-        />
-      </div>
-      <div className='max-h-360px overflow-y-auto px-6px pb-8px'>
-        {filteredSkillNames.length === 0 ? (
-          <div className='px-12px py-10px text-12px text-t-tertiary text-center'>
-            {t('settings.skillsHub.noSearchResults', { defaultValue: 'No matching skills.' })}
-          </div>
-        ) : (
-          <div className='grid grid-cols-3 gap-x-3px gap-y-2px' data-testid='conversation-skills-grid'>
-            {filteredSkillNames.map((name) => {
-              const meta = metaByName.get(name);
-              const label = meta?.display_name || name;
-              const description = descriptionByName.get(name) ?? '';
-              return (
-                <Tooltip
-                  key={name}
-                  position='right'
-                  content={
-                    <div className='max-w-260px'>
-                      <div className='mb-2px text-12px font-600'>{label}</div>
-                      <div className='text-12px leading-relaxed break-words'>{description}</div>
-                    </div>
-                  }
-                >
+  // a00660a0 moved the panels into render functions so Arco only builds them while
+  // open — that fixed the closed-state cost, but while a panel IS open Arco still
+  // calls the function on every parent render, and during an active conversation
+  // that is every streamed token: rebuilding the 120-skill grid (a Tooltip per
+  // skill) each frame starved the search input until keystrokes dropped and IME
+  // composition broke, while the same panel typed fine in a fresh conversation.
+  // So the skills panel is now a memoized element — React skips the whole subtree
+  // while the element is referentially equal — and its cells use native titles
+  // instead of Tooltip components.
+  const skillsPanel = useMemo(
+    () => (
+      <div style={{ ...cardStyle, width: 400 }} onClick={(e) => e.stopPropagation()}>
+        <div className='px-6px pt-6px pb-4px'>
+          <input
+            value={skillQuery}
+            onChange={(e) => setSkillQuery(e.target.value)}
+            placeholder={t('settings.skillsHub.searchPlaceholder', { defaultValue: 'Search skills...' })}
+            data-testid='conversation-skill-search'
+            className='w-full h-32px bg-fill-1 hover:bg-fill-2 border border-1 focus:border-primary-5 focus:bg-base outline-none rd-8px px-10px text-13px text-t-primary placeholder:text-t-tertiary transition-all box-border m-0'
+          />
+        </div>
+        <div className='max-h-360px overflow-y-auto px-6px pb-8px'>
+          {filteredSkillNames.length === 0 ? (
+            <div className='px-12px py-10px text-12px text-t-tertiary text-center'>
+              {t('settings.skillsHub.noSearchResults', { defaultValue: 'No matching skills.' })}
+            </div>
+          ) : (
+            <div className='grid grid-cols-3 gap-x-3px gap-y-2px' data-testid='conversation-skills-grid'>
+              {filteredSkillNames.map((name) => {
+                const meta = metaByName.get(name);
+                const label = meta?.display_name || name;
+                const description = descriptionByName.get(name) ?? '';
+                return (
                   <button
+                    key={name}
                     type='button'
                     aria-label={`${label}：${description}`}
-                    title={`${label} (${name})`}
+                    title={description ? `${label} (${name})\n${description}` : `${label} (${name})`}
                     data-testid={`conversation-skill-cell-${name}`}
                     onClick={() => handleSkillClick(name)}
                     className='relative flex cursor-pointer select-none flex-col items-center gap-3px rounded-10px border-none bg-transparent px-4px py-5px text-center transition-colors hover:bg-fill-2'
@@ -247,13 +252,14 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
                     )}
                     <span className='w-full truncate text-12px text-t-primary'>{label}</span>
                   </button>
-                </Tooltip>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    ),
+    [filteredSkillNames, metaByName, descriptionByName, handleSkillClick, skillQuery, t]
   );
 
   const renderMcpPanel = () => (
@@ -376,7 +382,7 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
           {hasSkills && (
             <div className='px-6px'>
               <Trigger
-                popup={renderSkillsPanel}
+                popup={() => skillsPanel}
                 trigger='hover'
                 position='right'
                 popupVisible={skillsOpen}
