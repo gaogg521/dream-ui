@@ -225,16 +225,19 @@ xattr -cr "/Applications/One Work.app"
 <details>
 <summary><strong>🔧 开发者 · 本仓库 dream-ui</strong></summary>
 
-One Work 有 4 个公开仓库。建议在同一父目录下分别克隆，方便跨仓开发。企业管理后台、托管服务和官网另有私有仓库，团队成员可在企业管理后台仓库的 README 查看完整下载清单。
+One Work 共 **7 个仓库**，其中 4 个公开、3 个私有。团队成员可在 [Dream-En 的 README](https://github.com/gaogg521/Dream-En#one-work-完整仓库清单) 获取完整工作区的下载和核对脚本。
 
-| GitHub 仓库                                                      | 本地目录           | 权限 | 用途                                            |
-| ---------------------------------------------------------------- | ------------------ | ---- | ----------------------------------------------- |
-| [dream-ui](https://github.com/gaogg521/dream-ui)                 | `dream-ui`         | 公开 | 桌面客户端、WebUI、打包与更新                   |
-| [dream-core](https://github.com/gaogg521/dream-core)             | `dream-core`       | 公开 | 本地服务、HTTP / WebSocket API、SQLite 数据存储 |
-| [dream-engine](https://github.com/gaogg521/dream-engine)         | `dream-engine`     | 公开 | Agent 引擎、CLI / TUI、模型接入与工具调用       |
-| [one-work-content](https://github.com/gaogg521/one-work-content) | `one-work-content` | 公开 | 内容市场的官方技能与 MCP 资源                   |
+| GitHub 仓库                                                          | 本地目录              | 权限               | 用途                                            |
+| -------------------------------------------------------------------- | --------------------- | ------------------ | ----------------------------------------------- |
+| [dream-ui](https://github.com/gaogg521/dream-ui)                     | `dream-ui`            | 公开               | 桌面客户端、WebUI、打包与更新                   |
+| [dream-core](https://github.com/gaogg521/dream-core)                 | `dream-core`          | 公开               | 本地服务、HTTP / WebSocket API、SQLite 数据存储 |
+| [dream-engine](https://github.com/gaogg521/dream-engine)             | `dream-engine`        | 公开               | Agent 引擎、CLI / TUI、模型接入与工具调用       |
+| [one-work-content](https://github.com/gaogg521/one-work-content)     | `one-work-content`    | 公开               | 内容市场的官方技能与 MCP 资源                   |
+| [Dream-En](https://github.com/gaogg521/Dream-En)                     | `dream-en`            | 私有，需要授权访问 | 企业版管理后台                                  |
+| [dream-trial-broker](https://github.com/gaogg521/dream-trial-broker) | `dream-trial-broker`  | 私有，需要授权访问 | 体验额度、联网搜索、语音转写与远程访问鉴权      |
+| [onework-site](https://github.com/gaogg521/onework-site)             | `../website/1onework` | 私有，需要授权访问 | 官网、下载页与在线文档                          |
 
-下载全部公开源码并启动桌面端：
+以下路径均相对于工作区根目录（如 `D:/dream`）。下载公开源码并启动桌面端可执行以下命令。
 
 ```powershell
 git clone https://github.com/gaogg521/dream-ui.git
@@ -242,6 +245,14 @@ git clone https://github.com/gaogg521/dream-core.git
 git clone https://github.com/gaogg521/dream-engine.git
 git clone https://github.com/gaogg521/one-work-content.git
 cd dream-ui && bun install && bun run dev
+```
+
+如需补齐私有仓库，请使用已获授权的 GitHub 账号，在工作区根目录执行以下命令。
+
+```powershell
+git clone https://github.com/gaogg521/Dream-En.git dream-en
+git clone https://github.com/gaogg521/dream-trial-broker.git
+git clone https://github.com/gaogg521/onework-site.git ../website/1onework
 ```
 
 | 文档                                                         | 说明            |
