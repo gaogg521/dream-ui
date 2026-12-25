@@ -278,8 +278,8 @@
         "body": "目前設定無法建構服務商請求。請檢查憑證、區域、Base URL 和服務商專屬設定後再重試。"
       },
       "USER_LLM_PROVIDER_MODEL_NOT_FOUND": {
-        "title": "找不到所選模型",
-        "body": "服務商不識別目前模型名稱。請在設定中選擇可用模型後重試。"
+        "title": "所選模型無法使用",
+        "body": "請檢查模型名稱。若服務商已停用該模型，請切換模型後繼續。"
       },
       "USER_LLM_PROVIDER_RATE_LIMITED": {
         "title": "模型服務商觸發限流",
@@ -306,8 +306,8 @@
         "body": "所選服務商需要有效的計費、餘額或額度後才能完成請求。請處理後重試。"
       },
       "USER_LLM_PROVIDER_QUOTA_EXHAUSTED": {
-        "title": "體驗額度已用完",
-        "body": "這個模型的可用額度已經用完了。你可以儲值繼續使用，或在設定裡換一個自己的模型服務。"
+        "title": "模型額度已用完",
+        "body": "請在額度恢復後重試，或切換到其他可用模型。"
       },
       "USER_LLM_PROVIDER_UNSUPPORTED_MODEL": {
         "title": "模型不支援本次請求",

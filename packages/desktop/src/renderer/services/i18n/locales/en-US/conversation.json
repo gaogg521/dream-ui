@@ -278,8 +278,8 @@
         "body": "The provider request could not be built from the current settings. Check credentials, region, Base URL, and provider-specific configuration before retrying."
       },
       "USER_LLM_PROVIDER_MODEL_NOT_FOUND": {
-        "title": "The selected model was not found",
-        "body": "The provider does not recognize this model name. Choose an available model from settings and retry."
+        "title": "Selected model unavailable",
+        "body": "Check the model name. If the provider has retired it, switch models to continue."
       },
       "USER_LLM_PROVIDER_RATE_LIMITED": {
         "title": "Model provider rate limit reached",
@@ -306,8 +306,8 @@
         "body": "The selected provider needs active billing, credits, or quota before it can complete this request."
       },
       "USER_LLM_PROVIDER_QUOTA_EXHAUSTED": {
-        "title": "Model allowance used up",
-        "body": "This model key has spent its allowance. Top up to keep going, or switch to your own model provider in Settings."
+        "title": "Model quota exhausted",
+        "body": "Retry when the quota resets or switch to another available model."
       },
       "USER_LLM_PROVIDER_UNSUPPORTED_MODEL": {
         "title": "Model does not support this request",
