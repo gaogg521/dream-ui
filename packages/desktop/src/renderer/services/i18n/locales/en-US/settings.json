@@ -2178,7 +2178,7 @@
     "autoReconnected": "The company server is back. Reconnected automatically.",
     "leaveEnterprise": "Leave enterprise"
   },
-  "bridges.title": "CLI bridges",
+  "bridges.title": "Super Bridge",
   "bridges.description": "Let Codex CLI and Claude Code use the models you configure here instead of their own default accounts.",
   "codexBridge.title": "Codex Bridge",
   "codexBridge.description": "Let the external Codex CLI use one of your own configured models instead of its default OpenAI/ChatGPT account, by routing its requests through this app's local compatibility bridge.",
@@ -3461,6 +3461,8 @@
     "title": "Tool-call boundary",
     "description": "Rules this machine applies to commands the agent runs. Only URLs carrying a scheme (https://…) are inspected — a bare hostname in a command is not checked. A company policy, where one is synced, is applied first and cannot be relaxed here.",
     "enforcementLimit": "Refusal needs the agent to ask permission for the call. A session whose mode approves tools automatically never asks, so these rules cannot stop it — they still record what it reached.",
+    "blockedHostsLabel": "Blocked hosts or domains",
+    "blockedHostsHint": "No hosts are blocked by default. Entries include subdomains. Other restrictions still apply.",
     "allowedHostsLabel": "Allowed hosts",
     "allowedHostsAdd": "Add",
     "allowedHostsHint": "Hosts the agent may reach. A host covers everything under it: bilibili.com also covers member.bilibili.com. Leave empty for no host restriction.",

@@ -1717,6 +1717,8 @@ export type DlpEventEntry = {
  * cannot be told apart from `config.release.json` without guessing at TLDs.
  */
 export type LocalToolPolicyPayload = {
+  /** Absent on older Core versions that only support allowlists. */
+  blockedHosts?: string[];
   allowedHosts: string[];
   blockedCommandPatterns: string[];
 };

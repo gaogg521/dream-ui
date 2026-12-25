@@ -331,3 +331,26 @@
 .sider-type-sub {
   font-size: 11.33px;
 }
+
+/* Match the settings navigation and body without changing chat history or code. */
+.settings-sider,
+.settings-content {
+  --settings-body-size: calc(var(--app-font-size, 14px) - 1px);
+  font-size: var(--settings-body-size);
+}
+.settings-sider .settings-sider__item-label,
+.settings-content
+  :is(
+    .text-14px,
+    .text-13px,
+    .arco-tabs-header-title,
+    .arco-btn-size-default,
+    .arco-input-size-default,
+    .arco-select-size-default .arco-select-view,
+    .arco-form-label-item label,
+    .arco-table-td,
+    .arco-table-th,
+    .arco-typography.text-14px
+  ) {
+  font-size: var(--settings-body-size);
+}

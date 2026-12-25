@@ -5101,6 +5101,8 @@ export type I18nKey =
   | 'settings.toolBoundary.allowedHostsAdd'
   | 'settings.toolBoundary.allowedHostsHint'
   | 'settings.toolBoundary.allowedHostsLabel'
+  | 'settings.toolBoundary.blockedHostsHint'
+  | 'settings.toolBoundary.blockedHostsLabel'
   | 'settings.toolBoundary.blockedPatternsAdd'
   | 'settings.toolBoundary.blockedPatternsHint'
   | 'settings.toolBoundary.blockedPatternsLabel'

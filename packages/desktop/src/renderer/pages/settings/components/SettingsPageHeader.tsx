@@ -82,7 +82,7 @@ const SettingsPageHeader: React.FC<SettingsPageHeaderProps> = ({
           isMobile ? 'flex flex-col items-stretch' : 'flex items-center justify-between'
         )}
       >
-        <h1 className='m-0 min-w-0 flex-1 text-22px md:text-24px font-bold leading-[1.2] text-t-primary'>{title}</h1>
+        <h1 className='m-0 min-w-0 flex-1 text-18px md:text-20px font-bold leading-[1.2] text-t-primary'>{title}</h1>
         {actions ? (
           <div
             className={classNames(

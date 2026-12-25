@@ -2,34 +2,8 @@
  * Copyright 2026 One Work
  */
 
-/**
- * The rules this machine's own user sets for what the agent's commands may do.
- *
- * Why this exists at all: the enforcement point has been compiled into the
- * personal build for a while — every ACP permission request runs through a
- * gate that sees the command text, whether it reaches the network, and whether
- * it is a terminal tool. But the only thing that could ever put a rule into
- * that gate was an enterprise policy sync. A standalone install therefore ran
- * with an empty policy forever, which reads from the outside as "this product
- * has no tool-call boundary at all". The capability was there; nobody could
- * get to it. (Same shape as `WebSearchProviderConfig` in this directory.)
- *
- * Two fields, because they answer two different questions:
- *
- * - **Allowed hosts** is an allowlist, the only one here. A blocklist cannot
- *   express "this machine only talks to bilibili.com" — you would have to
- *   enumerate the internet. Leaving it empty means no host restriction; it has
- *   to be opt-in, or every existing install would lose the network the moment
- *   it upgraded.
- * - **Blocked command text** is the familiar blocklist, in the user's own
- *   words, kept separate from the company's list so a sync cannot drop it.
- *
- * The stated limit is in the UI, not only in a doc: only URLs carrying a scheme
- * are inspected. A bare `member.bilibili.com` in a shell line cannot be told
- * apart from `config.release.json` without guessing at TLDs, and a guardrail
- * that refuses a command because it mentioned a filename is worse than one
- * whose blind spot is written down.
- */
+// The local blocklist narrows any existing allowlist. Older Core versions
+// omit blockedHosts, so they must keep the original allowlist editor.
 
 import './toolSettings.css';
 import { IconSafe, IconInfoCircle, IconLink, IconStop } from '@arco-design/web-react/icon';
@@ -104,6 +78,9 @@ const ListEditor: React.FC<ListEditorProps> = ({ icon, label, addLabel, hint, pl
 const ToolBoundaryPanel: React.FC = () => {
   const { t } = useTranslation();
   const [allowedHosts, setAllowedHosts] = useState<string[]>([]);
+  const [blockedHosts, setBlockedHosts] = useState<string[]>();
+  const [showAllowlist, setShowAllowlist] = useState(false);
+  const [ready, setReady] = useState(false);
   const [blockedPatterns, setBlockedPatterns] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -122,12 +99,17 @@ const ToolBoundaryPanel: React.FC = () => {
     void read()
       .then((policy) => {
         if (cancelled || !policy) return;
-        setAllowedHosts(normalizeEntries(policy.allowedHosts ?? []));
+        const allowed = normalizeEntries(policy.allowedHosts ?? []);
+        const supportsExclusions = Array.isArray(policy.blockedHosts);
+        setBlockedHosts(supportsExclusions ? normalizeEntries(policy.blockedHosts ?? []) : undefined);
+        setShowAllowlist(!supportsExclusions || allowed.length > 0);
+        setAllowedHosts(allowed);
+        setReady(true);
         setBlockedPatterns(normalizeEntries(policy.blockedCommandPatterns ?? []));
       })
       .catch(() => {
-        // A policy that cannot be read is shown as empty rather than as an
-        // error wall: the fields are still editable, and saving overwrites.
+        // Never overwrite unreadable policy data with an empty form.
+        if (!cancelled) setReady(false);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -141,20 +123,28 @@ const ToolBoundaryPanel: React.FC = () => {
     setSaving(true);
     try {
       const saved = await ipcBridge.mode.setLocalToolPolicy.invoke({
+        ...(blockedHosts !== undefined && { blockedHosts: normalizeEntries(blockedHosts) }),
         allowedHosts: normalizeEntries(allowedHosts),
         blockedCommandPatterns: normalizeEntries(blockedPatterns),
       });
-      if (saved) {
-        setAllowedHosts(normalizeEntries(saved.allowedHosts ?? []));
-        setBlockedPatterns(normalizeEntries(saved.blockedCommandPatterns ?? []));
+      if (!saved || (blockedHosts !== undefined && !Array.isArray(saved.blockedHosts))) {
+        Message.error(t('settings.toolBoundary.saveFailed'));
+        return;
       }
+      if (blockedHosts !== undefined) setBlockedHosts(normalizeEntries(saved.blockedHosts ?? []));
+      setShowAllowlist(blockedHosts === undefined || saved.allowedHosts.length > 0);
+
+      setAllowedHosts(normalizeEntries(saved.allowedHosts ?? []));
+      setBlockedPatterns(normalizeEntries(saved.blockedCommandPatterns ?? []));
       Message.success(t('settings.toolBoundary.saved'));
     } catch {
       Message.error(t('settings.toolBoundary.saveFailed'));
     } finally {
       setSaving(false);
     }
-  }, [allowedHosts, blockedPatterns, t]);
+  }, [allowedHosts, blockedHosts, blockedPatterns, t]);
+
+  if (!loading && !ready) return null;
 
   return (
     <section className='tool-settings-card'>
@@ -170,15 +160,28 @@ const ToolBoundaryPanel: React.FC = () => {
         {t('settings.toolBoundary.enforcementLimit')}
       </aside>
       <div className='tool-settings-fields'>
-        <ListEditor
-          icon={<IconLink />}
-          label={t('settings.toolBoundary.allowedHostsLabel')}
-          addLabel={t('settings.toolBoundary.allowedHostsAdd')}
-          hint={t('settings.toolBoundary.allowedHostsHint')}
-          placeholder='bilibili.com'
-          values={allowedHosts}
-          onChange={setAllowedHosts}
-        />
+        {blockedHosts !== undefined && (
+          <ListEditor
+            icon={<IconLink />}
+            label={t('settings.toolBoundary.blockedHostsLabel')}
+            addLabel={t('settings.toolBoundary.allowedHostsAdd')}
+            hint={t('settings.toolBoundary.blockedHostsHint')}
+            placeholder='example.com'
+            values={blockedHosts}
+            onChange={setBlockedHosts}
+          />
+        )}
+        {showAllowlist && (
+          <ListEditor
+            icon={<IconLink />}
+            label={t('settings.toolBoundary.allowedHostsLabel')}
+            addLabel={t('settings.toolBoundary.allowedHostsAdd')}
+            hint={t('settings.toolBoundary.allowedHostsHint')}
+            placeholder='bilibili.com'
+            values={allowedHosts}
+            onChange={setAllowedHosts}
+          />
+        )}
         <ListEditor
           icon={<IconStop />}
           label={t('settings.toolBoundary.blockedPatternsLabel')}
