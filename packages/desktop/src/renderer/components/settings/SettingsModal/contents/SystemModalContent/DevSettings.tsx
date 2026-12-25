@@ -2,6 +2,8 @@
  * Copyright 2026 One Work
  */
 
+import { IconCode } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../../SettingsSectionTitle';
 import { ipcBridge } from '@/common';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
 import { Alert, Button, Collapse, Message, Switch, Tooltip } from '@arco-design/web-react';
@@ -152,13 +154,13 @@ const DevSettings: React.FC = () => {
   return (
     <div className='space-y-12px'>
       {/* DevTools toggle */}
-      <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>
+      <div className='settings-section'>
         <PreferenceRow label={t('settings.devTools')}>
           <Button
             size='small'
             type={isDevToolsOpen ? 'primary' : 'secondary'}
             onClick={handleToggleDevTools}
-            className='shadow-md border-2 hover:shadow-lg transition-all'
+            className='rd-8px'
           >
             {isDevToolsOpen ? t('settings.closeDevTools') : t('settings.openDevTools')}
           </Button>
@@ -166,8 +168,8 @@ const DevSettings: React.FC = () => {
       </div>
 
       {/* CDP section */}
-      <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px space-y-12px'>
-        <div className='text-14px font-medium text-t-primary mb-8px'>{t('settings.cdp.title')}</div>
+      <div className='settings-section'>
+        <SettingsSectionTitle icon={<IconCode />}>{t('settings.cdp.title')}</SettingsSectionTitle>
         <div className='space-y-12px'>
           {/* CDP remote debugging toggle */}
           <PreferenceRow label={t('settings.cdp.enable')} description={t('settings.cdp.enableDesc')}>

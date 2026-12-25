@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "一般設定",
+    "conversation": "会話とファイル",
+    "directories": "作業とログのディレクトリ"
+  },
   "feedbackContactTitle": "QQ・メール",
   "title": "Settings",
   "skillsHub": {

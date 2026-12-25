@@ -2,6 +2,8 @@
  * Copyright 2026 One Work
  */
 
+import { IconStorage } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../../SettingsSectionTitle';
 import { ipcBridge } from '@/common';
 import { httpRequest } from '@/common/adapter/httpBridge';
 import { dialog, isNativeDialogAvailable } from '@/common/adapter/ipcBridge';
@@ -301,8 +303,8 @@ const BackupSection: React.FC = () => {
   if (!isNativeDialogAvailable()) return null;
 
   return (
-    <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>
-      <div className='text-14px font-medium text-t-primary mb-4px'>{t('settings.backup.title')}</div>
+    <div className='settings-section'>
+      <SettingsSectionTitle icon={<IconStorage />}>{t('settings.backup.title')}</SettingsSectionTitle>
       <div className='text-12px text-t-secondary mb-12px'>{t('settings.backup.description')}</div>
 
       <div className='flex flex-col gap-8px mb-12px'>
@@ -322,7 +324,7 @@ const BackupSection: React.FC = () => {
         <Alert type='info' content={t('settings.backup.attachmentsSlowWarning')} className='mb-12px' />
       )}
 
-      <div className='flex items-center gap-8px'>
+      <div className='flex flex-wrap items-center gap-8px'>
         <Button type='primary' size='small' loading={exporting} disabled={nothingSelected} onClick={handleExport}>
           {t('settings.backup.exportButton')}
         </Button>

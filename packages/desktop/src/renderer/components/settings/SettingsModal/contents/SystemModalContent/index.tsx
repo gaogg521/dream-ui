@@ -2,6 +2,8 @@
  * Copyright 2026 One Work
  */
 
+import { IconDesktop, IconMessage, IconFolder, IconNotification } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../../SettingsSectionTitle';
 import { ipcBridge } from '@/common';
 import type { IGpuStatus, IStartOnBootStatus } from '@/common/adapter/ipcBridge';
 import { configService } from '@/common/config/configService';
@@ -404,6 +406,8 @@ const SystemModalContent: React.FC = () => {
           },
         ]
       : []),
+  ];
+  const chatItems = [
     {
       key: 'promptTimeout',
       label: t('settings.promptTimeout'),
@@ -529,15 +533,26 @@ const SystemModalContent: React.FC = () => {
       {modalContextHolder}
 
       <DreamScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
-        <div className='space-y-16px'>
-          <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px space-y-12px'>
-            <div className='w-full flex flex-col divide-y divide-border-2'>
-              {preferenceItems.map((item) => (
-                <PreferenceRow key={item.key} label={item.label} description={item.description}>
-                  {item.component}
-                </PreferenceRow>
-              ))}
-            </div>
+        <div className='settings-section-list'>
+          <section className='settings-section'>
+            <SettingsSectionTitle icon={<IconDesktop />}>{t('settings.systemGroups.general')}</SettingsSectionTitle>
+            {preferenceItems.map((item) => (
+              <PreferenceRow key={item.key} label={item.label} description={item.description}>
+                {item.component}
+              </PreferenceRow>
+            ))}
+          </section>
+          <section className='settings-section'>
+            <SettingsSectionTitle icon={<IconMessage />}>
+              {t('settings.systemGroups.conversation')}
+            </SettingsSectionTitle>
+            {chatItems.map((item) => (
+              <PreferenceRow key={item.key} label={item.label} description={item.description}>
+                {item.component}
+              </PreferenceRow>
+            ))}
+          </section>
+          <div className='settings-section settings-notifications'>
             {/* Notification settings with collapsible sub-options */}
             <Collapse
               bordered={false}
@@ -557,7 +572,9 @@ const SystemModalContent: React.FC = () => {
                 showExpandIcon={false}
                 header={
                   <div className='flex flex-1 items-center justify-between w-full'>
-                    <span className='text-14px text-2 ms-12px'>{t('settings.notification')}</span>
+                    <SettingsSectionTitle icon={<IconNotification />}>
+                      {t('settings.notification')}
+                    </SettingsSectionTitle>
                     <Switch
                       checked={notificationEnabled}
                       onClick={(e) => e.stopPropagation()}
@@ -581,7 +598,10 @@ const SystemModalContent: React.FC = () => {
                 )}
               </Collapse.Item>
             </Collapse>
-            <Form form={form} layout='vertical' className='!mt-32px space-y-16px' onValuesChange={handleValuesChange}>
+          </div>
+          <div className='settings-section'>
+            <SettingsSectionTitle icon={<IconFolder />}>{t('settings.systemGroups.directories')}</SettingsSectionTitle>
+            <Form form={form} layout='vertical' className='settings-directories' onValuesChange={handleValuesChange}>
               <DirInputItem label={t('settings.workDir')} field='workDir' />
               <DirInputItem label={t('settings.logDir')} field='logDir' />
               {error && (

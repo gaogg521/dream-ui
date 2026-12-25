@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "تنظیمات عمومی",
+    "conversation": "گفتگوها و فایل‌ها",
+    "directories": "پوشه‌های کار و گزارش‌ها"
+  },
   "feedbackContactTitle": "QQ و ایمیل",
   "title": "تنظیمات",
   "skillsHub": {

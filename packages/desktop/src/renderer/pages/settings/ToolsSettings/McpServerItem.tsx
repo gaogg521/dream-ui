@@ -1,3 +1,4 @@
+import './toolSettings.css';
 import { Button, Input, Message } from '@arco-design/web-react';
 import { Down, Edit, Right } from '@icon-park/react';
 import useSWR from 'swr';
@@ -236,8 +237,9 @@ const McpServerItem: React.FC<McpServerItemProps> = ({
   return (
     <>
       <div
-        className='flex min-w-0 cursor-pointer items-center gap-4px rd-12px px-12px py-10px'
-        style={{ ...cardStyle, ...cardPosition }}
+        className='mcp-service-tile flex min-w-0 cursor-pointer items-center gap-4px rd-12px px-12px py-10px'
+        data-expanded={isCollapsed}
+        style={cardPosition}
         onClick={onToggleCollapse}
       >
         <Button

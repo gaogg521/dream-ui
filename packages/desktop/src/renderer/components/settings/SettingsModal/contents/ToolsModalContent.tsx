@@ -1,3 +1,5 @@
+import { IconTool, IconImage, IconVideoCamera, IconEmpty } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../SettingsSectionTitle';
 import McpActivationPanel from '@/renderer/pages/settings/ToolsSettings/McpActivationPanel';
 import ToolBoundaryPanel from '@/renderer/pages/settings/ToolsSettings/ToolBoundaryPanel';
 /**
@@ -9,7 +11,7 @@ import { mcpService } from '@/common/adapter/ipcBridge';
 import { type IMcpServer, BUILTIN_IMAGE_GEN_ID, BUILTIN_IMAGE_GEN_NAME } from '@/common/config/storage';
 import { applyCatalogOverridesJson } from '@/common/media/catalog';
 import { type DeclaredMediaModel, hasDeclaredMediaModel, listMediaModels } from '@/common/media/declaredModel';
-import { Divider, Dropdown, Form, Input, Menu, Message, Modal, Switch } from '@arco-design/web-react';
+import { Dropdown, Form, Input, Menu, Message, Modal, Switch } from '@arco-design/web-react';
 import { Down } from '@icon-park/react';
 import type { TFunction } from 'i18next';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -313,60 +315,61 @@ const ModalMcpManagementSection: React.FC<{
 
   return (
     <div className='flex flex-col gap-16px min-h-0'>
+      <section className='settings-section'>
+        <SettingsSectionTitle icon={<IconTool />} action={renderAddButton()}>
+          {t('settings.mcpSettings')}{' '}
+          <span className='settings-server-count'>{visibleMcpServers.length + extensionMcpServers.length}</span>
+        </SettingsSectionTitle>
+        <div className='flex-1 min-h-0'>
+          {visibleMcpServers.length === 0 && extensionMcpServers.length === 0 ? (
+            <div className='settings-services-empty'>
+              <IconEmpty aria-hidden='true' />
+              {t('settings.mcpNoServersFound')}
+            </div>
+          ) : (
+            <DreamScrollArea
+              className={classNames('max-h-360px', isPageMode && 'max-h-none')}
+              disableOverflow={isPageMode}
+            >
+              <McpServerGrid>
+                {visibleMcpServers.map((server) => (
+                  <McpServerItem
+                    key={server.id}
+                    server={server}
+                    isCollapsed={mcpCollapseKey[server.id] || false}
+                    isTestingConnection={testingServers[server.id] || false}
+                    oauthStatus={oauthStatus[server.id]}
+                    isLoggingIn={loggingIn[server.id]}
+                    onToggleCollapse={() => toggleServerCollapse(server.id)}
+                    onTestConnection={handleTestMcpConnection}
+                    onEditServer={showEditMcpModal}
+                    onDeleteServer={showDeleteConfirm}
+                    onOAuthLogin={handleOAuthLogin}
+                    onServerUpdated={(next) =>
+                      setMcpServers((prev) => prev.map((item) => (item.id === next.id ? next : item)))
+                    }
+                  />
+                ))}
+                {extensionMcpServers.map((server) => (
+                  <McpServerItem
+                    key={server.id}
+                    server={server}
+                    isCollapsed={mcpCollapseKey[server.id] || false}
+                    isTestingConnection={false}
+                    onToggleCollapse={() => toggleServerCollapse(server.id)}
+                    onTestConnection={handleTestMcpConnection}
+                    onEditServer={() => {}}
+                    onDeleteServer={() => {}}
+                    isReadOnly
+                  />
+                ))}
+              </McpServerGrid>
+            </DreamScrollArea>
+          )}
+        </div>
+      </section>
       <McpActivationPanel servers={mcpServers} onChanged={setMcpServers} />
       <ToolBoundaryPanel />
-      <div className='flex gap-8px items-center justify-between'>
-        <div className='text-14px text-t-primary'>{t('settings.mcpSettings')}</div>
-        <div>{renderAddButton()}</div>
-      </div>
-
-      <div className='flex-1 min-h-0'>
-        {visibleMcpServers.length === 0 && extensionMcpServers.length === 0 ? (
-          <div className='py-24px text-center text-t-secondary text-14px border border-dashed border-2 rd-12px'>
-            {t('settings.mcpNoServersFound')}
-          </div>
-        ) : (
-          <DreamScrollArea
-            className={classNames('max-h-360px', isPageMode && 'max-h-none')}
-            disableOverflow={isPageMode}
-          >
-            <McpServerGrid>
-              {visibleMcpServers.map((server) => (
-                <McpServerItem
-                  key={server.id}
-                  server={server}
-                  isCollapsed={mcpCollapseKey[server.id] || false}
-                  isTestingConnection={testingServers[server.id] || false}
-                  oauthStatus={oauthStatus[server.id]}
-                  isLoggingIn={loggingIn[server.id]}
-                  onToggleCollapse={() => toggleServerCollapse(server.id)}
-                  onTestConnection={handleTestMcpConnection}
-                  onEditServer={showEditMcpModal}
-                  onDeleteServer={showDeleteConfirm}
-                  onOAuthLogin={handleOAuthLogin}
-                  onServerUpdated={(next) =>
-                    setMcpServers((prev) => prev.map((item) => (item.id === next.id ? next : item)))
-                  }
-                />
-              ))}
-              {extensionMcpServers.map((server) => (
-                <McpServerItem
-                  key={server.id}
-                  server={server}
-                  isCollapsed={mcpCollapseKey[server.id] || false}
-                  isTestingConnection={false}
-                  onToggleCollapse={() => toggleServerCollapse(server.id)}
-                  onTestConnection={handleTestMcpConnection}
-                  onEditServer={() => {}}
-                  onDeleteServer={() => {}}
-                  isReadOnly
-                />
-              ))}
-            </McpServerGrid>
-          </DreamScrollArea>
-        )}
-      </div>
-
       <AddMcpServerModal
         visible={showMcpModal}
         server={editingMcpServer}
@@ -553,27 +556,17 @@ const ToolsModalContent: React.FC = () => {
 
       {/* Content Area */}
       <DreamScrollArea className='flex-1 min-h-0 pb-16px' disableOverflow={isPageMode}>
-        <div className='space-y-16px'>
-          {/* MCP 工具配置 */}
-          <div className='px-[12px] md:px-[32px] py-[24px] bg-2 rd-12px md:rd-16px flex flex-col min-h-0 border border-2'>
-            <div className='flex-1 min-h-0'>
-              <DreamScrollArea
-                className={classNames('h-full', isPageMode && 'overflow-visible')}
-                disableOverflow={isPageMode}
-              >
-                <ModalMcpManagementSection
-                  message={mcpMessage}
-                  mcpServers={mcpServers}
-                  extensionMcpServers={extensionMcpServers}
-                  setMcpServers={setMcpServers}
-                  saveMcpServers={saveMcpServers}
-                  isPageMode={isPageMode}
-                />
-              </DreamScrollArea>
-            </div>
-          </div>
+        <div className='settings-section-list'>
+          <ModalMcpManagementSection
+            message={mcpMessage}
+            mcpServers={mcpServers}
+            extensionMcpServers={extensionMcpServers}
+            setMcpServers={setMcpServers}
+            saveMcpServers={saveMcpServers}
+            isPageMode={isPageMode}
+          />
           {/* 图像生成 */}
-          <div className='px-[12px] md:px-[32px] py-[24px] bg-2 rd-12px md:rd-16px border border-2'>
+          <div className='settings-section settings-media'>
             <div className='flex items-center justify-between mb-16px'>
               {/* The switch governs the built-in MCP tool — whether the
                   assistant may generate images on its own during a turn. It has
@@ -582,7 +575,7 @@ const ToolsModalContent: React.FC = () => {
                   switch reads as an on/off for the whole feature, so the scope
                   is spelled out rather than left to be discovered. */}
               <div className='flex flex-col gap-2px min-w-0 pr-12px'>
-                <span className='text-14px text-t-primary'>{t('settings.imageGeneration')}</span>
+                <SettingsSectionTitle icon={<IconImage />}>{t('settings.imageGeneration')}</SettingsSectionTitle>
                 <span className='text-12px text-t-secondary'>{t('settings.imageGenerationSwitchHint')}</span>
               </div>
               <Switch
@@ -602,8 +595,6 @@ const ToolsModalContent: React.FC = () => {
                 onChange={handleImageGenerationToggle}
               />
             </div>
-
-            <Divider className='mt-0px mb-20px' />
 
             <Form layout={isMobile ? 'vertical' : 'horizontal'} labelAlign='left' className='space-y-12px'>
               <Form.Item
@@ -637,12 +628,10 @@ const ToolsModalContent: React.FC = () => {
             </Form>
           </div>
           {/* 视频生成 */}
-          <div className='px-[12px] md:px-[32px] py-[24px] bg-2 rd-12px md:rd-16px border border-2'>
+          <div className='settings-section settings-media'>
             <div className='flex items-center justify-between mb-16px'>
-              <span className='text-14px text-t-primary'>{t('settings.videoGeneration')}</span>
+              <SettingsSectionTitle icon={<IconVideoCamera />}>{t('settings.videoGeneration')}</SettingsSectionTitle>
             </div>
-
-            <Divider className='mt-0px mb-20px' />
 
             <Form layout={isMobile ? 'vertical' : 'horizontal'} labelAlign='left' className='space-y-12px'>
               <Form.Item

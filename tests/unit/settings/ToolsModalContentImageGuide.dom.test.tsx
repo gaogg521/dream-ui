@@ -125,6 +125,21 @@ describe('ToolsModalContent media sections', () => {
     cleanup();
   });
 
+  it('puts service management before rules and media settings', async () => {
+    render(
+      <MemoryRouter>
+        <ToolsModalContent />
+      </MemoryRouter>
+    );
+    await screen.findByText('settings.mcpNoServersFound');
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      expect.stringContaining('settings.mcpSettings'),
+      'settings.toolBoundary.title',
+      'settings.imageGeneration',
+      'settings.videoGeneration',
+    ]);
+  });
   it('shows the "declare a model" summary and a go-to-Models button, not a model dropdown', async () => {
     const navigateToTab = vi.fn();
     const { container } = render(

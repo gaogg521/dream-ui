@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "Genel",
+    "conversation": "Sohbetler ve dosyalar",
+    "directories": "Çalışma ve günlük dizinleri"
+  },
   "feedbackContactTitle": "QQ ve e-posta",
   "title": "Ayarlar",
   "skillsHub": {

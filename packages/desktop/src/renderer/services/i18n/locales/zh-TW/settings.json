@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "一般設定",
+    "conversation": "對話與檔案",
+    "directories": "工作與日誌目錄"
+  },
   "feedbackContactTitle": "QQ 與信箱",
   "title": "Settings",
   "skillsHub": {

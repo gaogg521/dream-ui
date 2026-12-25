@@ -2,6 +2,8 @@
  * Copyright 2026 One Work
  */
 
+import { IconRobot } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../../SettingsSectionTitle';
 import { ipcBridge } from '@/common';
 import { Alert, Button, Message, Switch } from '@arco-design/web-react';
 import React, { useState } from 'react';
@@ -72,8 +74,8 @@ const AgentBrowserControlSection: React.FC = () => {
   const needsRestart = !status.enabled && status.startupEnabled === false && checked === true;
 
   return (
-    <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>
-      <div className='text-14px font-medium text-t-primary mb-8px'>{t('settings.agentBrowser.title')}</div>
+    <div className='settings-section'>
+      <SettingsSectionTitle icon={<IconRobot />}>{t('settings.agentBrowser.title')}</SettingsSectionTitle>
       <PreferenceRow label={t('settings.agentBrowser.enable')} description={t('settings.agentBrowser.enableDesc')}>
         <Switch checked={checked} loading={switchLoading} onChange={handleToggle} />
       </PreferenceRow>

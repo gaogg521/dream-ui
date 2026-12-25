@@ -1,0 +1,168 @@
+.settings-section-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  container-type: inline-size;
+}
+.settings-section {
+  --section-accent: rgb(var(--arcoblue-6));
+  background: var(--bg-1, var(--color-bg-2));
+  color: var(--color-text-1);
+  border: 1px solid var(--border-base, var(--color-border-2));
+  border-radius: 16px;
+  box-shadow: 0 2px 5px rgb(20 45 90 / 3%);
+  padding: clamp(14px, 3%, 22px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-section-title {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+.settings-section-title:has(.settings-section-action) {
+  flex-wrap: wrap;
+}
+.settings-section-title > span {
+  color: var(--section-accent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  width: 34px;
+  flex: none;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 19px;
+}
+.settings-section-title h3 {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 0;
+  flex: 1 1 auto;
+}
+.settings-section-action {
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+.settings-section > .settings-section-title {
+  margin-bottom: 14px;
+}
+.settings-section .settings-preference {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 0;
+}
+.settings-preference + .settings-preference {
+  border-top: 1px solid var(--color-border-1);
+}
+.settings-section .settings-preference:last-child {
+  padding-bottom: 0;
+}
+.settings-section .settings-preference:first-child {
+  padding-top: 0;
+}
+.settings-preference-control {
+  flex: none;
+  max-width: 100%;
+}
+.settings-preference-control > * {
+  max-width: 100%;
+}
+.settings-section :is(.arco-select-view, .arco-input-wrapper, .arco-textarea, .arco-btn) {
+  border-radius: 9px;
+}
+.settings-notifications .arco-collapse-item-header {
+  background: transparent;
+  padding-block: 0;
+}
+.settings-notifications .arco-collapse-item-content {
+  background: transparent;
+}
+.settings-directories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+}
+.settings-directories > .arco-form-item {
+  min-width: 0;
+  margin-bottom: 0;
+}
+.settings-directories > .arco-alert {
+  grid-column: 1/-1;
+}
+.settings-services-empty {
+  display: grid;
+  justify-items: center;
+  padding: 26px 12px;
+  gap: 10px;
+  background: var(--color-fill-1);
+  border-radius: 12px;
+  color: var(--color-text-2);
+  font-size: 14px;
+}
+.settings-services-empty svg {
+  color: var(--color-text-3);
+  font-size: 30px;
+}
+.settings-server-count {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--color-fill-2);
+  color: var(--color-text-2);
+  font-size: 12px;
+  vertical-align: middle;
+}
+.settings-media .arco-form-item:last-child {
+  margin-bottom: 0;
+}
+.settings-media .arco-form-item-control-children > div {
+  width: 100%;
+  min-width: 0;
+}
+@container (max-width:530px) {
+  .settings-preference:has(.arco-select, .arco-input-number) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .settings-preference-control :is(.arco-select, .arco-input-number) {
+    width: 100% !important;
+  }
+  .settings-section-action {
+    margin-inline-start: 0;
+  }
+}
+.settings-notifications .arco-collapse-item-header-title {
+  flex: 1;
+  min-width: 0;
+}
+.settings-notifications .arco-collapse-item-header-title > div {
+  gap: 12px;
+}
+.settings-section > .settings-section-title + .settings-preference {
+  padding-top: 2px;
+}
+.settings-section .arco-input-number .arco-input-inner-wrapper {
+  border-radius: 9px;
+}
+.settings-section .arco-switch {
+  flex-shrink: 0;
+}
+@container (max-width:530px) {
+  .settings-section .arco-form-horizontal .arco-form-item {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+  }
+  .settings-section .arco-form-horizontal .arco-form-item > :is(.arco-form-label-item, .arco-form-item-wrapper) {
+    flex: auto;
+    width: 100%;
+    max-width: 100%;
+    text-align: start;
+  }
+}

@@ -162,6 +162,13 @@ describe('SystemModalContent directory settings', () => {
     showOpenMock.mockResolvedValue(['/new-logs']);
   });
 
+  it('groups system controls by purpose', async () => {
+    renderContent();
+    await screen.findByText('/logs');
+    for (const group of ['general', 'conversation', 'directories']) {
+      expect(screen.getByRole('heading', { name: `settings.systemGroups.${group}` })).toBeVisible();
+    }
+  });
   it('persists a selected log directory and restarts with the updated directory config', async () => {
     const user = userEvent.setup();
     const { container } = renderContent();

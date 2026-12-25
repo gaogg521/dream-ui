@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "Общие настройки",
+    "conversation": "Диалоги и файлы",
+    "directories": "Рабочий каталог и папка журналов"
+  },
   "feedbackContactTitle": "QQ и почта",
   "title": "Настройки",
   "skillsHub": {

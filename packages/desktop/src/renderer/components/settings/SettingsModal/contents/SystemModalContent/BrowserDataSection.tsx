@@ -2,6 +2,8 @@
  * Copyright 2026 One Work
  */
 
+import { IconHistory } from '@arco-design/web-react/icon';
+import SettingsSectionTitle from '../../SettingsSectionTitle';
 import { ipcBridge } from '@/common';
 import { notifyManualRestartRequired } from '@/renderer/utils/appRestart';
 import { Alert, Button, Message, Modal, Select, Switch } from '@arco-design/web-react';
@@ -99,8 +101,8 @@ const BrowserDataSection: React.FC = () => {
   }, [t]);
 
   return (
-    <div className='px-[12px] md:px-[32px] py-16px bg-2 rd-16px'>
-      <div className='text-14px font-medium text-t-primary mb-8px'>{t('settings.browserData.title')}</div>
+    <div className='settings-section'>
+      <SettingsSectionTitle icon={<IconHistory />}>{t('settings.browserData.title')}</SettingsSectionTitle>
 
       <PreferenceRow
         label={t('settings.browserData.agentControlLabel')}

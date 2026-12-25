@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "일반 설정",
+    "conversation": "대화 및 파일",
+    "directories": "작업 및 로그 디렉터리"
+  },
   "feedbackContactTitle": "QQ 및 이메일",
   "title": "설정",
   "skillsHub": {

@@ -1,4 +1,9 @@
 {
+  "systemGroups": {
+    "general": "Geral",
+    "conversation": "Conversas e arquivos",
+    "directories": "Diretórios de trabalho e de logs"
+  },
   "feedbackContactTitle": "QQ e e-mail",
   "title": "Configurações",
   "skillsHub": {
