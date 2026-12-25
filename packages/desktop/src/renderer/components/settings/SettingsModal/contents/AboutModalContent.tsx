@@ -2,8 +2,19 @@
  * Copyright 2026 One Work
  */
 
-import { Divider, Typography, Button, Message } from '@arco-design/web-react';
-import { Github, Right } from '@icon-park/react';
+import { Button, Message } from '@arco-design/web-react';
+import {
+  IconBook,
+  IconHistory,
+  IconMessage,
+  IconEmail,
+  IconLink,
+  IconGithub,
+  IconLaunch,
+} from '@arco-design/web-react/icon';
+import oneWorkLogo from '@renderer/assets/icons/onework-logo.png';
+import SettingsSectionTitle from '../SettingsSectionTitle';
+import FeedbackReportModal from './FeedbackReportModal';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import classNames from 'classnames';
@@ -54,6 +65,7 @@ const AboutModalContent: React.FC = () => {
   const isPageMode = viewMode === 'page';
   const isElectron = isElectronDesktop();
 
+  const [showFeedback, setShowFeedback] = useState(false);
   const [showWeChatModal, setShowWeChatModal] = useState(false);
   const [updateReadyState, setLocalUpdateReadyState] = useState<UpdateReadyState>(() => getUpdateReadyState());
   const [checking, setChecking] = useState(false);
@@ -116,110 +128,73 @@ const AboutModalContent: React.FC = () => {
     {
       title: t('settings.helpDocumentation'),
       url: ABOUT_HELP_DOCS_URL,
-      icon: <Right theme='outline' size='16' className='rtl-mirror' />,
+      icon: <IconBook />,
     },
     {
       title: t('settings.updateLog'),
       url: ABOUT_UPDATE_LOG_URL,
-      icon: <Right theme='outline' size='16' className='rtl-mirror' />,
+      icon: <IconHistory />,
     },
     {
       title: t('settings.bugReport'),
-      onClick: () => setShowWeChatModal(true),
-      icon: <Right theme='outline' size='16' className='rtl-mirror' />,
+      onClick: () => setShowFeedback(true),
+      icon: <IconMessage />,
     },
     {
       title: t('settings.contactMe'),
       onClick: () => setShowWeChatModal(true),
-      icon: <Right theme='outline' size='16' className='rtl-mirror' />,
+      icon: <IconEmail />,
     },
     {
       title: t('settings.officialWebsite'),
       url: ABOUT_OFFICIAL_WEBSITE_URL,
-      icon: <Right theme='outline' size='16' className='rtl-mirror' />,
+      icon: <IconLink />,
     },
+    { title: 'GitHub', url: ABOUT_GITHUB_REPO_URL, icon: <IconGithub /> },
   ];
 
   return (
-    <div className='flex flex-col h-full w-full'>
-      {/* Content Area */}
-      <div
-        className={classNames(
-          'flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-24px',
-          isPageMode && 'px-0 overflow-visible'
-        )}
-      >
-        <div className='flex flex-col max-w-500px mx-auto'>
-          {/* App Info Section */}
-          <div className='flex flex-col items-center pb-24px'>
-            <Typography.Title heading={3} className='text-24px font-bold text-t-primary mb-8px'>
-              One Work
-            </Typography.Title>
-            <Typography.Text className='text-14px text-t-secondary mb-12px text-center'>
-              {t('settings.appDescription')}
-            </Typography.Text>
-            <div className='flex items-center justify-center gap-8px mb-16px'>
-              <span className='px-10px py-4px rd-6px text-13px bg-fill-2 text-t-primary font-500'>
-                v{__APP_VERSION__}
-              </span>
-              <div
-                className='text-t-primary cursor-pointer hover:text-t-secondary transition-colors p-4px'
-                onClick={() =>
-                  openLink(ABOUT_GITHUB_REPO_URL).catch((error) => console.error('Failed to open link:', error))
-                }
+    <div className={classNames(!isPageMode && 'h-full overflow-y-auto px-24px pb-16px')}>
+      <section className='settings-section settings-product'>
+        <SettingsSectionTitle
+          icon={<img src={oneWorkLogo} alt='' width={32} height={32} />}
+          action={
+            isElectron && (
+              <Button
+                type='primary'
+                className='settings-product-update'
+                loading={checking || updateReadyState.preparing}
+                disabled={updateReadyState.preparing}
+                onClick={() => void checkUpdate()}
               >
-                <Github theme='outline' size='20' />
-              </div>
-            </div>
-
-            {/* Check Update Section */}
-            {isElectron && (
-              <div className='flex flex-col items-center gap-12px w-full max-w-300px bg-fill-2 p-16px rounded-lg'>
-                <Button
-                  type='primary'
-                  long
-                  loading={checking || updateReadyState.preparing}
-                  disabled={updateReadyState.preparing}
-                  onClick={() => void checkUpdate()}
-                >
-                  {updateReadyState.preparing
-                    ? t('update.preparingInstall')
-                    : updateReadyState.ready
-                      ? t('settings.updateReadyInstall', { version: updateReadyState.version })
-                      : checking
-                        ? t('settings.checkingForUpdates')
-                        : t('settings.checkForUpdates')}
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Divider */}
-          <Divider className='my-16px' />
-
-          {/* Links Section */}
-          <div className='flex flex-col gap-4px pt-8px'>
-            {linkItems.map((item, index) => (
-              <div
-                key={index}
-                className='flex items-center justify-between px-16px py-12px rd-8px hover:bg-fill-2 transition-all cursor-pointer group'
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if ('url' in item) {
-                    openLink(item.url).catch((error) => console.error('Failed to open link:', error));
-                  } else {
-                    item.onClick();
-                  }
-                }}
-              >
-                <Typography.Text className='text-14px text-t-primary'>{item.title}</Typography.Text>
-                <div className='text-t-secondary group-hover:text-t-primary transition-colors'>{item.icon}</div>
-              </div>
-            ))}
-          </div>
+                {updateReadyState.preparing
+                  ? t('update.preparingInstall')
+                  : updateReadyState.ready
+                    ? t('settings.updateReadyInstall', { version: updateReadyState.version })
+                    : checking
+                      ? t('settings.checkingForUpdates')
+                      : t('settings.checkForUpdates')}
+              </Button>
+            )
+          }
+        >
+          One Work <span className='settings-product-version'>v{__APP_VERSION__}</span>
+        </SettingsSectionTitle>
+        <div className='settings-product-links'>
+          {linkItems.map((item) => (
+            <button
+              type='button'
+              key={item.title}
+              onClick={() => (item.url !== undefined ? void openLink(item.url) : item.onClick())}
+            >
+              {item.icon}
+              <span>{item.title}</span>
+              {item.url && <IconLaunch aria-hidden='true' />}
+            </button>
+          ))}
         </div>
-      </div>
+      </section>
+      {showFeedback && <FeedbackReportModal visible onCancel={() => setShowFeedback(false)} />}
       <WeChatContactModal visible={showWeChatModal} onCancel={() => setShowWeChatModal(false)} />
     </div>
   );

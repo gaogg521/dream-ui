@@ -37,7 +37,7 @@ const SystemSettings: React.FC = () => {
     <SettingsPageWrapper>
       <div className='flex flex-col'>
         <SystemModalContent />
-        <div id={ABOUT_SECTION_ID} ref={aboutRef} className='mt-8px border-t border-2 pt-8px'>
+        <div id={ABOUT_SECTION_ID} ref={aboutRef} className='scroll-mt-16px'>
           <AboutModalContent />
         </div>
       </div>

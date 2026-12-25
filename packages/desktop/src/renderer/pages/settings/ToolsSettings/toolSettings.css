@@ -8,7 +8,7 @@
   padding: clamp(14px, 3%, 22px);
   border: 1px solid var(--border-base, var(--color-border-2));
   border-radius: 16px;
-  background: var(--bg-1, var(--color-bg-2));
+  background: var(--dialog-fill-0, var(--color-bg-2));
   color: var(--color-text-1);
   box-shadow: 0 2px 5px rgb(20 45 90 / 3%);
   overflow-wrap: anywhere;
@@ -31,7 +31,7 @@
 .tool-settings-count {
   display: grid;
   place-items: center;
-  color: var(--tool-accent);
+  color: var(--brand, var(--tool-accent));
   background: color-mix(in srgb, currentColor 9%, transparent);
   border-radius: 10px;
 }
@@ -87,7 +87,7 @@
   font-weight: 600;
 }
 .tool-settings-field strong svg {
-  color: var(--tool-accent);
+  color: var(--brand, var(--tool-accent));
   font-size: 16px;
 }
 .tool-settings-field:last-child strong svg {
@@ -128,7 +128,7 @@
   min-height: 38px;
 }
 .tool-settings-card :is(.arco-input:focus, .arco-select-focused .arco-select-view) {
-  border-color: var(--tool-accent);
+  border-color: var(--brand, var(--tool-accent));
 }
 .tool-settings-card .arco-btn {
   border-radius: 9px;

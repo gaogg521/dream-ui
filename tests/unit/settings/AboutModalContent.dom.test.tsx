@@ -78,7 +78,7 @@ vi.mock('@/renderer/components/settings/SettingsModal/settingsViewContext', () =
 }));
 
 vi.mock('@/renderer/components/settings/SettingsModal/contents/FeedbackReportModal', () => ({
-  default: () => null,
+  default: () => <div role='dialog' aria-label='feedback' />,
 }));
 
 import AboutModalContent from '@/renderer/components/settings/SettingsModal/contents/AboutModalContent';
@@ -100,6 +100,27 @@ describe('AboutModalContent update ready state', () => {
     cleanup();
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('groups the version and keyboard-accessible support actions in one section', () => {
+    render(<AboutModalContent />);
+    expect(screen.getByRole('heading', { name: /One Work.*v2.1.13/ })).toBeInTheDocument();
+    for (const name of [
+      'GitHub',
+      'settings.bugReport',
+      'settings.contactMe',
+      'settings.helpDocumentation',
+      'settings.updateLog',
+      'settings.officialWebsite',
+    ]) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('opens the feedback channels from the feedback shortcut', () => {
+    render(<AboutModalContent />);
+    fireEvent.click(screen.getByRole('button', { name: 'settings.bugReport' }));
+    expect(screen.getByRole('dialog', { name: 'feedback' })).toBeInTheDocument();
   });
 
   it('replaces check update with ready-to-install when an update package is ready', async () => {
