@@ -113,11 +113,7 @@ vi.mock('@arco-design/web-react', async () => {
       );
     }
     const open = () => onVisibleChange?.(true);
-    return trigger === 'click' ? (
-      <span onClick={open}>{children}</span>
-    ) : (
-      <span onMouseEnter={open}>{children}</span>
-    );
+    return trigger === 'click' ? <span onClick={open}>{children}</span> : <span onMouseEnter={open}>{children}</span>;
   };
   const Button = ({ icon, children, ...rest }: { icon?: React.ReactNode; children?: React.ReactNode }) => (
     <button type='button' {...rest}>
