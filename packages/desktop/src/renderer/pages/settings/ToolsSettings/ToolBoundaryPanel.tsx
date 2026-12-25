@@ -31,7 +31,9 @@
  * whose blind spot is written down.
  */
 
-import { Button, Input, Message, Tag, Typography } from '@arco-design/web-react';
+import './toolSettings.css';
+import { IconSafe, IconInfoCircle, IconLink, IconStop } from '@arco-design/web-react/icon';
+import { Button, Input, Message, Tag } from '@arco-design/web-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ipcBridge } from '@/common';
@@ -51,6 +53,7 @@ function normalizeEntries(entries: string[]): string[] {
 
 type ListEditorProps = {
   /** What the field is — the heading above it. */
+  icon: React.ReactNode;
   label: string;
   /** What the add button says. Separate from `label`: a heading that reads
    *  "Add host" tells the reader nothing about what the list holds. */
@@ -64,7 +67,7 @@ type ListEditorProps = {
 /** A labelled tag list with one add field. Arco's `InputTag` would do most of
  *  this, but it commits on blur as well as on Enter, which silently turns a
  *  half-typed hostname into a rule. */
-const ListEditor: React.FC<ListEditorProps> = ({ label, addLabel, hint, placeholder, values, onChange }) => {
+const ListEditor: React.FC<ListEditorProps> = ({ icon, label, addLabel, hint, placeholder, values, onChange }) => {
   const [draft, setDraft] = useState('');
 
   const add = () => {
@@ -75,16 +78,19 @@ const ListEditor: React.FC<ListEditorProps> = ({ label, addLabel, hint, placehol
   };
 
   return (
-    <div className='mb-16px'>
-      <div className='text-14px font-medium text-t-primary mb-4px'>{label}</div>
-      <div className='text-12px text-t-tertiary mb-8px'>{hint}</div>
-      <div className='flex gap-8px mb-8px'>
-        <Input value={draft} placeholder={placeholder} onChange={setDraft} onPressEnter={add} style={{ flex: 1 }} />
+    <div className='tool-settings-field'>
+      <strong>
+        {icon}
+        {label}
+      </strong>
+      <p>{hint}</p>
+      <div className='tool-settings-entry'>
+        <Input aria-label={label} value={draft} placeholder={placeholder} onChange={setDraft} onPressEnter={add} />
         <Button type='secondary' onClick={add} disabled={!draft.trim()}>
           {addLabel}
         </Button>
       </div>
-      <div className='flex flex-wrap gap-6px'>
+      <div className='tool-settings-tags'>
         {values.map((value) => (
           <Tag key={value} closable onClose={() => onChange(values.filter((entry) => entry !== value))}>
             {value}
@@ -151,40 +157,44 @@ const ToolBoundaryPanel: React.FC = () => {
   }, [allowedHosts, blockedPatterns, t]);
 
   return (
-    <div className='mb-24px'>
-      <Typography.Title heading={6} style={{ marginTop: 0 }}>
-        {t('settings.toolBoundary.title')}
-      </Typography.Title>
-      <div className='text-12px text-t-tertiary mb-8px'>{t('settings.toolBoundary.description')}</div>
-      {/* Said on the panel, not only in the docs: a guardrail whose reach is
-       *  narrower than it looks is worse than none, because the member stops
-       *  watching. Refusal rides on `session/request_permission`, and a
-       *  session whose mode auto-approves tools never sends one. */}
-      <div className='mb-16px rounded-6px bg-fill-2 px-10px py-6px text-12px lh-18px text-t-secondary'>
+    <section className='tool-settings-card'>
+      <header>
+        <span className='tool-settings-icon'>
+          <IconSafe />
+        </span>
+        <h3>{t('settings.toolBoundary.title')}</h3>
+      </header>
+      <p>{t('settings.toolBoundary.description')}</p>
+      <aside>
+        <IconInfoCircle />
         {t('settings.toolBoundary.enforcementLimit')}
+      </aside>
+      <div className='tool-settings-fields'>
+        <ListEditor
+          icon={<IconLink />}
+          label={t('settings.toolBoundary.allowedHostsLabel')}
+          addLabel={t('settings.toolBoundary.allowedHostsAdd')}
+          hint={t('settings.toolBoundary.allowedHostsHint')}
+          placeholder='bilibili.com'
+          values={allowedHosts}
+          onChange={setAllowedHosts}
+        />
+        <ListEditor
+          icon={<IconStop />}
+          label={t('settings.toolBoundary.blockedPatternsLabel')}
+          addLabel={t('settings.toolBoundary.blockedPatternsAdd')}
+          hint={t('settings.toolBoundary.blockedPatternsHint')}
+          placeholder='rm -rf'
+          values={blockedPatterns}
+          onChange={setBlockedPatterns}
+        />
       </div>
-
-      <ListEditor
-        label={t('settings.toolBoundary.allowedHostsLabel')}
-        addLabel={t('settings.toolBoundary.allowedHostsAdd')}
-        hint={t('settings.toolBoundary.allowedHostsHint')}
-        placeholder='bilibili.com'
-        values={allowedHosts}
-        onChange={setAllowedHosts}
-      />
-      <ListEditor
-        label={t('settings.toolBoundary.blockedPatternsLabel')}
-        addLabel={t('settings.toolBoundary.blockedPatternsAdd')}
-        hint={t('settings.toolBoundary.blockedPatternsHint')}
-        placeholder='rm -rf'
-        values={blockedPatterns}
-        onChange={setBlockedPatterns}
-      />
-
-      <Button type='primary' loading={saving} disabled={loading} onClick={() => void save()}>
-        {t('settings.toolBoundary.save')}
-      </Button>
-    </div>
+      <footer>
+        <Button type='primary' loading={saving} disabled={loading} onClick={() => void save()}>
+          {t('settings.toolBoundary.save')}
+        </Button>
+      </footer>
+    </section>
   );
 };
 

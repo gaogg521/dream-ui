@@ -1,0 +1,152 @@
+.tool-settings-card {
+  --tool-accent: rgb(var(--arcoblue-6, 22, 93, 255));
+  display: grid;
+  flex: none;
+  gap: 14px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(14px, 3%, 22px);
+  border: 1px solid var(--border-base, var(--color-border-2));
+  border-radius: 16px;
+  background: var(--bg-1, var(--color-bg-2));
+  color: var(--color-text-1);
+  box-shadow: 0 2px 5px rgb(20 45 90 / 3%);
+  overflow-wrap: anywhere;
+}
+.tool-settings-card :is(header, footer, strong, aside),
+.tool-settings-entry,
+.tool-settings-pages,
+.tool-settings-tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-settings-card h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.tool-settings-icon,
+.tool-settings-count {
+  display: grid;
+  place-items: center;
+  color: var(--tool-accent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border-radius: 10px;
+}
+.tool-settings-icon {
+  flex: 0 0 34px;
+  height: 34px;
+  font-size: 19px;
+}
+.tool-settings-count {
+  margin-inline-start: auto;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 20px;
+}
+.tool-settings-card p,
+.tool-settings-card aside {
+  color: var(--color-text-2);
+  font-size: 13px;
+  margin: 0;
+  line-height: 1.65;
+}
+.tool-settings-card header + p {
+  margin-top: -5px;
+}
+.tool-settings-card aside {
+  align-items: flex-start;
+  background: rgba(var(--orange-6, 255, 125, 0), 0.08);
+  padding: 10px 12px;
+  border-radius: 9px;
+}
+.tool-settings-card aside svg {
+  flex: none;
+  font-size: 16px;
+  margin-top: 3px;
+  color: rgb(var(--orange-6, 255, 125, 0));
+}
+.tool-settings-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 20px;
+  margin-top: 4px;
+}
+.tool-settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.tool-settings-field strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+.tool-settings-field strong svg {
+  color: var(--tool-accent);
+  font-size: 16px;
+}
+.tool-settings-field:last-child strong svg {
+  color: rgb(var(--red-6));
+}
+.tool-settings-field p {
+  flex: 1;
+  font-size: 12px;
+}
+.tool-settings-entry {
+  margin-top: 3px;
+}
+.tool-settings-entry .arco-input {
+  flex: 1;
+  min-width: 0;
+}
+.tool-settings-tags,
+.tool-settings-pages,
+.tool-settings-card footer {
+  flex-wrap: wrap;
+}
+.tool-settings-tags:empty {
+  display: none;
+}
+.tool-settings-tags .arco-tag {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+.tool-settings-tags .arco-tag-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tool-settings-card :is(.arco-input, .arco-select-view) {
+  background-color: var(--color-fill-1);
+  border: 1px solid var(--color-border-2);
+  border-radius: 9px;
+  min-height: 38px;
+}
+.tool-settings-card :is(.arco-input:focus, .arco-select-focused .arco-select-view) {
+  border-color: var(--tool-accent);
+}
+.tool-settings-card .arco-btn {
+  border-radius: 9px;
+  min-height: 36px;
+  height: auto;
+  white-space: normal;
+}
+.tool-settings-card footer {
+  justify-content: flex-end;
+  gap: 12px;
+}
+.tool-settings-pages {
+  margin-inline-end: auto;
+}
+.tool-settings-card footer .arco-btn-primary:not(.arco-btn-disabled) {
+  background: var(--tool-accent);
+  color: white;
+}
+.tool-settings-card footer .arco-btn-primary:not(.arco-btn-disabled):hover {
+  filter: brightness(0.92);
+}

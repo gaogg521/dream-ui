@@ -87,6 +87,9 @@ describe('enterprise-only MCP quota', () => {
     render(<McpActivationPanel servers={locals} onChanged={vi.fn()} />);
     await screen.findByTestId('select-team-0');
     expect(screen.getByText('settings.mcpQuotaDescription')).toBeTruthy();
+    expect(screen.getByText('0/50')).toBeTruthy();
+    expect(screen.queryByText('settings.mcpPreviousPage')).toBeNull();
+    expect(screen.queryByText('settings.mcpNextPage')).toBeNull();
     expect(screen.queryByText('settings.mcpSaveSelection')).toBeNull();
     expect(mocks.local).not.toHaveBeenCalled();
   });

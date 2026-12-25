@@ -1,5 +1,7 @@
+import './toolSettings.css';
+import { IconApps, IconSearch } from '@arco-design/web-react/icon';
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Message, Select, Space } from '@arco-design/web-react';
+import { Alert, Button, Message, Select } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
 import { getEnterpriseSession } from '@/common/adapter/enterpriseMode';
 import { oneDevops } from '@/common/adapter/ipcBridge';
@@ -127,13 +129,22 @@ function EnterpriseMcpActivationPanel({ servers, onChanged }: Props) {
       .map((id) => ({ id, name: catalogNames[id] ?? syncedCompanyNames.get(id) ?? id })),
   ];
   return (
-    <Space direction='vertical' className='w-full'>
+    <section className='tool-settings-card'>
+      <header>
+        <span className='tool-settings-icon'>
+          <IconApps />
+        </span>
+        <h3>{t('settings.mcpCompanySelection')}</h3>
+        <span className='tool-settings-count' aria-live='polite'>
+          {company.length}/{LIMIT}
+        </span>
+      </header>
+      <p>{t('settings.mcpQuotaDescription')}</p>
       {loadError && <Alert type='error' content={t('settings.mcpSelectionSyncFailed')} />}
-      <Alert type='info' content={t('settings.mcpQuotaDescription')} />
-      <div className='text-t-primary'>
-        {t('settings.mcpCompanySelection')} ({company.length}/{LIMIT})
-      </div>
       <Select
+        prefix={<IconSearch />}
+        placeholder={t('common.select')}
+        aria-label={t('settings.mcpCompanySelection')}
         mode='multiple'
         allowClear
         showSearch
@@ -148,13 +159,17 @@ function EnterpriseMcpActivationPanel({ servers, onChanged }: Props) {
         onChange={(ids: string[]) => choose(ids, setCompany)}
         options={companyOptions.map((s) => ({ label: s.name, value: s.id }))}
       />
-      <Space>
-        <Button disabled={offset === 0 || saving} onClick={() => setOffset(Math.max(0, offset - 50))}>
-          {t('settings.mcpPreviousPage')}
-        </Button>
-        <Button disabled={catalog.length < 50 || saving} onClick={() => setOffset(offset + 50)}>
-          {t('settings.mcpNextPage')}
-        </Button>
+      <footer>
+        {(offset > 0 || catalog.length >= 50) && (
+          <div className='tool-settings-pages'>
+            <Button disabled={offset === 0 || saving} onClick={() => setOffset(Math.max(0, offset - 50))}>
+              {t('settings.mcpPreviousPage')}
+            </Button>
+            <Button disabled={catalog.length < 50 || saving} onClick={() => setOffset(offset + 50)}>
+              {t('settings.mcpNextPage')}
+            </Button>
+          </div>
+        )}
         <Button
           loading={saving}
           disabled={saving || !companyReady || loadError}
@@ -163,7 +178,7 @@ function EnterpriseMcpActivationPanel({ servers, onChanged }: Props) {
         >
           {t('settings.mcpSaveCompanySelection')}
         </Button>
-      </Space>
-    </Space>
+      </footer>
+    </section>
   );
 }
