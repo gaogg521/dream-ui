@@ -200,7 +200,7 @@ const SettingsSider: React.FC<{ collapsed?: boolean; tooltipEnabled?: boolean }>
       },
       memory: {
         id: 'memory',
-        label: t('common.sider.memory', { defaultValue: '记忆管理' }),
+        label: t('common.sider.memory', { defaultValue: '知识库与记忆' }),
         icon: <Brain />,
         path: 'memory',
       },

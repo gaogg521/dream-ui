@@ -28,7 +28,7 @@
   "entEmpty": "No hay elementos de memoria",
   "entDeleted": "Eliminado",
   "entDeleteFailed": "No se pudo eliminar",
-  "title": "Memoria",
+  "title": "Base de conocimiento y memoria",
   "scopeTitle": "Ámbito del proyecto",
   "scopeHint": "La memoria automática y el CLAUDE.md del proyecto usan la misma carpeta que tu espacio de trabajo de Claude Code. Elige una ruta abajo (o defínela aquí una vez) para que los archivos coincidan con ~/.claude/projects/{normalizado}/memory y con el CLAUDE.md de ese repositorio.",
   "effectiveRoot": "Raíz del proyecto en vigor",

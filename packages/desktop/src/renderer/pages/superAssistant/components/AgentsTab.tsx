@@ -112,9 +112,9 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
   return (
     <div className='flex flex-col gap-16px' data-testid='agents-tab'>
       {/* Same shape as the scenes tab: one line saying what this is, the add button beside it. */}
-      <div className='flex items-center justify-between gap-12px'>
+      <div className='roster-toolbar'>
         <span className='text-12px text-t-tertiary'>{t('common.superAssistant.tabHint')}</span>
-        <div className='flex shrink-0 items-center gap-12px'>
+        <div className='roster-create'>
           {agents.length > 0 ? (
             <span className='text-12px text-t-secondary'>
               {t('common.superAssistant.employeeCount', { total: agents.length })}
@@ -132,18 +132,21 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
       </div>
 
       <section className='flex flex-col gap-8px'>
-        <div className='text-13px font-600'>
-          {t('common.superAssistant.agentsListTitle', { defaultValue: '我的数字员工' })}
+        <div className='roster-list-heading'>
+          {' '}
+          <div className='roster-label'>
+            {t('common.superAssistant.agentsListTitle', { defaultValue: '我的数字员工' })}
+          </div>
+          <Input.Search
+            allowClear
+            value={search}
+            placeholder={t('common.superAssistant.searchEmployees')}
+            onChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+          />
         </div>
-        <Input.Search
-          allowClear
-          value={search}
-          placeholder={t('common.superAssistant.searchEmployees')}
-          onChange={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-        />
         {cards.length === 0 ? (
           <Empty
             description={
@@ -155,7 +158,7 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
             }
           />
         ) : (
-          <div className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-10px'>
+          <div className='roster-grid'>
             {visibleCards.map((agent) => {
               const ref: AgentCardRef = {
                 agentId: agent.id,
@@ -167,20 +170,16 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
               const expertName = resolveEmployeeExpertName(agent, presetAssistants, localeKey);
               const teamManaged = isTeamDistributed(agent);
               return (
-                <div
-                  key={agent.id}
-                  data-employee-row={agent.name}
-                  className='group flex flex-col gap-8px rounded-8px border border-solid border-[var(--color-border-2)] bg-2 p-12px transition-colors hover:border-[rgba(var(--primary-6),0.45)]'
-                >
+                <div key={agent.id} data-employee-row={agent.name} className='group roster-card'>
                   <div className='flex items-start gap-10px'>
                     <img
                       src={resolveEmployeeAvatar(agent)}
                       alt=''
-                      className='h-40px w-40px shrink-0 rd-10px object-cover'
+                      className='h-48px w-48px shrink-0 rd-12px object-cover'
                     />
                     <div className='min-w-0 flex-1'>
                       <div className='flex min-w-0 items-center justify-between gap-8px'>
-                        <span className='truncate text-14px font-600 leading-20px text-t-primary'>{agent.name}</span>
+                        <span className='truncate text-16px font-600 leading-22px text-t-primary'>{agent.name}</span>
                         {latestRun ? (
                           <Tag size='small' color={RUN_STATUS_COLOR[latestRun.status] ?? 'default'}>
                             {t(`common.superAssistant.runStatus.${latestRun.status}`, {
@@ -218,7 +217,7 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
                   </div>
 
                   {agent.description ? (
-                    <div className='line-clamp-2 text-12px leading-18px text-t-secondary'>{agent.description}</div>
+                    <div className='line-clamp-2 text-13px leading-20px text-t-secondary'>{agent.description}</div>
                   ) : null}
                   {latestRun?.summary ? (
                     <div className='line-clamp-2 rounded-6px bg-fill-1 px-8px py-4px text-12px leading-18px text-t-tertiary'>
@@ -231,7 +230,7 @@ const AgentsTab: React.FC<AgentsTabProps> = ({
                     </div>
                   ) : null}
 
-                  <div className='mt-auto flex items-center justify-between gap-8px border-0 border-t border-solid border-[var(--color-border-2)] pt-8px'>
+                  <div className='roster-actions'>
                     <Button
                       type='primary'
                       size='small'

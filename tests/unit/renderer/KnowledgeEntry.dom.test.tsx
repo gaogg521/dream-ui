@@ -1,5 +1,8 @@
 /** @vitest-environment jsdom */
 import React from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import MemoryPage from '@/renderer/pages/memory';
+import SuperAssistantPage from '@/renderer/pages/superAssistant';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -50,5 +53,47 @@ describe('KnowledgePage', () => {
     render(<KnowledgePage />);
     expect(screen.getByTestId('rag-section')).toBeInTheDocument();
     expect(hooks.ragProps).toHaveBeenLastCalledWith({ renderLibrary: expect.any(Function) });
+  });
+});
+
+vi.mock('@/renderer/hooks/context/LayoutContext', () => ({ useLayoutContext: () => ({ isMobile: false }) }));
+vi.mock('@/renderer/pages/memory/AgentMemoryTab', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/memory/EnterpriseMemoryTab', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/memory/EngineMemoryTab', () => ({ default: () => <div>engine-panel</div> }));
+vi.mock('@/renderer/pages/memory/MemoryExportButton', () => ({ default: () => <div>memory-export</div> }));
+vi.mock('@/renderer/pages/superAssistant/hooks/useDigitalEmployees', () => ({
+  useDigitalEmployees: () => ({ agents: [], loading: false, refresh: vi.fn() }),
+}));
+vi.mock('@/renderer/pages/superAssistant/components/AgentsTab', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/superAssistant/components/ScenesTab', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/superAssistant/components/CreateAgentModal', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/superAssistant/components/ManageAgentModal', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/superAssistant/components/ScheduleAgentModal', () => ({ default: () => null }));
+vi.mock('@/renderer/pages/superAssistant/components/DigitalEmployeeDetailModal', () => ({ default: () => null }));
+
+describe('Knowledge and memory navigation', () => {
+  function open(path: string) {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path='/settings/super-assistant' element={<SuperAssistantPage />} />
+          <Route path='/settings/memory' element={<MemoryPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
+  it.each(['knowledge', 'registries'])('redirects the previous %s tab to knowledge management', async (tab) => {
+    open('/settings/super-assistant?tab=' + tab);
+    expect(await screen.findByTestId('rag-section')).toBeInTheDocument();
+    expect(screen.queryByText('memory-export')).toBeNull();
+    fireEvent.click(screen.getByText('memory.tabEngine'));
+    expect(await screen.findByText('engine-panel')).toBeInTheDocument();
+    expect(screen.getByText('memory-export')).toBeInTheDocument();
+  });
+  it('retains both roster tabs without a knowledge tab', () => {
+    open('/settings/super-assistant');
+    expect(screen.getByText('common.superAssistant.tabAgents')).toBeInTheDocument();
+    expect(screen.getByText('common.scenes.tabTitle')).toBeInTheDocument();
+    expect(screen.queryByText('common.superAssistant.tabKnowledge')).toBeNull();
   });
 });

@@ -1,12 +1,14 @@
 .page {
   overflow-y: auto;
+  min-width: 0;
+  box-sizing: border-box;
   color: var(--color-text-1);
 }
 
 .pageTitle {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 650;
   color: var(--color-text-1);
 }
 
@@ -16,7 +18,7 @@
 }
 
 /* The theme's primary scale is a dark grey, which is invisible as the selected-tab colour on a
-   dark background; use the normal text colour and let weight and the underline mark the tab. */
+   dark background; use the normal text colour and let weight and the foreground colour mark the tab. */
 .page :global(.arco-tabs-header-title-active),
 .page :global(.arco-tabs-header-title-active:hover) {
   font-weight: 600;
@@ -25,4 +27,37 @@
 
 .page :global(.arco-tabs-header-ink) {
   background-color: var(--color-text-1);
+}
+
+.knowledge {
+  min-width: 0;
+  overflow-x: auto;
+}
+.knowledge > :global(.arco-card) {
+  background: var(--dialog-fill-0);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+}
+.knowledge :global(.arco-card-header) {
+  flex-wrap: wrap;
+  height: auto;
+  padding-block: 14px;
+  gap: 10px;
+}
+.knowledge :global(.arco-card-header-extra > div) {
+  flex-wrap: wrap;
+}
+
+.knowledge :global(.arco-btn) {
+  border-radius: 8px;
+}
+.knowledge :global(.arco-card-header-title) {
+  font-size: 16px;
+  font-weight: 600;
+}
+.knowledge :global(.arco-card-header-extra) {
+  max-width: 100%;
+}
+.knowledge :global(.arco-card-body) {
+  padding: clamp(12px, 2.5%, 22px);
 }

@@ -28,7 +28,7 @@
   "entEmpty": "尚無記憶條目",
   "entDeleted": "已刪除",
   "entDeleteFailed": "刪除失敗",
-  "title": "記憶管理",
+  "title": "知識庫與記憶",
   "scopeTitle": "記憶綁定的專案",
   "scopeHint": "「自動記憶」與「專案 CLAUDE.md」應對齊你在 Claude Code 裡使用的儲存庫根目錄。在此選擇或填寫路徑後，會讀寫 ~/.claude/projects/{路徑正規化}/memory 下的檔案，以及該目錄下的 CLAUDE.md。",
   "effectiveRoot": "目前生效的專案根目錄",

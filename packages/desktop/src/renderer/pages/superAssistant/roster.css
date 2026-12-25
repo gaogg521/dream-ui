@@ -1,0 +1,168 @@
+.roster-page {
+  height: 100%;
+  overflow: auto;
+  color: var(--text-primary);
+  container-type: inline-size;
+}
+.roster-content {
+  max-width: 1200px;
+  margin: auto;
+  padding: clamp(16px, 3.5%, 40px);
+}
+.roster-content h2 {
+  margin: 0 0 20px;
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.roster-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  line-height: 24px;
+  vertical-align: middle;
+}
+.roster-tab svg {
+  font-size: 17px;
+}
+.roster-tabs > .arco-tabs-header .arco-tabs-header-title {
+  padding: 6px 20px;
+  border-radius: 10px;
+}
+.roster-tabs > .arco-tabs-header .arco-tabs-header-title-active {
+  background: var(--dialog-fill-0);
+  color: var(--brand);
+  box-shadow: 0 1px 5px #142d5a12;
+}
+.roster-toolbar,
+.roster-list-heading,
+.roster-actions,
+.roster-create {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.roster-toolbar {
+  background: var(--dialog-fill-0);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+.roster-toolbar > span {
+  flex: 1 1 280px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+.roster-create {
+  margin-inline-start: auto;
+}
+.roster-create > span {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.roster-content .arco-btn {
+  border-radius: 9px;
+}
+.roster-create .arco-btn {
+  min-height: 36px;
+}
+.roster-list-heading {
+  margin: 6px 0;
+}
+.roster-label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 32px;
+}
+.roster-list-heading .arco-input-search {
+  width: min(100%, 340px);
+}
+.roster-list-heading .arco-input-inner-wrapper {
+  border-radius: 10px;
+  min-height: 36px;
+  background: var(--dialog-fill-0);
+  border: 1px solid var(--border-light);
+}
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr));
+  gap: 16px;
+}
+.roster-card,
+.roster-empty,
+.roster-content .arco-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  background: var(--dialog-fill-0);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  box-shadow: 0 2px 6px rgb(20 45 90 / 4%);
+  overflow-wrap: anywhere;
+}
+.roster-empty,
+.roster-content .arco-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.roster-card:is(:hover, :focus-within) {
+  border-color: var(--border-base);
+  box-shadow: 0 4px 14px rgb(20 45 90 / 8%);
+}
+.roster-card .arco-tag {
+  border-radius: 6px;
+  max-width: 100%;
+  color: var(--text-secondary);
+}
+.roster-actions {
+  margin-top: auto;
+  border-top: 1px solid var(--border-light);
+  padding-top: 13px;
+  gap: 6px;
+}
+.roster-actions .arco-btn {
+  height: 32px;
+}
+.roster-actions .arco-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 12px;
+}
+.roster-actions .arco-btn-text {
+  width: 31px;
+  padding: 0;
+}
+.roster-actions .arco-btn-primary:not(.arco-btn-disabled),
+.roster-create .arco-btn-primary:not(.arco-btn-disabled) {
+  background: var(--brand);
+  color: var(--bg-base);
+  border-color: transparent;
+}
+.roster-actions .arco-btn-primary:not(.arco-btn-disabled):hover,
+.roster-create .arco-btn-primary:not(.arco-btn-disabled):hover {
+  background: var(--brand-hover);
+}
+@container (max-width:580px) {
+  .roster-list-heading .arco-input-search {
+    width: 100%;
+  }
+  .roster-create {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .roster-card {
+    padding: 14px;
+  }
+  .roster-tab {
+    gap: 5px;
+  }
+}

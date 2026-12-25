@@ -208,7 +208,7 @@ const LibraryMemorySpace: React.FC<Props> = ({ enterprise, onLibraryChanged, sea
           <Button size='small' icon={<Refresh theme='outline' />} loading={loading} onClick={() => void load()}>
             {t('memory.refresh')}
           </Button>
-          <Button size='small' onClick={() => navigate('/settings/memory')}>
+          <Button size='small' onClick={() => navigate('/settings/memory?tab=engine')}>
             {t('memory.space.openManager')}
           </Button>
         </div>

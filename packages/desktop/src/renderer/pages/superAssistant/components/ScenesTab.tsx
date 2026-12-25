@@ -42,17 +42,13 @@ const SceneRow: React.FC<{
   const { t } = useTranslation();
   const asksFirst = Boolean(item.company?.intent?.discovery ?? item.mine?.intent.discovery);
   return (
-    <div
-      data-scene-row={item.name}
-      data-scene-source={item.source}
-      className='flex flex-col gap-8px rounded-8px border border-solid border-[var(--color-border-2)] bg-2 p-12px transition-colors hover:border-[rgba(var(--primary-6),0.45)]'
-    >
+    <div data-scene-row={item.name} data-scene-source={item.source} className='group roster-card'>
       <div className='flex items-start gap-10px'>
         {item.imageSrc ? (
           <img
             src={item.imageSrc}
             alt=''
-            className={`h-40px w-40px shrink-0 rd-10px object-cover ${on ? '' : 'opacity-50'}`}
+            className={`h-48px w-48px shrink-0 rd-12px object-cover ${on ? '' : 'opacity-50'}`}
           />
         ) : (
           <span
@@ -63,7 +59,7 @@ const SceneRow: React.FC<{
           </span>
         )}
         <div className={`min-w-0 flex-1 ${on ? '' : 'opacity-60'}`}>
-          <div className='truncate text-14px font-600 leading-20px text-t-primary'>{item.name}</div>
+          <div className='truncate text-16px font-600 leading-22px text-t-primary'>{item.name}</div>
           <div className='mt-2px flex flex-wrap items-center gap-x-8px gap-y-4px text-12px text-t-tertiary'>
             {asksFirst ? (
               <Tag size='small' color='arcoblue'>
@@ -84,12 +80,12 @@ const SceneRow: React.FC<{
       </div>
 
       {item.description ? (
-        <div className={`line-clamp-2 text-12px leading-18px text-t-secondary ${on ? '' : 'opacity-60'}`}>
+        <div className={`line-clamp-2 text-13px leading-20px text-t-secondary ${on ? '' : 'opacity-60'}`}>
           {item.description}
         </div>
       ) : null}
 
-      <div className='mt-auto flex items-center justify-between gap-8px border-0 border-t border-solid border-[var(--color-border-2)] pt-8px'>
+      <div className='roster-actions'>
         <Button
           type='primary'
           size='small'
@@ -239,9 +235,9 @@ const ScenesTab: React.FC = () => {
 
   return (
     <div className='flex flex-col gap-16px' data-testid='scenes-tab'>
-      <div className='flex items-center justify-between gap-12px'>
+      <div className='roster-toolbar'>
         <span className='text-12px text-t-tertiary'>{t('common.scenes.tabHint')}</span>
-        <div className='flex shrink-0 items-center gap-12px'>
+        <div className='roster-create'>
           {all.length > 0 ? (
             <span className='text-12px text-t-secondary'>
               {t('common.scenes.enabledCount', { enabled: enabled.length, total: all.length })}
@@ -259,8 +255,8 @@ const ScenesTab: React.FC = () => {
       </div>
 
       <section className='flex flex-col gap-8px'>
-        <div className='flex items-center justify-between gap-8px'>
-          <div className='text-13px font-600'>{t('common.scenes.mine')}</div>
+        <div className='roster-list-heading'>
+          <div className='roster-label'>{t('common.scenes.mine')}</div>
           <div className='flex items-center gap-4px'>
             <Upload
               accept='.json,application/json'
@@ -287,11 +283,9 @@ const ScenesTab: React.FC = () => {
           </div>
         </div>
         {mine.length === 0 ? (
-          <div className='rounded-6px border border-dashed border-2 p-16px text-12px text-t-tertiary'>
-            {t('common.scenes.emptyMine')}
-          </div>
+          <div className='roster-empty'>{t('common.scenes.emptyMine')}</div>
         ) : (
-          <div className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-10px'>
+          <div className='roster-grid'>
             {mine.map((item) => (
               <SceneRow
                 key={item.key}
@@ -339,13 +333,11 @@ const ScenesTab: React.FC = () => {
 
       {companyActive ? (
         <section className='flex flex-col gap-8px'>
-          <div className='text-13px font-600'>{t('common.scenes.companyTitle')}</div>
+          <div className='roster-label'>{t('common.scenes.companyTitle')}</div>
           {company.length === 0 ? (
-            <div className='rounded-6px border border-dashed border-2 p-16px text-12px text-t-tertiary'>
-              {t('common.scenes.empty')}
-            </div>
+            <div className='roster-empty'>{t('common.scenes.empty')}</div>
           ) : (
-            <div className='grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-10px'>
+            <div className='roster-grid'>
               {company.map((item) => (
                 <SceneRow
                   key={item.key}

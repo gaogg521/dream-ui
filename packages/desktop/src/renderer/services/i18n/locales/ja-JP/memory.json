@@ -28,7 +28,7 @@
   "entEmpty": "メモリ項目がありません",
   "entDeleted": "削除しました",
   "entDeleteFailed": "削除に失敗しました",
-  "title": "メモリ",
+  "title": "ナレッジベースとメモリ",
   "scopeTitle": "プロジェクトの範囲",
   "scopeHint": "自動メモリとプロジェクト CLAUDE.md は、Claude Code のワークスペースと同じフォルダーを使用します。以下でパスを選択（またはここで一度設定）すると、~/.claude/projects/{正規化名}/memory とそのリポジトリの CLAUDE.md が一致します。",
   "effectiveRoot": "現在有効なプロジェクトルート",

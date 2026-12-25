@@ -74,7 +74,7 @@ export function getBuiltinSettingsNavItems(isDesktop: boolean, t: TranslateFn): 
     },
     memory: {
       id: 'memory',
-      label: t('common.sider.memory', { defaultValue: '记忆管理' }),
+      label: t('common.sider.memory', { defaultValue: '知识库与记忆' }),
       icon: <Brain theme='outline' size='16' />,
       path: 'memory',
     },

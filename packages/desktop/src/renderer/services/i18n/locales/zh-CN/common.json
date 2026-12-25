@@ -237,7 +237,7 @@
   "fileAttach.localFile": "本地文件",
   "fileAttach.fromLibrary": "资料库",
   "sider": {
-    "memory": "记忆管理",
+    "memory": "知识库与记忆",
     "mcpServices": "MCP 服务",
     "mySkills": "我的技能"
   },
@@ -409,7 +409,7 @@
     "agentsEmpty": "还没有数字员工，先创建一个。",
     "templatesTitle": "从模板创建",
     "agentsListTitle": "我的数字员工",
-    "tabHint": "数字员工是你的专属 AI 同事：有自己的角色、技能和工具，随时可以对话，也能按时间自动干活。",
+    "tabHint": "为员工配置角色、技能和工具，随时发起对话或安排定时任务。",
     "employeeCount": "共 {{total}} 位",
     "createAgent": "创建员工",
     "agentsEmptyHint": "从上方模板开始，或点击「创建员工」。",
@@ -708,7 +708,7 @@
     "dependenciesUnavailable": "场景所需的内置工具或 Skill 未就绪。请检查工具是否启用，并更新客户端后重试。",
     "openFailed": "无法打开该场景的对话",
     "tabTitle": "场景",
-    "tabHint": "场景是做某类事的入口：带上角色、技能和工具，还会先问清需求再动手。企业下发的和你自己创建的都在这里，可随时开关。",
+    "tabHint": "把常用任务保存为场景，按需启用个人或企业场景。",
     "enabledCount": "已开启 {{enabled}} / {{total}}",
     "allOff": "你已关闭全部场景，可在「数字员工 → 场景」重新开启",
     "create": "新建",

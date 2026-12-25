@@ -6,6 +6,10 @@ import RemoteWorkspaceBar from '@renderer/components/workspace/RemoteWorkspaceBa
 import { useAuth } from '@renderer/hooks/context/AuthContext';
 import { resolveSafeRedirect } from '@renderer/utils/navigation';
 import { TEAM_MODE_ENABLED } from '@/common/config/constants';
+function SettingsAlias({ path }: { path: string }) {
+  const [params] = useSearchParams();
+  return <Navigate replace to={{ pathname: path, search: params.toString() }} />;
+}
 const loadConversation = () => import('@renderer/pages/conversation');
 const loadGuid = () => import('@renderer/pages/guid');
 const loadAssistantSettings = () => import('@renderer/pages/settings/AssistantSettings');
@@ -183,9 +187,9 @@ const PanelRoute: React.FC<{ layout: React.ReactElement }> = ({ layout }) => {
               tools, moved out of the main sider into a dedicated Settings group).
               Old top-level routes redirect so stale links/history still resolve. */}
           <Route path='/settings/super-assistant' element={withRouteFallback(SuperAssistant)} />
-          <Route path='/super-assistant' element={<Navigate to='/settings/super-assistant' replace />} />
+          <Route path='/super-assistant' element={<SettingsAlias path='/settings/super-assistant' />} />
           <Route path='/settings/memory' element={withRouteFallback(MemoryPage)} />
-          <Route path='/memory' element={<Navigate to='/settings/memory' replace />} />
+          <Route path='/memory' element={<SettingsAlias path='/settings/memory' />} />
           <Route path='/settings/skills' element={withRouteFallback(SkillsSettings)} />
           <Route path='/settings/skills/import-history' element={withRouteFallback(SkillsSettings)} />
           <Route path='/settings/skills/detail/:skillName' element={withRouteFallback(SkillDetailPage)} />

@@ -1,30 +1,14 @@
-/**
- * Digital employees and scenes page — the roster of employees this member can
- * use, the scenes they can start work from (their own and, when a company is
- * connected, the company's), and the knowledge base they draw on.
- *
- * Open one with "start chat" and say what you need; the backend binds the
- * conversation to the employee so its persona and resources load. This page is
- * also where a member reads what an employee carries, schedules it (company
- * employees included — that choice is the member's own and the team sync
- * leaves it alone), and builds personal ones. It is deliberately not on the
- * home page: the home page's room goes to the scenes. The former collaboration kanban (issues, dispatch,
- * milestones, pipelines, test plans) is gone: dispatch never wrote its result
- * back, so the board showed work that went nowhere, and multi-agent
- * collaboration lives in team mode. The skills / MCP / scenes views it carried
- * duplicated pages that already exist (`/settings/skills`, `/mcp`, the home
- * scene grid); the knowledge base stays because no other page manages it.
- */
-
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+/** Personal and enterprise employees and scenes. Knowledge management lives in Memory. */
+import React, { useCallback, useMemo, useState } from 'react';
 import { Message, Spin, Tabs } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ipcBridge } from '@/common';
 import { isBackendHttpError } from '@/common/adapter/httpBridge';
 import { useDigitalEmployees } from './hooks/useDigitalEmployees';
 import AgentsTab, { type AgentCardRef } from './components/AgentsTab';
-import RagSection from './registries/RagSection';
+import './roster.css';
+import { IconUserGroup, IconApps } from '@arco-design/web-react/icon';
 import ScenesTab from './components/ScenesTab';
 import CreateAgentModal from './components/CreateAgentModal';
 import ManageAgentModal from './components/ManageAgentModal';
@@ -36,31 +20,22 @@ import { startEmployeeChat } from './utils/startEmployeeChat';
 const TabKey = {
   AGENTS: 'agents',
   SCENES: 'scenes',
-  KNOWLEDGE: 'knowledge',
 } as const;
 
-type TabKey = (typeof TabKey)[keyof typeof TabKey];
-
-/** Links into the former tabs keep landing somewhere sensible. */
-function resolveInitialTab(param: string | null): TabKey {
-  if (param === TabKey.KNOWLEDGE || param === 'registries') return TabKey.KNOWLEDGE;
-  if (param === TabKey.SCENES) return TabKey.SCENES;
-  return TabKey.AGENTS;
-}
-
 const SuperAssistantPage: React.FC = () => {
+  const [params] = useSearchParams();
+  const tab = params.get('tab');
+  if (tab === 'knowledge' || tab === 'registries') {
+    return <Navigate replace to='/settings/memory?tab=knowledge' />;
+  }
+  return <Roster />;
+};
+
+const Roster: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<TabKey>(() => resolveInitialTab(searchParams.get('tab')));
-  // A link with ?tab= switches the tab even when this page is already open.
-  const tabParam = searchParams.get('tab');
-  useEffect(() => {
-    if (tabParam) setActiveTab(resolveInitialTab(tabParam));
-  }, [tabParam]);
-  // The knowledge base is org-scoped inside an enterprise; only an admin may
-  // change it there. A personal user manages their own outright.
-
+  const [params, setParams] = useSearchParams();
+  const activeTab = params.get('tab') === TabKey.SCENES ? TabKey.SCENES : TabKey.AGENTS;
   const { loading, agents, refresh } = useDigitalEmployees(true);
 
   const [createModalVisible, setCreateModalVisible] = useState(false);
@@ -114,16 +89,29 @@ const SuperAssistantPage: React.FC = () => {
   );
 
   return (
-    <div className='flex h-full flex-col'>
-      <div className='flex items-center justify-between border-b border-2 px-16px py-12px'>
-        <div className='text-16px font-600'>{t('common.superAssistant.title', { defaultValue: '数字员工' })}</div>
-      </div>
-      <div className='flex-1 overflow-auto p-16px'>
-        {/* The global `.arco-spin` rule is inline-flex + centred (for bare spinners), which
-            shrink-wraps the tabs to their content and pushes wide tabs off the left edge. */}
+    <div className='roster-page'>
+      <div className='roster-content'>
+        <h2>{t('common.superAssistant.title')}</h2>
         <Spin loading={loading} block className='w-full' style={{ display: 'block' }}>
-          <Tabs activeTab={activeTab} onChange={(key) => setActiveTab(key as TabKey)}>
-            <Tabs.TabPane key={TabKey.AGENTS} title={t('common.superAssistant.tabAgents', { defaultValue: '员工' })}>
+          <Tabs
+            type='rounded'
+            className='roster-tabs'
+            activeTab={activeTab}
+            onChange={(key) => {
+              const next = new URLSearchParams(params);
+              next.set('tab', key);
+              setParams(next, { replace: true });
+            }}
+          >
+            <Tabs.TabPane
+              key={TabKey.AGENTS}
+              title={
+                <span className='roster-tab'>
+                  <IconUserGroup />
+                  {t('common.superAssistant.tabAgents')}
+                </span>
+              }
+            >
               <AgentsTab
                 agents={agents}
                 startingChatId={startingChat}
@@ -135,11 +123,16 @@ const SuperAssistantPage: React.FC = () => {
                 onDeleteAgent={handleDelete}
               />
             </Tabs.TabPane>
-            <Tabs.TabPane key={TabKey.SCENES} title={t('common.scenes.tabTitle')}>
+            <Tabs.TabPane
+              key={TabKey.SCENES}
+              title={
+                <span className='roster-tab'>
+                  <IconApps />
+                  {t('common.scenes.tabTitle')}
+                </span>
+              }
+            >
               <ScenesTab />
-            </Tabs.TabPane>
-            <Tabs.TabPane key={TabKey.KNOWLEDGE} title={t('common.superAssistant.tabKnowledge')}>
-              <RagSection />
             </Tabs.TabPane>
           </Tabs>
         </Spin>

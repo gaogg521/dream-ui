@@ -2,15 +2,9 @@
  * Copyright 2026 One Work
  */
 
-/**
- * Memory — what the assistants remember.
- *
- * Three places: the built-in assistant's own memory (shared across conversations), the instruction
- * files of the other coding agents that have been used on this computer (one page, pick an agent),
- * and the company's memory.
- */
-
-import React, { useState } from 'react';
+import React from 'react';
+import { useSearchParams } from 'react-router-dom';
+import RagSection from '../superAssistant/registries/RagSection';
 import { Tabs } from '@arco-design/web-react';
 import { useTranslation } from 'react-i18next';
 import { useLayoutContext } from '@/renderer/hooks/context/LayoutContext';
@@ -24,24 +18,50 @@ const MemoryPage: React.FC = () => {
   const { t } = useTranslation();
   const layout = useLayoutContext();
   const isMobile = layout?.isMobile ?? false;
-  const [activeTab, setActiveTab] = useState('engine');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab');
+  const activeTab = tab === 'agents' || tab === 'enterprise' || tab === 'engine' ? tab : 'knowledge';
 
   return (
     <div
       className={styles.page}
       style={{
-        padding: isMobile ? '12px 16px' : '20px 24px',
+        padding: isMobile ? '12px 16px' : 'clamp(16px, 3.5%, 40px)',
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 10,
+          marginBottom: 20,
+        }}
+      >
         <h2 className={styles.pageTitle}>{t('memory.title')}</h2>
-        <MemoryExportButton />
+        {activeTab !== 'knowledge' && <MemoryExportButton />}
       </div>
 
-      <Tabs activeTab={activeTab} onChange={setActiveTab} style={{ flex: 1 }} lazyload>
+      <Tabs
+        type='rounded'
+        activeTab={activeTab}
+        onChange={(key) => {
+          const next = new URLSearchParams(params);
+          next.set('tab', key);
+          setParams(next, { replace: true });
+        }}
+        style={{ flex: 1 }}
+        lazyload
+      >
+        <Tabs.TabPane key='knowledge' title={t('common.superAssistant.tabKnowledge')}>
+          <div className={styles.knowledge}>
+            <RagSection />
+          </div>
+        </Tabs.TabPane>
         <Tabs.TabPane key='engine' title={t('memory.tabEngine')}>
           <EngineMemoryTab />
         </Tabs.TabPane>

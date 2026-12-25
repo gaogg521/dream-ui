@@ -28,7 +28,7 @@
   "entEmpty": "Keine Speichereinträge",
   "entDeleted": "Gelöscht",
   "entDeleteFailed": "Löschen fehlgeschlagen",
-  "title": "Speicher",
+  "title": "Wissensbasis und Gedächtnis",
   "scopeTitle": "Projektbereich",
   "scopeHint": "Automatischer Speicher und die Projekt-CLAUDE.md verwenden denselben Ordner wie Ihr Claude-Code-Arbeitsbereich. Wählen Sie unten einen Pfad (oder legen Sie ihn hier einmalig fest), damit die Dateien zu ~/.claude/projects/{normalisiert}/memory und zur CLAUDE.md in diesem Repository passen.",
   "effectiveRoot": "Wirksames Projektstammverzeichnis",

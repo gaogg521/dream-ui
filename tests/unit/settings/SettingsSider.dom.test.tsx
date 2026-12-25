@@ -119,7 +119,7 @@ describe('SettingsSider', () => {
       'settings.model',
       '我的技能',
       'MCP 服务',
-      '记忆管理',
+      '知识库与记忆',
       'settings.groupApp',
       '超级助手',
       'settings.webui',

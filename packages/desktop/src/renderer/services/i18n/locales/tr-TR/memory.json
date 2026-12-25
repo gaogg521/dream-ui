@@ -28,7 +28,7 @@
   "entEmpty": "Bellek öğesi yok",
   "entDeleted": "Silindi",
   "entDeleteFailed": "Silme başarısız",
-  "title": "Bellek",
+  "title": "Bilgi tabanı ve bellek",
   "scopeTitle": "Proje kapsamı",
   "scopeHint": "Otomatik bellek ve projenin CLAUDE.md dosyası, Claude Code çalışma alanınızla aynı klasörü kullanır. Aşağıdan bir yol seçin (ya da burada bir kez ayarlayın) ki dosyalar ~/.claude/projects/{normalleştirilmiş}/memory ve o depodaki CLAUDE.md ile eşleşsin.",
   "effectiveRoot": "Geçerli proje kökü",
