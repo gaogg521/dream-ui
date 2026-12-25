@@ -225,11 +225,22 @@ xattr -cr "/Applications/One Work.app"
 <details>
 <summary><strong>🔧 开发者 · 本仓库 dream-ui</strong></summary>
 
-One Work 桌面客户端 / WebUI 前端。后端：[dream-core](https://github.com/gaogg521/dream-core)（Rust `dreamcore`）。
+One Work 有 4 个公开仓库。建议在同一父目录下分别克隆，方便跨仓开发。企业管理后台、托管服务和官网另有私有仓库，团队成员可在企业管理后台仓库的 README 查看完整下载清单。
+
+| GitHub 仓库                                                      | 本地目录           | 权限 | 用途                                            |
+| ---------------------------------------------------------------- | ------------------ | ---- | ----------------------------------------------- |
+| [dream-ui](https://github.com/gaogg521/dream-ui)                 | `dream-ui`         | 公开 | 桌面客户端、WebUI、打包与更新                   |
+| [dream-core](https://github.com/gaogg521/dream-core)             | `dream-core`       | 公开 | 本地服务、HTTP / WebSocket API、SQLite 数据存储 |
+| [dream-engine](https://github.com/gaogg521/dream-engine)         | `dream-engine`     | 公开 | Agent 引擎、CLI / TUI、模型接入与工具调用       |
+| [one-work-content](https://github.com/gaogg521/one-work-content) | `one-work-content` | 公开 | 内容市场的官方技能与 MCP 资源                   |
+
+下载全部公开源码并启动桌面端：
 
 ```powershell
 git clone https://github.com/gaogg521/dream-ui.git
 git clone https://github.com/gaogg521/dream-core.git
+git clone https://github.com/gaogg521/dream-engine.git
+git clone https://github.com/gaogg521/one-work-content.git
 cd dream-ui && bun install && bun run dev
 ```
 
