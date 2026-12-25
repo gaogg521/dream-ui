@@ -1,0 +1,24 @@
+{
+  "version": "3.0.25",
+  "date": "2026-12-26",
+  "zh": [
+    {
+      "t": "单机版",
+      "d": "本版修复了智能体桥接的登录误判：部分会话此前被错误标记「未登录」而无法使用，现已修复并默认启用桥接；设置页全面重设计为分组卡片布局；远程工作区修复 Core 升级后始终连接失败的问题。\n\n【新增】\n· 【会话搜索】默认只搜提问与回答的正文，不再搜隐藏上下文与思考、工具块；弹层新增「全部 / 仅提问 / 仅回答」范围筛选\n· 【设置重设计】设置页改为分组卡片布局：MCP 与系统设置按组收纳、企业 MCP 选择与本地工具规则改为响应式卡片、版本 / 更新 / 支持并入系统设置卡、数字员工与场景卡重设计并精简说明文案、知识管理并入「知识库与记忆」；「CLI 桥接」更名为「超级桥接」\n· 【工具边界】本机规则新增「禁止访问的主机」黑名单，与白名单、公司策略同时生效（禁止列表优先；添加域名同时禁止其子域名）；面板文案如实说明各限制的适用范围\n\n【优化改进】\n· 【模型错误提示】区分额度耗尽、模型已退役与瞬时故障：额度用完提示恢复后重试或换模型；服务商已下线的模型不再误报「找不到所选模型」；错误诊断不再携带请求原文\n· 【反馈】反馈渠道精简为 QQ 与邮箱，不再自动附带截图\n\n【修复】\n· 【桥接】修复会话被误标「未登录」：桥接已启用时不再把空轮的认证提示写回会话；从未配置桥接时按第一个可用文本模型默认启用，显式的开 / 关设置仍优先\n· 【远程工作区】修复 Core 升级后远程连接始终失败（提示「启动远程工作区」失败）：启动前自动清理占用数据目录的旧版本 Core\n· 【输入】修复会话流式输出期间技能面板搜索框卡死、中文输入法无法启动的问题\n· 【记忆】附件会话的记忆召回限定在所附文件，不再拿文件名当检索词；「继续」「重试」类续写轮不再触发无关记忆\n· 【内置 Core】随包升级到 v0.1.115：修复 Codex 会话里内置浏览器工具不可用（Codex 会净化子进程环境，现在显式传入浏览器所需的调试端口与口令）"
+    },
+    {
+      "t": "企业版",
+      "d": "企业版客户端包含单机版的全部改动。\n\n【新增】\n· 与单机版一致的会话搜索范围筛选、设置页分组卡片重设计、工具边界主机黑名单\n\n【优化改进】\n· 模型错误分类提示、反馈渠道精简，与单机版一致\n· 【工具边界】公司策略优先执行，本机规则在其基础上收紧；旧版本客户端保存时不会丢失已配置的排除项\n\n【修复】\n· 【桥接】登录误判修复与默认启用桥接，与单机版一致\n· 【远程工作区】旧版本 Core 占用数据目录导致连接失败的修复\n· 【内置 Core】升级到 v0.1.115，含上述全部修复"
+    }
+  ],
+  "en": [
+    {
+      "t": "Personal edition",
+      "d": "This release fixes the agent bridge misjudging conversations as signed out: some conversations were wrongly flagged \"not signed in\" and became unusable; bridging is now enabled by default. The settings pages are redesigned into grouped card layouts, and remote workspaces no longer fail to connect after a Core upgrade.\n\n[New]\n· Conversation search: searches question and answer text only by default, no longer hidden context, thinking or tool blocks; the popover gains an All / Questions only / Answers only scope filter\n· Settings redesign: settings become grouped card layouts - MCP and system settings are organized into groups, enterprise MCP selection and local tool rules become responsive cards, version / updates / support merge into the system settings card, digital employee and scene cards are redesigned with clearer copy, knowledge management moves into the Knowledge and Memory hub; CLI Bridge is renamed Super Bridge\n· Tool boundaries: local rules gain a blocked-hosts list that works alongside the whitelist and company policy (blocked list wins; adding a domain also blocks its subdomains); the panel honestly states each restriction's scope\n\n[Improved]\n· Model error messages distinguish exhausted quotas, retired models and transient failures: an exhausted quota suggests retrying after it recovers or switching models; a model retired by the provider no longer reports \"model not found\"; error diagnostics no longer carry the request payload\n· Feedback: channels are streamlined to QQ and email, and the automatic screenshot is no longer attached\n\n[Fixed]\n· Bridge: fixed conversations being flagged \"not signed in\" - when bridging is enabled, authentication notices from empty turns are no longer written back; with no bridge configured, the first available text model is enabled by default and explicit on / off settings still win\n· Remote workspaces: fixed remote connections always failing after a Core upgrade (\"starting remote workspace\" failed): stale Cores holding the data directory are stopped before launch\n· Input: fixed the skill panel search box freezing and the Chinese IME failing to start while a conversation streams\n· Memory: memory recall for conversations with attachments is scoped to the attached files and no longer uses file names as search terms; bare continuation turns like \"continue\" or \"retry\" no longer trigger unrelated memories\n· Bundled Core: upgraded to v0.1.115 - fixed the built-in browser tools being unavailable in Codex conversations (Codex sanitizes child environments; the browser's debug port and token are now passed explicitly)"
+    },
+    {
+      "t": "Enterprise edition",
+      "d": "The enterprise client contains every change in the personal edition.\n\n[New]\n· The same conversation search scope filter, grouped settings redesign and tool-boundary host blacklist as the personal edition\n\n[Improved]\n· Model error classification and the streamlined feedback channels, same as the personal edition\n· Tool boundaries: company policy takes precedence and local rules can only tighten it; saving from older clients no longer drops configured exclusions\n\n[Fixed]\n· Bridge: the sign-in misjudgment fix and default-enabled bridging, same as the personal edition\n· Remote workspaces: the stale-Core data-directory lock fix\n· Bundled Core: upgraded to v0.1.115 with all the fixes above"
+    }
+  ]
+}
