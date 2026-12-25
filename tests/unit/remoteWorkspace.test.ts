@@ -389,6 +389,29 @@ describe('remote Core environment', () => {
   });
 });
 
+describe('launching over a stale previous-version Core', () => {
+  // Like stopping, this runs on the host, so the checks that keep it from killing the
+  // wrong process are asserted on the script itself; the behaviour is verified on a real host.
+  const lines = launch.split('\n').map((line) => line.trim());
+  const indexOf = (needle: string) => lines.findIndex((line) => line.includes(needle));
+
+  it('stops a stale previous-version Core before starting its replacement', () => {
+    // A version bump orphans the previous Core outside any pid file, and the data
+    // directory instance guard it holds makes every later connection fail at start.
+    const call = lines.findIndex((line) => line === 'stop_stale_peer');
+    expect(call).toBeGreaterThan(indexOf('= "$binary"; then exit 1; fi'));
+    expect(call).toBeLessThan(lines.findIndex((line) => line.startsWith('nohup "$binary"')));
+  });
+
+  it('sweeps only managed release binaries serving this workspace’s data directory', () => {
+    const start = lines.findIndex((line) => line.includes('stop_stale_peer() {'));
+    const body = lines.slice(start, lines.indexOf('}', start)).join('\n');
+    expect(body).toContain('$HOME/.local/share/one-work/remote-releases/');
+    expect(body).toContain('grep -Fxq -- "$root/data"');
+    expect(body).toContain('kill -9');
+  });
+});
+
 describe('copying model providers into a remote workspace', () => {
   const local = [
     { id: 'own', platform: 'openai', name: 'Mine', base_url: 'https://api.example', api_key: 'sk-real' },
