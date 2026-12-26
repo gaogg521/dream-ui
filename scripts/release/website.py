@@ -24,8 +24,8 @@ def settings(plan):
     website = plan["website"]
     if (len(website["targets"]) != 2 or {target["address"] for target in website["targets"]}
             != {"43.163.105.71", "62.234.93.202"}
-            or set(website["domains"]) != {"1work.vip", "work.1oneclaw.com"}):
-        raise ValueError("Both production website nodes and domains are required")
+            or set(website["domains"]) != {"1work.vip"}):
+        raise ValueError("Both production website nodes and the live public domain are required")
     return website, Path(plan["sources"]["website"]["path"]) / "dist"
 
 

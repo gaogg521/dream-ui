@@ -114,8 +114,10 @@ def load_plan(path):
     website = plan.get("website", {})
     if (len(website.get("targets", [])) != 2
             or {target.get("address") for target in website["targets"]} != set(HOSTS)
-            or set(website.get("domains", [])) != {"1work.vip", "work.1oneclaw.com"}):
-        raise ValueError("Freeze both website targets and both public domains")
+            or set(website.get("domains", [])) != {"1work.vip"}):
+        # 1oneclaw.com was retired from the website (migration completed 2026-12-26);
+        # mainland enforcement blocks it on node 62, so only the live domain is verified.
+        raise ValueError("Freeze both website targets and the live public domain")
     for target in website["targets"]:
         if target.get("connectorModule"):
             target["connectorModule"] = str((path.parent / target["connectorModule"]).resolve(strict=True))
@@ -508,7 +510,7 @@ def initialize(args):
             "assets": str(work / "release-assets"), "steps": steps,
             "ciRuns": {"coreBuild": args.core_build, "coreTests": args.core_tests, "client": args.client_build},
             "website": {"targets": [target, {"address": "62.234.93.202", "ssh": args.site_62_ssh}],
-                        "domains": ["1work.vip", "work.1oneclaw.com"]},
+                        "domains": ["1work.vip"]},
             "record": {"repo": str(Path(args.record_repo).resolve()), "path": record_path}}
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
