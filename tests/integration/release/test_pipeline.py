@@ -355,7 +355,7 @@ class PolicyTests(TemporaryCase):
         plan = {'version': '3.0.22', 'sources': {'website': {'path': str(site)}},
                 'website': {'targets': [{'address': '43.163.105.71', 'ssh': 'primary'},
                                         {'address': '62.234.93.202', 'ssh': 'secondary'}],
-                            'domains': ['1work.vip', 'work.1oneclaw.com']}}
+                            'domains': ['1work.vip']}}
         attempts = []
         broken = True
         def transfer(target, *args):
