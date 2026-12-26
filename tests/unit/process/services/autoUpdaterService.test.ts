@@ -33,6 +33,7 @@ const { FakeSemVer } = vi.hoisted(() => {
 const autoUpdaterMock = vi.hoisted(() => ({
   logger: null as unknown,
   autoDownload: true,
+  disableDifferentialDownload: false,
   autoInstallOnAppQuit: false,
   forceDevUpdateConfig: false,
   allowPrerelease: false,
@@ -103,6 +104,7 @@ describe('AutoUpdaterService', () => {
     setPlatform(originalPlatform);
     autoUpdaterMock.logger = null;
     autoUpdaterMock.autoDownload = true;
+    autoUpdaterMock.disableDifferentialDownload = false;
     autoUpdaterMock.autoInstallOnAppQuit = false;
     autoUpdaterMock.forceDevUpdateConfig = false;
     autoUpdaterMock.allowPrerelease = false;
@@ -669,6 +671,16 @@ describe('AutoUpdaterService', () => {
     expect(autoUpdaterMock.autoInstallOnAppQuit).toBe(false);
     expect(autoUpdaterMock.quitAndInstall).toHaveBeenCalledWith(false, true);
   });
+
+  it.each(['win32', 'darwin', 'linux'] as const)(
+    'skips missing NSIS blockmaps only on Windows (%s)',
+    async (platform) => {
+      setPlatform(platform);
+      const { autoUpdaterService } = await import('@/process/services/autoUpdaterService');
+      autoUpdaterService.initialize();
+      expect(autoUpdaterMock.disableDifferentialDownload).toBe(platform === 'win32');
+    }
+  );
 
   it('moves the process cwd to temp before the Windows updater handoff', async () => {
     setPlatform('win32');

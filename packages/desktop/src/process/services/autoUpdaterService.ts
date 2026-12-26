@@ -144,6 +144,9 @@ class AutoUpdaterService extends EventEmitter {
     (autoUpdater.logger as typeof log).transports.file.level = 'debug';
 
     // Disable auto-download for manual control
+    // Windows uses a ZIP payload (nsis.differentialPackage: false), so no
+    // .exe.blockmap is published. Skip the doomed request on both mirrors.
+    if (process.platform === 'win32') autoUpdater.disableDifferentialDownload = true;
     autoUpdater.autoDownload = false;
     // Installing is the user's call, always. The download now starts by itself,
     // so leaving this on would have meant quitting the app silently installed a

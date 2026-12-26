@@ -624,6 +624,7 @@ describe('UpdateNotificationCard', () => {
     expect(screen.getByText('update.verifying')).toBeInTheDocument();
     expect(screen.queryByText('update.restartNow')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'update.minimize' }));
+    expect(screen.getByTestId('update-verifying-mini')).toHaveTextContent('update.verifying');
     await act(async () => {
       mocks.autoStatusHandler?.({
         status: 'downloaded',

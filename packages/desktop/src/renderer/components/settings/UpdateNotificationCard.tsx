@@ -36,6 +36,18 @@ const UpdateNotificationCard: React.FC = () => {
   if (!state.visible) return null;
 
   if (state.presentation === 'mini') {
+    if (verifying) {
+      return renderNotificationLayer(
+        <button
+          type='button'
+          data-testid='update-verifying-mini'
+          onClick={actions.restore}
+          className='fixed end-24px bottom-24px z-1000 bg-1 rd-12px shadow-lg px-16px py-12px text-13px text-t-primary cursor-pointer'
+        >
+          <span role='status'>{t('update.verifying')}</span>
+        </button>
+      );
+    }
     const miniPercent = state.status === 'downloaded' ? 100 : state.progress.percent;
     const miniColor =
       state.status === 'downloaded'
