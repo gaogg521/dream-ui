@@ -5,7 +5,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Download } from '@icon-park/react';
+import { CheckOne, Download } from '@icon-park/react';
 
 import {
   getUpdateReadyState,
@@ -56,18 +56,25 @@ const VersionEntry: React.FC = () => {
   const hasUpdate = Boolean(updateState.available || updateState.ready);
 
   if (hasUpdate) {
-    const label = t('update.titlebarPrompt');
+    const label = updateState.preparing
+      ? t('update.preparingInstall')
+      : updateState.ready
+        ? t('update.installNow')
+        : t('update.titlebarPrompt');
+    const Icon = updateState.ready ? CheckOne : Download;
     return (
       <button
         type='button'
         data-testid='titlebar-update-prompt'
         className='app-titlebar__update-capsule'
+        data-ready={updateState.ready}
         onClick={() => window.dispatchEvent(new CustomEvent('one-open-update-modal', { detail: { source: 'menu' } }))}
         aria-label={label}
         title={updateState.version ? `${label} (${updateState.version})` : label}
       >
-        <Download theme='outline' size='13' fill='currentColor' aria-hidden='true' />
-        {label}
+        <Icon theme='outline' size='13' fill='currentColor' aria-hidden='true' />
+        <span>{label}</span>
+        {updateState.version && <small>{updateState.version}</small>}
       </button>
     );
   }

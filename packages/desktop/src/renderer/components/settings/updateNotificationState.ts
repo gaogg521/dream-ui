@@ -468,6 +468,7 @@ export const updateNotificationReducer = (
         state: {
           ...state,
           status: 'downloaded',
+          presentation: 'card',
           activeTask: null,
           installerLastFailure: undefined,
           progress: completeProgress(state.progress),
@@ -548,6 +549,7 @@ export const updateNotificationReducer = (
           state: {
             ...state,
             status: 'downloaded',
+            presentation: 'card',
             activeTask: null,
             installerLastFailure: undefined,
             progress: completeProgress({

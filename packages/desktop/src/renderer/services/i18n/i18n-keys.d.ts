@@ -5763,8 +5763,10 @@ export type I18nKey =
   | 'update.restartNow'
   | 'update.restoreUpdateNotification'
   | 'update.showInFolder'
+  | 'update.signatureFailed'
   | 'update.titlebarPrompt'
   | 'update.upToDateTitle'
+  | 'update.verifying'
   | 'update.viewMoreItems'
   | 'update.viewRelease';
 

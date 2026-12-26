@@ -23,6 +23,7 @@ const UpdateNotificationCard: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { state, versionLabel, actions } = useUpdateNotificationController();
   const { openFeedback } = useFeedback();
+  const verifying = state.status === 'downloading' && state.progress.percent >= 100;
   const [releaseLogVisible, setReleaseLogVisible] = React.useState(false);
 
   // Opening the panel is what makes the notes worth fetching — a download
@@ -136,27 +137,39 @@ const UpdateNotificationCard: React.FC = () => {
         return (
           <>
             {renderVersionLine()}
-            {renderProgress()}
+            {verifying ? (
+              <div role='status' className='py-12px text-13px text-t-secondary'>
+                {t('update.verifying')}
+              </div>
+            ) : (
+              renderProgress()
+            )}
           </>
         );
       case 'downloaded':
         return (
           <div className='flex items-start gap-10px text-13px text-t-secondary leading-relaxed'>
             <CheckOne theme='filled' size='18' fill='rgb(var(--success-6))' className='mt-2px shrink-0' />
-            <span>{t('update.downloadCompleteTitle')}</span>
+            <span>{t('update.readyToInstallDesc')}</span>
           </div>
         );
       case 'preparing-install':
         return (
           <div className='flex items-start gap-10px text-13px text-t-secondary leading-relaxed'>
             <CheckOne theme='filled' size='18' fill='rgb(var(--success-6))' className='mt-2px shrink-0' />
-            <span>{t('update.downloadCompleteTitle')}</span>
+            <span>{t('update.readyToInstallDesc')}</span>
           </div>
         );
       case 'success':
         return <div className='py-16px text-13px text-t-secondary break-all'>{state.downloadPath}</div>;
       case 'error':
-        return <div className='py-16px text-13px text-[rgba(var(--danger-6),1)]'>{state.errorMsg}</div>;
+        return (
+          <div className='py-12px text-13px text-[rgba(var(--danger-6),1)] break-words' role='alert'>
+            {/UPDATE_SIGNATURE_FAILED|AuthenticodeSignature|not signed by the application owner/i.test(state.errorMsg)
+              ? t('update.signatureFailed')
+              : state.errorMsg}
+          </div>
+        );
       case 'installer-last-failure':
         return (
           <div className='py-6px text-13px text-t-secondary leading-relaxed max-w-360px'>
@@ -288,7 +301,7 @@ const UpdateNotificationCard: React.FC = () => {
     <>
       <section
         data-testid='update-notification-card'
-        className='fixed end-24px bottom-24px z-1000 w-max min-w-300px max-w-[calc(100vw-32px)] bg-1 border border-2 rd-8px shadow-[0_2px_16px_rgba(0,0,0,0.12)] overflow-hidden'
+        className='fixed end-24px bottom-24px z-1000 w-352px max-w-[calc(100vw-32px)] bg-1 border border-2 rd-8px shadow-[0_2px_16px_rgba(0,0,0,0.12)] overflow-hidden'
       >
         <div className='flex items-center gap-10px px-16px pt-12px pb-6px min-w-0'>
           <Download
@@ -298,7 +311,15 @@ const UpdateNotificationCard: React.FC = () => {
           <div className='text-14px text-t-primary font-600 truncate flex-1'>
             {state.status === 'installer-last-failure'
               ? t('update.installerLastFailure.title')
-              : t('update.modalTitle')}
+              : state.status === 'downloaded' || state.status === 'preparing-install'
+                ? t('update.downloadCompleteTitle')
+                : state.status === 'error'
+                  ? t('update.errorTitle')
+                  : verifying
+                    ? t('update.modalTitle')
+                    : state.status === 'downloading'
+                      ? t('update.downloadingTitle')
+                      : t('update.modalTitle')}
           </div>
           {state.status === 'downloading' && (
             <div className='flex items-center gap-4px'>
@@ -326,7 +347,7 @@ const UpdateNotificationCard: React.FC = () => {
         ) : (
           <>
             <div className='px-16px py-6px'>{renderBody()}</div>
-            <div className='flex justify-start gap-8px px-16px pt-6px pb-12px'>{renderActions()}</div>
+            <div className='flex justify-end flex-wrap gap-8px px-16px pt-6px pb-12px'>{renderActions()}</div>
           </>
         )}
       </section>

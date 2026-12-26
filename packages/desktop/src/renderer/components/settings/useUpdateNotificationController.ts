@@ -33,7 +33,7 @@ export const formatUpdateSize = (bytes: number, language?: string) => formatByte
 const toAutoProgress = (evt: AutoUpdateStatus, language?: string): UpdateNotificationProgress | null => {
   if (!evt.progress) return null;
   return {
-    percent: Math.round(evt.progress.percent),
+    percent: Math.floor(evt.progress.percent),
     transferred: evt.progress.transferred,
     total: evt.progress.total,
     speed: formatByteRate(evt.progress.bytesPerSecond, language),
@@ -41,7 +41,7 @@ const toAutoProgress = (evt: AutoUpdateStatus, language?: string): UpdateNotific
 };
 
 const toManualProgress = (evt: UpdateDownloadProgressEvent, language?: string): UpdateNotificationProgress => ({
-  percent: Math.round(evt.percent ?? 0),
+  percent: Math.floor(evt.percent ?? 0),
   transferred: evt.receivedBytes ?? 0,
   total: evt.totalBytes ?? 0,
   speed: formatByteRate(evt.bytesPerSecond ?? 0, language),

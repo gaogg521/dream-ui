@@ -615,11 +615,16 @@ describe('UpdateNotificationCard', () => {
         status: 'downloading',
         progress: {
           bytesPerSecond: 1048576,
-          percent: 64,
-          transferred: 1048576,
+          percent: 100,
+          transferred: 4194304,
           total: 4194304,
         },
       });
+    });
+    expect(screen.getByText('update.verifying')).toBeInTheDocument();
+    expect(screen.queryByText('update.restartNow')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'update.minimize' }));
+    await act(async () => {
       mocks.autoStatusHandler?.({
         status: 'downloaded',
         version: '2.1.14',

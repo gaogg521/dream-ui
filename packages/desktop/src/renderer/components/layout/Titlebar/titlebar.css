@@ -268,29 +268,28 @@
   -webkit-app-region: no-drag;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 12px;
-  background-color: rgba(var(--primary-6), 1);
-  color: var(--text-white);
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid rgba(var(--primary-6), 0.2);
+  border-radius: 8px;
+  background: rgba(var(--primary-6), 0.08);
+  color: var(--text-primary);
   font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    filter 0.2s ease,
-    transform 0.2s ease;
 }
-
+.app-titlebar__update-capsule small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.app-titlebar__update-capsule[data-ready='true'] {
+  background: rgba(var(--success-6), 0.14);
+  border-color: rgba(var(--success-6), 0.4);
+}
 .app-titlebar__update-capsule:hover {
-  filter: brightness(1.08);
-}
-
-.app-titlebar__update-capsule:active {
-  filter: brightness(0.94);
+  background: rgba(var(--primary-6), 0.18);
 }
 
 /* Optical alignment: arrow icons have their visual weight pulled upward by

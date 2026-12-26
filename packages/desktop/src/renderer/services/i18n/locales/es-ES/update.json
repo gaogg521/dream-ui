@@ -64,7 +64,9 @@
   "minimize": "Minimizar",
   "restoreUpdateNotification": "Restaurar progreso de actualización",
   "preparingInstall": "Preparing...",
-  "titlebarPrompt": "Hay una versión nueva: actualiza, por favor.",
+  "titlebarPrompt": "Actualizar",
+  "verifying": "Verificando descarga…",
+  "signatureFailed": "No se pudo verificar la firma. Vuelve a intentarlo.",
   "migration": {
     "capsule": "Una carta a nuestros usuarios",
     "letter": {

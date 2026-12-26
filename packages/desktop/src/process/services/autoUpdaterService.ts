@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { verifyWindowsUpdate } from './verifyWindowsUpdate';
 import { autoUpdater } from 'electron-updater';
 import type { ProgressInfo, ResolvedUpdateFileInfo, UpdateInfo } from 'electron-updater';
 import type { UpdateInfoAndProvider } from 'electron-updater/out/AppUpdater';
@@ -136,6 +137,9 @@ class AutoUpdaterService extends EventEmitter {
   constructor() {
     super();
     // Configure logging
+    if (process.platform === 'win32' && 'verifyUpdateCodeSignature' in autoUpdater) {
+      autoUpdater.verifyUpdateCodeSignature = verifyWindowsUpdate;
+    }
     autoUpdater.logger = log;
     (autoUpdater.logger as typeof log).transports.file.level = 'debug';
 
