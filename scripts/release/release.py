@@ -149,14 +149,16 @@ def verify_sources(plan):
         ci_commit = source.get("ciCommit", source["commit"])
         if ci_commit != source["commit"]:
             changed = command(["git", "diff", "--name-only", ci_commit, source["commit"]], source["path"]).splitlines()
-            # Release documentation and this pipeline itself cannot reach the installers:
-            # `scripts/` is outside electron-builder's explicit `files` allowlist and the
-            # client build workflow never invokes `scripts/release/*`. Without this, fixing
-            # a bug in the verifier would force a full five-platform rebuild of unchanged
-            # application code. Everything that does ship still has to match the built SHA,
-            # and the verifier itself still runs from the frozen HEAD.
+            # Release documentation, this pipeline itself, and tests cannot reach the
+            # installers: `scripts/` and `tests/` are outside electron-builder's explicit
+            # `files` allowlist and the client build workflow never invokes them. Without
+            # this, fixing a bug in the verifier (or its own contract tests) would force a
+            # full five-platform rebuild of unchanged application code. Everything that
+            # does ship still has to match the built SHA, and the verifier still runs
+            # from the frozen HEAD.
             if name != "ui" or any(not (path.startswith("scripts/release/")
                                         or path == "scripts/sync-changelog-to-site.js"
+                                        or path.startswith("tests/")
                                         or (path.startswith("docs/guides/") and path.endswith(".md")))
                                    for path in changed):
                 raise ValueError("Build source differs by more than release documentation/tooling: " + name)
