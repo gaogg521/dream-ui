@@ -157,6 +157,7 @@ def verify_sources(plan):
             # does ship still has to match the built SHA, and the verifier still runs
             # from the frozen HEAD.
             if name != "ui" or any(not (path.startswith("scripts/release/")
+                                        or path == "CLAUDE.md"  # Root contributor index is not a packaged resource.
                                         or path == "scripts/sync-changelog-to-site.js"
                                         or path.startswith("tests/")
                                         or (path.startswith("docs/guides/") and path.endswith(".md")))
