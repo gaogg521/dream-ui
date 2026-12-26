@@ -316,6 +316,28 @@ arm64 的 channel 是 `latest-arm64` 决定的，`prepare-release-assets.sh` 已
 5. **凭据解析的 Windows 坑**：feishu.txt 行位解析喂给 Windows Python 时要用 `C:/` 风格路径（`/c/` 会 FileNotFoundError）；
    编排脚本用 Write 工具直写、路径经 env 传参，别用 sed 内联改写（会吃引号）。
 
+### 1.8 3.0.25 留下的新坑（2026-12-26）
+
+1. **`work.1oneclaw.com` 已退役，官网只认 `1work.vip`（用户 2026-12-26 拍板）**。发版当天该域名在境内线节点 62 被
+   平台级 SNI 拦截（与备案状态相关的执法）：判据=TCP 三次握手正常、ClientHello 后被 RST、概率性放行（1/4~4/10）、
+   同服务器 `1work.vip`/`sec.1work.vip` 完全正常、多观测点复现、主机侧干净（回环 200、防护封禁集不含探测 IP）、
+   冷却 30 分钟无效。**验证的连发握手本身会维持触发**——处置是长周期低频重试（30 分钟一轮），勿高频连发。
+   发版验证已收窄到 `1work.vip`（两节点×单域名逐字节 sha256，`789db79e`+`48f4fdf9`+`bd71fcae`）；被弃用域名的
+   server 块在两台节点 nginx 里保留无害（不再解析）。§1.6.4 里 `curl --resolve work.1oneclaw.com…` 的验收写法
+   对 62 已失效，改用 `--resolve 1work.vip:443:62.234.93.202`。
+2. **COS 分片上传 `NoSuchUpload` 是瞬时故障**（大文件分片会话被中断）：原命令断点续跑即过（release.py 状态机重试
+   失败步、REUSE 已过步），不要换状态目录。
+3. **init 后并行会话推进了某仓**：计划 sources.commit 冻结在旧 HEAD，verify_sources 报「not the current pushed main」；
+   先 `git pull` 各仓再重新 init（计划删除重生成，零成本）。
+4. **修验证器/其测试不需要五平台重建**：verify_sources 对 ui 的 ciCommit..HEAD 差异豁免 `scripts/release/`、
+   `scripts/sync-changelog-to-site.js`、`docs/guides/*.md`、**`tests/`（3.0.25 起加入）**——都在 electron-builder
+   files 白名单外、构建流程不引用。改这些后：commit 推送 → 计划 JSON 的 `sources.ui.commit` 手工对齐新 HEAD
+   （ciCommit 保持构建 SHA）→ 原 run 续跑，`implementation` 指纹变化会重跑本地阶段（~20 分钟），上传/远程资产凭
+   对象哈希 REUSE 不重传。**注意 release-please 的 Python 契约测试（tests/integration/release/test_pipeline.py）
+   钉着计划 schema，改校验必须同步改测试**，否则 regression 的 unittest discover 红。
+5. **release-please 现在自动派发且只派发一个 Release run**（3.0.24 的双 run 是当时又手动 dispatch 了一次）；合 PR 后
+   `gh run list --workflow=release.yml` 等 tag 对应 run 完成即可，勿重复触发。
+
 ---
 
 ## 第二部分：历史经验与踩坑（原文完整保留）
