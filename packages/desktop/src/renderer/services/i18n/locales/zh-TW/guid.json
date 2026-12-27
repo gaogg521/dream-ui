@@ -1,6 +1,7 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "在背景繼續",
+    "desktopRequired": "請在桌面端連線專案和開啟對話",
     "projectConversations": "{{project}} 的遠端對話",
     "connectForConversations": "連線後查看對話",
     "noProjectConversations": "此專案尚無對話",

@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { usePublishRemoteProjects } from '@/renderer/components/workspace/WebRemoteProjects';
 import RemoteSidebarProjects from '@/renderer/components/workspace/RemoteSidebarProjects';
 import { ipcBridge } from '@/common';
 import { addRecentWorkspace } from '@/renderer/components/workspace';
@@ -118,6 +119,7 @@ const WorkspaceGroupedHistory: React.FC<WorkspaceGroupedHistoryProps> = ({
   batchMode = false,
   onBatchModeChange,
 }) => {
+  usePublishRemoteProjects();
   const { id } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();

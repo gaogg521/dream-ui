@@ -1,6 +1,7 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "ادامه در پس‌زمینه",
+    "desktopRequired": "برای اتصال و باز کردن گفتگوها از برنامه دسکتاپ استفاده کنید",
     "projectConversations": "گفت‌وگوهای راه دور {{project}}",
     "connectForConversations": "برای دیدن گفت‌وگوها متصل شوید",
     "noProjectConversations": "این پروژه گفت‌وگویی ندارد",

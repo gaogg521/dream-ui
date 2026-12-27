@@ -1,6 +1,7 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "Продолжить в фоне",
+    "desktopRequired": "Подключайтесь и открывайте чаты в настольном приложении",
     "projectConversations": "Удалённые беседы проекта {{project}}",
     "connectForConversations": "Подключитесь, чтобы посмотреть беседы",
     "noProjectConversations": "В проекте нет бесед",

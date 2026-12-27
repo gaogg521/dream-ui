@@ -1,6 +1,7 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "백그라운드에서 계속",
+    "desktopRequired": "연결 및 대화 열기는 데스크톱 앱에서 가능합니다",
     "projectConversations": "{{project}}의 원격 대화",
     "connectForConversations": "연결하여 대화 보기",
     "noProjectConversations": "이 프로젝트에 대화가 없습니다",

@@ -3,6 +3,7 @@ import { Down, MoreOne, Server } from '@icon-park/react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import WebRemoteProjects from './WebRemoteProjects';
 import RemoteWorkspaceDialog from './RemoteWorkspaceDialog';
 import RemoteConnectionStatus, { connectionStatus } from './RemoteConnectionStatus';
 import { useRemoteConnectionTask } from './remoteConnectionTask';
@@ -52,7 +53,8 @@ export default function RemoteSidebarProjects() {
     };
   }, [bridge]);
 
-  if (!bridge || !profiles.length) return null;
+  if (!bridge) return window.remoteWorkspaceIdentity ? null : <WebRemoteProjects />;
+  if (!profiles.length) return null;
   return (
     <section className={styles.section} aria-label={t('guid.remoteWorkspace.remoteProjects')}>
       <details open>

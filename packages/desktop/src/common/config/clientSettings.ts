@@ -9,7 +9,15 @@ export type ImageGenerationModelSetting = TProviderWithModel & {
   switch?: boolean;
 };
 
+export type RemoteProjectSummary = {
+  name: string;
+  device: string;
+  protocol: string;
+  titles: string[];
+};
+
 export type ClientBusinessSettingMap = {
+  'remote.projectSummaries': RemoteProjectSummary[];
   'google.config': GoogleClientSetting;
   'mcp.config': IMcpServer[] | undefined;
   'mcp.notes': Record<string, string> | undefined;
