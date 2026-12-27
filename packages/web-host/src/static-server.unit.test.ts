@@ -6,6 +6,7 @@ import path from 'node:path';
 import net from 'node:net';
 import zlib from 'node:zlib';
 import type { AddressInfo } from 'node:net';
+import { remoteHandshake } from './remote-projects';
 import { startStaticServer, type StaticServerHandle } from './static-server.js';
 
 async function mkRendererFixture(): Promise<string> {
@@ -299,6 +300,67 @@ describe('static-server', () => {
     const r = await fetch(`${handle.localUrl}/media/file?path=x`);
     expect(r.status).toBe(401);
     expect(handlerRan).toBe(false);
+  });
+
+  it('rebuilds remote websocket handshakes with only remote credentials', () => {
+    const target = { port: 1234, cookie: 'dream-session=remote', csrf: 'unused' };
+    const request = [
+      'GET /ws?project=id HTTP/1.1',
+      'Upgrade: websocket',
+      'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+      'Cookie: dream-session=local',
+      'Authorization: Bearer private',
+      '',
+      '',
+    ].join('\r\n');
+    const result = remoteHandshake(Buffer.from(request), target)?.toString();
+    expect(result).toContain('Cookie: dream-session=remote');
+    expect(result).not.toMatch(/local|private|project=/);
+    expect(remoteHandshake(Buffer.from(request + 'extra'), target)).toBeUndefined();
+  });
+
+  it('binds remote HTTP reads and writes to the browser session and keeps upstream cookies private', async () => {
+    const backend = await startMockBackend((req, res) => {
+      if (req.url === '/api/auth/user') {
+        res.writeHead(200).end(
+          JSON.stringify({
+            user: { id: req.headers.cookie === 'dream-session=other' ? 'member' : 'system_default_user' },
+          })
+        );
+        return;
+      }
+      res.writeHead(200, { 'set-cookie': 'upstream=private' });
+      res.end(JSON.stringify([req.url, req.headers.cookie, req.headers['x-csrf-token']]));
+    });
+    stopBackend = backend.close;
+    handle = await startStaticServer({
+      staticDir,
+      backendPort: backend.port,
+      port: 0,
+      remoteProjects: async (id) =>
+        id === 'known'
+          ? {
+              directory: '/project',
+              target: 'host',
+              resolve: async () => ({ port: backend.port, cookie: 'remote=isolated', csrf: 'remote-token' }),
+            }
+          : undefined,
+    });
+    const url = handle.localUrl + '/remote-projects/open';
+    const cookie = 'dream-session=local';
+    const headers = { cookie, 'x-one-project': 'known' };
+    expect((await fetch(url, { method: 'POST', headers: { ...headers, cookie: 'dream-session=other' } })).status).toBe(
+      403
+    );
+    expect((await fetch(url, { method: 'POST' })).status).toBe(403);
+    expect((await fetch(url, { method: 'POST', headers: { ...headers, 'x-one-project': 'other' } })).status).toBe(409);
+    const { key } = (await (await fetch(url, { method: 'POST', headers })).json()) as { key: string };
+    const route = handle.localUrl + '/remote-core/' + key + '/api/test';
+    expect((await fetch(route, { headers: { cookie: 'dream-session=other' } })).status).toBe(403);
+    expect((await fetch(route, { method: 'POST', headers: { cookie } })).status).toBe(403);
+    const result = await fetch(route, { method: 'POST', headers: { cookie, 'x-one-project': key } });
+    expect(result.headers.has('set-cookie')).toBe(false);
+    expect(await result.json()).toEqual(['/api/test', 'remote=isolated', 'remote-token']);
   });
 
   it('runs host handlers when the backend accepts the session', async () => {

@@ -10,6 +10,7 @@
  * Design: Node native http + serve-handler. No Express. No business routes.
  */
 
+import { remoteRouter, remoteHandshake, type RemoteProjects } from './remote-projects';
 import http, { type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import fsp from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
@@ -23,6 +24,7 @@ import { headersFromHead, resolveClientIp } from './client-ip.js';
 export type StaticServerOptions = {
   staticDir: string;
   backendPort: number;
+  remoteProjects?: RemoteProjects;
   port?: number;
   allowRemote?: boolean;
   /**
@@ -195,9 +197,13 @@ function normalizeIp(ip: string | undefined): string | undefined {
  * caller gets 401 rather than the operator fallback.
  */
 const SESSION_PROBE_TTL_MS = 5_000;
-const sessionProbeCache = new Map<string, { at: number; ok: boolean }>();
+const sessionProbeCache = new Map<string, { at: number; ok: Promise<boolean> }>();
 
-async function hasBackendSession(req: IncomingMessage, backendPort: number): Promise<boolean> {
+async function hasBackendSession(
+  req: Pick<IncomingMessage, 'headers'>,
+  backendPort: number,
+  ownerOnly = false
+): Promise<boolean> {
   const cookie = typeof req.headers.cookie === 'string' ? req.headers.cookie : '';
   const authorization = typeof req.headers.authorization === 'string' ? req.headers.authorization : '';
 
@@ -210,7 +216,7 @@ async function hasBackendSession(req: IncomingMessage, backendPort: number): Pro
   // The TTL bounds how long a revoked session keeps working (seconds), and
   // caching the negative verdict too is what stops an unauthenticated flood
   // from hammering the backend.
-  const cacheKey = `${cookie}\u0000${authorization}`;
+  const cacheKey = `${ownerOnly}:${backendPort}:${cookie}\u0000${authorization}`;
   const cached = sessionProbeCache.get(cacheKey);
   const now = Date.now();
   if (cached && now - cached.at < SESSION_PROBE_TTL_MS) return cached.ok;
@@ -220,16 +226,34 @@ async function hasBackendSession(req: IncomingMessage, backendPort: number): Pro
   if (cookie) headers.cookie = cookie;
   if (authorization) headers.authorization = authorization;
 
-  const ok = await new Promise<boolean>((resolve) => {
+  // Cache the pending check too, so parallel requests share a single probe.
+  const ok = new Promise<boolean>((resolve) => {
     const probe = http.request(
       { hostname: '127.0.0.1', port: backendPort, path: '/api/auth/user', method: 'GET', headers },
       (probeRes) => {
-        probeRes.resume();
-        resolve(probeRes.statusCode === 200);
+        if (!ownerOnly || probeRes.statusCode !== 200) {
+          probeRes.resume();
+          resolve(probeRes.statusCode === 200);
+          return;
+        }
+        let data = '';
+        probeRes.setEncoding('utf8');
+        probeRes.on('data', (chunk) => {
+          data += chunk;
+        });
+        probeRes.on('error', () => resolve(false));
+        probeRes.on('end', () => {
+          try {
+            resolve(JSON.parse(data)?.user?.id === 'system_default_user');
+          } catch {
+            resolve(false);
+          }
+        });
       }
     );
     // Fail closed: if we cannot establish that the caller is authenticated, we
     // must not run a handler that spends money on their behalf.
+    probe.setTimeout(5000, () => probe.destroy());
     probe.on('error', () => resolve(false));
     probe.end();
   });
@@ -238,7 +262,13 @@ async function hasBackendSession(req: IncomingMessage, backendPort: number): Pro
   return ok;
 }
 
-function forwardToBackend(req: IncomingMessage, res: ServerResponse, backendPort: number, clientIp?: string): void {
+function forwardToBackend(
+  req: IncomingMessage,
+  res: ServerResponse,
+  backendPort: number,
+  clientIp?: string,
+  isolated = false
+): void {
   const headers: Record<string, string | string[] | undefined> = {
     ...req.headers,
     host: `127.0.0.1:${backendPort}`,
@@ -253,6 +283,7 @@ function forwardToBackend(req: IncomingMessage, res: ServerResponse, backendPort
     headers,
   };
   const proxy = http.request(options, (proxyRes) => {
+    if (isolated) delete proxyRes.headers['set-cookie'];
     res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
     proxyRes.pipe(res);
   });
@@ -606,6 +637,9 @@ async function tryServeGzippedStatic(req: IncomingMessage, res: ServerResponse, 
 }
 
 export async function startStaticServer(opts: StaticServerOptions): Promise<StaticServerHandle> {
+  const projects =
+    opts.remoteProjects &&
+    remoteRouter(opts.remoteProjects, (cookie) => hasBackendSession({ headers: { cookie } }, opts.backendPort, true));
   const port = opts.port ?? DEFAULT_PORT;
   const allowRemote = opts.allowRemote === true;
   const host = allowRemote ? '0.0.0.0' : '127.0.0.1';
@@ -651,6 +685,31 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
         opts.trustedRelayToken
       );
 
+      if (req.url === '/remote-projects/open' && projects) {
+        await projects.open(req, res);
+        return;
+      }
+      if (req.url.startsWith('/remote-core/')) {
+        const match = req.url.match(/^\/remote-core\/([a-f0-9-]{36})(\/api\/.*)$/);
+        const remote = match && (await projects?.resolve(match[1], req.headers.cookie ?? ''));
+        if (
+          !match ||
+          !remote ||
+          (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin') ||
+          (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-one-project'] !== match[1])
+        ) {
+          res.writeHead(403).end();
+          return;
+        }
+        req.url = match[2];
+        delete req.headers.authorization;
+        delete req.headers['x-one-project'];
+        delete req.headers.referer;
+        req.headers.cookie = remote.cookie;
+        req.headers['x-csrf-token'] = remote.csrf;
+        forwardToBackend(req, res, remote.port, clientIp, true);
+        return;
+      }
       // /api/* — reverse proxy to backend (includes /api/auth/*).
       // /login and /logout are dream-auth's top-level auth endpoints: proxy them too
       // so WebUI browser clients reach the backend without a path-rewrite.
@@ -735,6 +794,10 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
     }
   });
 
+  // /ws upgrades have already been routed. An unanswered Vite HMR
+  // upgrade blocks Chromium's next WebSocket to this host.
+  if (rendererDevServer) http_server.on('upgrade', (_req, socket) => socket.destroy());
+
   // Internal HTTP server — 127.0.0.1 ephemeral port, never visible to the user.
   await new Promise<void>((resolve, reject) => {
     http_server.once('error', reject);
@@ -780,6 +843,28 @@ export async function startStaticServer(opts: StaticServerOptions): Promise<Stat
       cleanup();
       const clientIp = normalizeIp(client.remoteAddress);
       if (decision === true) {
+        const route = peeked.toString('latin1').match(/^GET \/ws\?project=([a-f0-9-]{36}) HTTP/);
+        if (route) {
+          const headers = headersFromHead(peeked);
+          if (!projects || typeof headers.cookie !== 'string' || headers['sec-fetch-site'] === 'cross-site') {
+            client.destroy();
+            return;
+          }
+          client.pause();
+          void projects
+            .resolve(route[1], headers.cookie)
+            .then((target) => {
+              const handshake = target && remoteHandshake(peeked, target);
+              if (!target || !handshake) {
+                client.destroy();
+                return;
+              }
+              spliceUpgradeToBackend(client, target.port, handshake, clientIp);
+              client.resume();
+            })
+            .catch(() => client.destroy());
+          return;
+        }
         spliceUpgradeToBackend(
           client,
           opts.backendPort,

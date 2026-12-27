@@ -40,6 +40,7 @@ import {
 } from '../common/types/remoteWorkspace';
 
 contextBridge.exposeInMainWorld('remoteWorkspace', {
+  publishProjects: (profiles: RemoteWorkspaceProfile[]) => ipcRenderer.send('remote-workspace:web-profiles', profiles),
   connect: (profile: RemoteWorkspaceProfile, password?: string, conversationId?: string) =>
     ipcRenderer.invoke(REMOTE_WORKSPACE_CHANNEL, profile, password, conversationId),
   savedSshCredentialHint: (profile: RemoteWorkspaceProfile) =>

@@ -10,6 +10,7 @@
 // Base URL
 // ---------------------------------------------------------------------------
 
+import { webProject, projectSocketQuery } from './webProject';
 import {
   getCachedMachineId,
   getEnterpriseServerUrl,
@@ -59,6 +60,9 @@ export function isWebUiBrowserMode(): boolean {
 /** Cookie-authenticated browser writes must satisfy the enterprise double-submit check. */
 function browserCsrfHeaders(method: string, remote: boolean): Record<string, string> {
   if (remote || !isWebUiBrowserMode() || !['POST', 'PUT', 'PATCH', 'DELETE'].includes(method.toUpperCase())) return {};
+  // Browser project writes must present the per-tab route in a non-simple
+  // header. The host provides the remote Core's own double-submit token.
+  if (webProject) return { 'x-one-project': webProject };
   const token = document.cookie?.match(/(?:^|;\s*)dream-csrf-token=([^;]*)/)?.[1];
   if (!token) return {};
   try {
@@ -175,11 +179,11 @@ export function getBaseUrl(): string {
 }
 
 /**
- * Always targets the co-located dreamcore spawned by the desktop shell.
+ * Targets the current workspace Core, including the WebUI tab's remote route.
  */
 export function getLocalBaseUrl(): string {
   if (isWebUiBrowserMode()) {
-    return '';
+    return webProject ? '/remote-core/' + webProject : '';
   }
   return `http://127.0.0.1:${getBackendPort()}`;
 }
@@ -201,7 +205,7 @@ function getWsUrl(): string {
   // sessions are same-origin against whatever host served them.
   if (isWebUiBrowserMode()) {
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    return `${proto}//${window.location.host}/ws`;
+    return `${proto}//${window.location.host}/ws${projectSocketQuery}`;
   }
   return `ws://127.0.0.1:${getBackendPort()}/ws`;
 }

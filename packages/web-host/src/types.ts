@@ -53,6 +53,7 @@ export type WebHostOptions = {
    * `StaticServerOptions.sessionGuardedPrefixes`.
    */
   sessionGuardedPrefixes?: string[];
+  remoteProjects?: import('./remote-projects').RemoteProjects;
   port?: number;
   allowRemote?: boolean;
   /** See `StaticServerOptions.trustedRelayToken`. */

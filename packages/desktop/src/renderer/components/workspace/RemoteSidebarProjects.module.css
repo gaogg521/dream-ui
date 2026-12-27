@@ -131,7 +131,6 @@
   border-inline-start: 1px solid var(--color-border-2);
 }
 
-.webTitle,
 .conversation {
   display: flex;
   align-items: center;
@@ -149,13 +148,11 @@
   background: var(--fill-2, var(--color-fill-2));
 }
 
-.webTitle > :global(.i-icon),
 .conversation > :global(.i-icon) {
   flex: none;
   color: var(--text-secondary);
 }
 
-.webTitle > span,
 .conversation > span {
   overflow: hidden;
   white-space: nowrap;

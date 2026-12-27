@@ -1,3 +1,4 @@
+import { Message } from '@arco-design/web-react';
 import React, { useEffect, useState } from 'react';
 import { Server, Comment } from '@icon-park/react';
 import { useTranslation } from 'react-i18next';
@@ -12,16 +13,17 @@ import {
 import { summarizeRemoteProjects, isRemoteProjectSummary } from './remoteProjectSummary';
 import styles from './RemoteSidebarProjects.module.css';
 
-const key = 'remote.projectSummaries';
+const catalogKey = 'remote.projectSummaries';
 let publishing = Promise.resolve();
 
 export function usePublishRemoteProjects() {
   useEffect(() => {
     if (!window.remoteWorkspace || window.remoteWorkspaceIdentity) return;
     const publish = () => {
+      window.remoteWorkspace?.publishProjects?.(readRemoteProfiles());
       const snapshot = summarizeRemoteProjects(readRemoteProfiles(), readRemotePreferences().hideDeviceNameOnProjects);
       // Preserve write order when a history refresh races with deleting a project.
-      publishing = publishing.then(() => setClientBusinessSetting(key, snapshot)).catch(() => {});
+      publishing = publishing.then(() => setClientBusinessSetting(catalogKey, snapshot)).catch(() => {});
     };
     publish();
     window.addEventListener(remoteProfilesChanged, publish);
@@ -47,7 +49,7 @@ export default function WebRemoteProjects() {
       if (pending || document.hidden) return;
       pending = true;
       try {
-        const rows = await getClientBusinessSetting(key);
+        const rows = await getClientBusinessSetting(catalogKey);
         if (active) setProjects(Array.isArray(rows) ? rows.filter(isRemoteProjectSummary) : []);
       } catch {
         if (active) setProjects([]);
@@ -66,6 +68,24 @@ export default function WebRemoteProjects() {
       window.removeEventListener('focus', refresh);
     };
   }, []);
+  const [pending, setPending] = useState('');
+  async function open(id: string, conversation?: string) {
+    if (pending) return;
+    setPending(id);
+    try {
+      const response = await fetch('/remote-projects/open', { method: 'POST', headers: { 'x-one-project': id } });
+      if (!response.ok) throw new Error();
+      const { key, directory, target } = await response.json();
+      sessionStorage.setItem('remote:' + key, JSON.stringify({ directory, target }));
+      window.location.assign(
+        '/?project=' + key + '#/' + (conversation ? 'conversation/' + encodeURIComponent(conversation) : 'guid')
+      );
+    } catch {
+      Message.error(t('guid.remoteWorkspace.error', { step: t('guid.remoteWorkspace.connect') }));
+    } finally {
+      setPending('');
+    }
+  }
   if (!projects.length) return null;
   const label = t('guid.remoteWorkspace.remoteProjects');
   return (
@@ -73,7 +93,7 @@ export default function WebRemoteProjects() {
       <details open>
         <summary className={styles.heading}>{label}</summary>
         <ul className={styles.projects}>
-          {projects.map(({ name, device, protocol, titles }, index) => (
+          {projects.map(({ id, sessions, name, device, protocol, titles }, index) => (
             <li key={JSON.stringify([device, name, index])}>
               <details open>
                 <summary
@@ -87,11 +107,22 @@ export default function WebRemoteProjects() {
                   </span>
                   <span aria-hidden>{titles.length}</span>
                 </summary>
+                <button type='button' className={styles.task} disabled={!!pending} onClick={() => void open(id)}>
+                  {t(pending === id ? 'guid.remoteWorkspace.connectionProgress' : 'guid.remoteWorkspace.connect')}
+                </button>
                 <ul className={styles.conversations}>
                   {titles.map((title, i) => (
-                    <li key={i} className={styles.webTitle} title={title}>
-                      <Comment size={13} aria-hidden />
-                      <span>{title || t('guid.remoteWorkspace.untitledConversation')}</span>
+                    <li key={i}>
+                      <button
+                        type='button'
+                        className={styles.conversation}
+                        disabled={!!pending}
+                        title={title}
+                        onClick={() => void open(id, sessions[i])}
+                      >
+                        <Comment size={13} aria-hidden />
+                        <span>{title || t('guid.remoteWorkspace.untitledConversation')}</span>
+                      </button>
                     </li>
                   ))}
                 </ul>
@@ -99,7 +130,6 @@ export default function WebRemoteProjects() {
             </li>
           ))}
         </ul>
-        <span className={styles.historyHint}>{t('guid.remoteWorkspace.desktopRequired')}</span>
       </details>
     </section>
   );

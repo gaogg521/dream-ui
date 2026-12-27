@@ -10,6 +10,8 @@ export type ImageGenerationModelSetting = TProviderWithModel & {
 };
 
 export type RemoteProjectSummary = {
+  id: string;
+  sessions: string[];
   name: string;
   device: string;
   protocol: string;

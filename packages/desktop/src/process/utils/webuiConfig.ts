@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { openWebProject } from '@process/services/remoteworkspace';
 import { app } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -248,6 +249,7 @@ export async function startDesktopWebUI(opts: { port?: number; allowRemote?: boo
   }
 
   const handle = await startWebHost({
+    remoteProjects: openWebProject,
     app: {
       version: app.getVersion(),
       isPackaged: app.isPackaged,

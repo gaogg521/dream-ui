@@ -53,7 +53,16 @@ export default function RemoteSidebarProjects() {
     };
   }, [bridge]);
 
-  if (!bridge) return window.remoteWorkspaceIdentity ? null : <WebRemoteProjects />;
+  if (!bridge)
+    return window.remoteWorkspaceIdentity ? (
+      window.location.search.startsWith('?project=') ? (
+        <a href='/#/guid' className={styles.project}>
+          ← {t('guid.remoteWorkspace.remoteProjects')}
+        </a>
+      ) : null
+    ) : (
+      <WebRemoteProjects />
+    );
   if (!profiles.length) return null;
   return (
     <section className={styles.section} aria-label={t('guid.remoteWorkspace.remoteProjects')}>

@@ -1,7 +1,6 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "Продовжити у фоновому режимі",
-    "desktopRequired": "Підключайтеся та відкривайте розмови в настільному застосунку",
     "projectConversations": "Віддалені розмови проєкту {{project}}",
     "connectForConversations": "Підключіться, щоб переглянути розмови",
     "noProjectConversations": "У цьому проєкті немає розмов",

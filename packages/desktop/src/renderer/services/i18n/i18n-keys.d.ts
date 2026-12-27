@@ -2106,7 +2106,6 @@ export type I18nKey =
   | 'guid.remoteWorkspace.credentialUnavailable'
   | 'guid.remoteWorkspace.currentConnection'
   | 'guid.remoteWorkspace.defaultConnection'
-  | 'guid.remoteWorkspace.desktopRequired'
   | 'guid.remoteWorkspace.devicesDescription'
   | 'guid.remoteWorkspace.directory'
   | 'guid.remoteWorkspace.disconnect'

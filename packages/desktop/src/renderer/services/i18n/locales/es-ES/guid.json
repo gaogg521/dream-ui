@@ -1,7 +1,6 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "Continuar en segundo plano",
-    "desktopRequired": "Conéctate y abre conversaciones en la aplicación de escritorio",
     "projectConversations": "Conversaciones remotas de {{project}}",
     "connectForConversations": "Conéctate para ver las conversaciones",
     "noProjectConversations": "Este proyecto no tiene conversaciones",

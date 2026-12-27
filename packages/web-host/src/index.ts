@@ -57,6 +57,7 @@ export async function startWebHost(opts: WebHostOptions): Promise<WebHostHandle>
       staticDir: opts.staticDir,
       rendererDevServerUrl: opts.rendererDevServerUrl,
       extraHandlers: opts.extraHandlers,
+      remoteProjects: opts.remoteProjects,
       sessionGuardedPrefixes: opts.sessionGuardedPrefixes,
       backendPort: backendHandle.port,
       port: opts.port,

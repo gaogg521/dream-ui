@@ -1,7 +1,6 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "Arka planda devam et",
-    "desktopRequired": "Bağlanmak ve sohbetleri açmak için masaüstü uygulamasını kullanın",
     "projectConversations": "{{project}} uzak sohbetleri",
     "connectForConversations": "Sohbetleri görmek için bağlanın",
     "noProjectConversations": "Bu projede sohbet yok",

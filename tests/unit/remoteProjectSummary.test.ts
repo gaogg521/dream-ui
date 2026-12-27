@@ -18,7 +18,14 @@ describe('WebUI remote project catalog', () => {
 
   it('shares only display fields and respects the hidden device preference', () => {
     expect(summarizeRemoteProjects(profiles, false)).toEqual([
-      { name: 'project', device: 'host', protocol: 'SSH', titles: ['Example'] },
+      {
+        id: 'local-handle',
+        sessions: ['remote-id'],
+        name: 'project',
+        device: 'host',
+        protocol: 'SSH',
+        titles: ['Example'],
+      },
     ]);
     expect(summarizeRemoteProjects(profiles, true)[0].device).toBe('');
     expect(summarizeRemoteProjects([], false)).toEqual([]);

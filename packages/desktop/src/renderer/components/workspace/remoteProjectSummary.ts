@@ -1,12 +1,14 @@
 import type { RemoteProjectSummary } from '@/common/config/clientSettings';
 import type { SavedRemoteWorkspaceProfile } from './remoteWorkspaceProfiles';
 
-// Do not send connection profiles, full paths or remote session ids to a browser.
+// Do not send connection profiles, full paths or credentials to a browser.
 export function summarizeRemoteProjects(
   profiles: SavedRemoteWorkspaceProfile[],
   hideDevice: boolean
 ): RemoteProjectSummary[] {
-  return profiles.map(({ directory, target, kind, conversations }) => ({
+  return profiles.map(({ id, directory, target, kind, conversations }) => ({
+    id,
+    sessions: conversations?.map((c) => c.id) ?? [],
     name: directory.split('/').findLast(Boolean) ?? '/',
     device: hideDevice ? '' : (target.split('@').at(-1) ?? ''),
     protocol: kind === 'docker' ? 'Docker' : kind === 'wsl' ? 'WSL' : 'SSH',
@@ -18,6 +20,9 @@ export function isRemoteProjectSummary(value: unknown): value is RemoteProjectSu
   if (!value || typeof value !== 'object') return false;
   const item = value as Partial<RemoteProjectSummary>;
   return (
+    typeof item.id === 'string' &&
+    Array.isArray(item.sessions) &&
+    item.sessions.every((id) => typeof id === 'string') &&
     typeof item.name === 'string' &&
     typeof item.device === 'string' &&
     typeof item.protocol === 'string' &&

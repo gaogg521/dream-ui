@@ -1,3 +1,4 @@
+import { projectSocketQuery } from './webProject';
 /**
  * Copyright 2026 One Work
  */
@@ -73,7 +74,7 @@ if (win.electronAPI) {
   // Path must be `/ws` — web-host's static-server only proxies WebSocket upgrades under /ws.
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const defaultHost = `${window.location.hostname}:${WEBUI_DEFAULT_PORT}`;
-  const socketUrl = `${protocol}//${window.location.host || defaultHost}/ws`;
+  const socketUrl = `${protocol}//${window.location.host || defaultHost}/ws${projectSocketQuery}`;
 
   type QueuedMessage = { name: string; data: unknown };
 

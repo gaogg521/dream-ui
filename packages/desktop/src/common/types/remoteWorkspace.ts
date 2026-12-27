@@ -88,6 +88,7 @@ declare global {
       disconnect: (id: string) => Promise<void>;
       /** Act on the Core running on the host behind this workspace. */
       remoteService: (id: string, action: RemoteServiceAction) => Promise<boolean>;
+      publishProjects?: (profiles: RemoteWorkspaceProfile[]) => void;
       openWindows: () => Promise<string[]>;
       dockerEngines: () => Promise<RemoteDockerEngine[]>;
       dockerContainers: (engine: RemoteDockerEngine) => Promise<RemoteDockerContainersResult>;

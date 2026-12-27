@@ -1,7 +1,6 @@
 {
   "remoteWorkspace": {
     "keepInBackground": "Im Hintergrund fortsetzen",
-    "desktopRequired": "Zum Verbinden und Öffnen von Chats die Desktop-App verwenden",
     "projectConversations": "Remote-Unterhaltungen für {{project}}",
     "connectForConversations": "Verbinden, um Unterhaltungen anzuzeigen",
     "noProjectConversations": "Keine Unterhaltungen in diesem Projekt",

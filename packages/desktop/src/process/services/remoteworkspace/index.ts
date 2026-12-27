@@ -55,6 +55,7 @@ import {
 type Workspace = {
   view: WebContentsView;
   origin: string;
+  localPort: number;
   identity: RemoteWorkspaceIdentity;
   ready: boolean;
   service: (action: RemoteServiceAction) => Promise<boolean>;
@@ -253,6 +254,7 @@ async function openWorkspace(
     };
     const workspace = {
       view,
+      localPort,
       origin,
       identity: { target: profile.target, directory: profile.directory },
       ready: false,
@@ -307,6 +309,32 @@ async function openWorkspace(
     console.warn('[remote-workspace] connection failed at %s', stage);
     return { ok: false, reason: stage };
   }
+}
+
+const webProfiles = new Map<string, RemoteWorkspaceProfile>();
+let connectSaved: ((profile: RemoteWorkspaceProfile) => Promise<boolean>) | undefined;
+
+export async function openWebProject(id: string) {
+  const profile = webProfiles.get(id);
+  if (!profile || (!workspaces.get(id)?.ready && !(await connectSaved?.(profile)))) return;
+  const workspace = workspaces.get(id);
+  if (!workspace?.ready) return;
+  return {
+    directory: workspace.identity.directory,
+    target: workspace.identity.target.split('@').at(-1) ?? '',
+    async resolve() {
+      if (!webProfiles.has(id) || workspaces.get(id) !== workspace || workspace.view.webContents.isDestroyed()) return;
+      const cookies = await workspace.view.webContents.session.cookies.get({ url: workspace.origin });
+      const sessionCookie = cookies.find((c) => c.name === 'dream-session');
+      const csrf = cookies.find((c) => c.name === 'dream-csrf-token');
+      if (!sessionCookie || !csrf) return;
+      return {
+        port: workspace.localPort,
+        cookie: 'dream-session=' + sessionCookie.value + '; dream-csrf-token=' + csrf.value,
+        csrf: decodeURIComponent(csrf.value),
+      };
+    },
+  };
 }
 
 export function registerRemoteWorkspace(
@@ -378,6 +406,48 @@ export function registerRemoteWorkspace(
     if (isMainFrame(event)) leave();
   });
 
+  ipcMain.on('remote-workspace:web-profiles', (event, profiles: RemoteWorkspaceProfile[]) => {
+    if (!isMainFrame(event) || !Array.isArray(profiles)) return;
+    webProfiles.clear();
+    for (const profile of profiles) {
+      try {
+        validateProfile(profile);
+        webProfiles.set(profile.id, profile);
+      } catch {
+        continue;
+      }
+    }
+  });
+  connectSaved = async (profile) => {
+    const sender = getMainWindow()?.webContents;
+    if (!sender || sender.isDestroyed() || connecting.has(profile.id)) return false;
+    connecting.add(profile.id);
+    const controller = new AbortController();
+    const close = () => controller.abort();
+    sender.once('destroyed', close);
+    try {
+      const ssh = !profile.kind || profile.kind === 'ssh';
+      const password = ssh && profile.authentication === 'password';
+      const saved = ssh && !profile.identityFile ? await loadSshCredential(profile) : undefined;
+      if (password && !saved) return false;
+      const resolved = ssh && !password && saved ? { ...profile, identityFile: saved } : profile;
+      const result = await openWorkspace(
+        resolved,
+        sender,
+        controller,
+        rendererDirectory,
+        rendererDevServerUrl,
+        (view) => {
+          if (active?.workspace.view === view) leave();
+        },
+        password ? saved : undefined
+      );
+      return result.ok;
+    } finally {
+      sender.off('destroyed', close);
+      connecting.delete(profile.id);
+    }
+  };
   const watchedHosts = new WeakSet<WebContents>();
   ipcMain.handle(
     REMOTE_WORKSPACE_CHANNEL,
