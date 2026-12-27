@@ -942,7 +942,7 @@
   "mediaParamAudioOn": "Создавать",
   "mediaParamAudioOff": "Без звука",
   "mediaParamCount": "Количество",
-  "mediaModeExit": "Вернуться к чату",
+  "mediaModeExit": "Отменить прямую генерацию",
   "mediaModeNonImageIgnored": "{{files}} — не изображение, исключено из референсов. Промптом считается только текст в поле ввода; приложенный текстовый файл не читается.",
   "modelGroupCli": "Модели CLI",
   "modelCannotChat": "У «{{model}}» нет эндпоинта для чата, сообщения будут падать. Выберите здесь другую модель.",
@@ -950,7 +950,6 @@
   "mediaModeImageHintRef": "Опишите изображение — прикреплённые через + картинки станут референсами. Не отправляется как сообщение.",
   "mediaModeVideoHintRef": "Опишите видео — прикрепите картинку через +, чтобы её оживить. Не отправляется как сообщение.",
   "mediaModeVideoHint": "Опишите видео для генерации — это не будет отправлено как сообщение",
-  "mediaModeOff": "Режим чата",
   "mediaModeImage": "Изображение",
   "mediaModeVideo": "Видео",
   "mediaParamsOpen": "Параметры",
@@ -969,14 +968,6 @@
   "meteredTopUp": {
     "cta": "Пополнить"
   },
-  "mediaIntentSwitchedImage": "Переключено на генерацию изображений. Отправьте ещё раз, чтобы создать.",
-  "mediaIntentSwitchedVideo": "Переключено на генерацию видео. Отправьте ещё раз, чтобы создать.",
-  "mediaIntentConfirmTitle": "Создать изображение или видео?",
-  "mediaIntentConfirmImage": "Похоже, это запрос на изображение. Переключиться на генерацию изображений?",
-  "mediaIntentConfirmVideo": "Похоже, это запрос на видео. Переключиться на генерацию видео?",
-  "mediaIntentConfirmSwitchImage": "Создать изображение",
-  "mediaIntentConfirmSwitchVideo": "Создать видео",
-  "mediaIntentKeepChat": "Продолжить чат",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

@@ -924,7 +924,7 @@
   "mediaParamAudioOn": "生成する",
   "mediaParamAudioOff": "生成しない",
   "mediaParamCount": "生成数",
-  "mediaModeExit": "チャットに戻る",
+  "mediaModeExit": "今回の直接生成をキャンセル",
   "mediaModeNonImageIgnored": "{{files}} は画像ではないため参照入力から除外しました。プロンプトは入力欄の文章のみで、添付したテキストファイルは読み込まれません。",
   "modelGroupCli": "CLI モデル",
   "modelCannotChat": "「{{model}}」にはチャット用のエンドポイントがないため、メッセージは失敗します。ここで別のモデルを選んでください。",
@@ -932,7 +932,6 @@
   "mediaModeImageHintRef": "生成したい画像を説明（+ で画像を添付すると参照画像になります。メッセージとしては送信されません）",
   "mediaModeVideoHintRef": "生成したい動画を説明（+ で画像を添付すると参照になります。メッセージとしては送信されません）",
   "mediaModeVideoHint": "生成したい動画を説明してください（メッセージとしては送信されません）",
-  "mediaModeOff": "チャットモード",
   "mediaModeImage": "画像生成",
   "mediaModeVideo": "動画生成",
   "mediaParamsOpen": "オプション",
@@ -951,14 +950,6 @@
   "meteredTopUp": {
     "cta": "チャージ"
   },
-  "mediaIntentSwitchedImage": "画像生成モードに切り替えました。もう一度送信すると生成します。",
-  "mediaIntentSwitchedVideo": "動画生成モードに切り替えました。もう一度送信すると生成します。",
-  "mediaIntentConfirmTitle": "画像または動画を生成しますか？",
-  "mediaIntentConfirmImage": "このメッセージは画像の生成依頼のようです。画像生成に切り替えますか？",
-  "mediaIntentConfirmVideo": "このメッセージは動画の生成依頼のようです。動画生成に切り替えますか？",
-  "mediaIntentConfirmSwitchImage": "画像を生成",
-  "mediaIntentConfirmSwitchVideo": "動画を生成",
-  "mediaIntentKeepChat": "テキスト会話を続ける",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

@@ -94,37 +94,17 @@ const renderControl = (
 const modelList = (...names: string[]): DeclaredMediaModel[] =>
   names.map((model) => ({ providerId: 'p-1', providerName: 'OpenAI', platform: 'openai', model }));
 
-/**
- * The collapsed trigger is what the user reads to know which mode the send box
- * is in, and once the row fills up the icon is the fastest part of it to read.
- */
-describe('MediaModeControl mode icon', () => {
-  afterEach(() => {
-    cleanup();
-    providerList.value = [];
+describe('MediaModeControl one-shot controls', () => {
+  afterEach(cleanup);
+  it('leaves the normal composer free of mode and parameter controls', () => {
+    const { container } = renderControl({ mode: 'off' });
+    expect(container.childElementCount).toBe(0);
   });
-
-  /**
-   * The icon was picked by `video ? VideoTwo : Picture`, so `off` fell into the
-   * `image` branch: chat mode sat there wearing the picture icon, identical to
-   * the "image generation" entry it exists to contrast with.
-   *
-   * Compared as "all three differ" rather than against specific icon names —
-   * the contract is that the modes are distinguishable, not which glyph each
-   * one happens to use.
-   */
-  it('gives each of the three modes its own icon', () => {
-    const iconOf = (mode: Mode) => {
-      const { container, unmount } = renderControl({ mode });
-      const svg = container.querySelector('[data-testid="media-mode-pill"] svg');
-      const markup = svg?.innerHTML ?? '';
-      unmount();
-      return markup;
-    };
-
-    const icons = [iconOf('off'), iconOf('image'), iconOf('video')];
-    expect(icons.every((markup) => markup !== '')).toBe(true);
-    expect(new Set(icons).size).toBe(3);
+  it.each(['image', 'video'] as const)('shows parameters and cancel only for explicit %s requests', (mode) => {
+    renderControl({ mode });
+    expect(screen.queryByTestId('media-mode-pill')).toBeNull();
+    expect(screen.getByTestId('media-params-pill')).toBeTruthy();
+    expect(screen.getByTestId('media-mode-exit')).toBeTruthy();
   });
 });
 

@@ -31,7 +31,7 @@ vi.mock('@/common/adapter/ipcBridge', () => ({
   mcpService: mcpServiceMock,
 }));
 
-import { ensureBackendMcpCatalog, setMcpServersEnabled } from '@/renderer/hooks/mcp/catalog';
+import { enableConfiguredMediaTool, ensureBackendMcpCatalog, setMcpServersEnabled } from '@/renderer/hooks/mcp/catalog';
 
 describe('ensureBackendMcpCatalog', () => {
   beforeEach(() => {
@@ -49,6 +49,23 @@ describe('ensureBackendMcpCatalog', () => {
         builtin: false,
       },
     ]);
+  });
+
+  it.each([undefined, false])('honors the automatic media preference (%s) after adding a model', async (preference) => {
+    const media = {
+      id: 'media',
+      name: 'one-image-generation',
+      builtin: true,
+      enabled: false,
+      transport: { type: 'stdio', command: 'node' },
+    };
+    mcpServiceMock.listServers.invoke.mockResolvedValue([media]);
+    mcpServiceMock.toggleServer.invoke.mockResolvedValue({ ...media, enabled: true });
+    getClientBusinessSettingMock.mockImplementation(async (key) =>
+      key === 'tools.agentMediaGeneration' ? preference : []
+    );
+    await enableConfiguredMediaTool();
+    expect(mcpServiceMock.toggleServer.invoke).toHaveBeenCalledTimes(preference === false ? 0 : 1);
   });
 
   it('reads MCP catalog from backend settings without falling back to configService', async () => {

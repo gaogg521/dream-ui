@@ -12,12 +12,6 @@ import { useGuidSend, type GuidSendDeps } from '@/renderer/pages/guid/hooks/useG
 const createConversationInvokeMock = vi.fn();
 const swrMutateMock = vi.fn();
 const requestMediaModeMock = vi.fn();
-const confirmMediaIntentMock = vi.fn();
-
-vi.mock('@/renderer/hooks/media/useMediaIntentConfirmation', () => ({
-  useMediaIntentConfirmation: () => confirmMediaIntentMock,
-}));
-
 vi.mock('@/common', () => ({
   ipcBridge: {
     conversation: {
@@ -385,7 +379,7 @@ describe('useGuidSend', () => {
   });
 });
 
-describe('useGuidSend media mode handoff', () => {
+describe('useGuidSend unified composer', () => {
   beforeEach(() => {
     createConversationInvokeMock.mockReset();
     createConversationInvokeMock.mockResolvedValue({ id: 'conv-media-1', extra: { workspace: '/ws' } });
@@ -400,72 +394,48 @@ describe('useGuidSend media mode handoff', () => {
     deps.media = {
       mode: 'image',
       needsModel: false,
-      hasModelFor: () => true,
-      changeMode: vi.fn(),
-      providerId: 'provider-ark',
-      model: 'seedream-4',
       submit: vi.fn().mockResolvedValue({ started: true }),
       ...overrides,
     };
     return deps;
   };
 
-  /**
-   * The bug this covers: the welcome page's composer is a different instance
-   * from the conversation's, so without an explicit handoff the send box
-   * mounted at `off` and the follow-up to a generated image went to the chat
-   * model — which cannot draw.
-   */
-  it('carries the generation mode into the conversation it navigates to', async () => {
-    const deps = mediaDeps();
-
+  it.each(['image', 'video'] as const)('keeps explicit %s generation to one submission', async (mode) => {
+    const deps = mediaDeps({ mode });
     const { result } = renderHook(() => useGuidSend(deps));
     await act(async () => {
       await result.current.handleSend();
     });
-
-    expect(deps.media?.submit).toHaveBeenCalled();
-    expect(requestMediaModeMock).toHaveBeenCalledWith('conv-media-1', 'image', {
-      providerId: 'provider-ark',
-      model: 'seedream-4',
-    });
-  });
-
-  it('carries video mode the same way', async () => {
-    const deps = mediaDeps({ mode: 'video', providerId: 'provider-ark', model: 'seedance-1' });
-
-    const { result } = renderHook(() => useGuidSend(deps));
-    await act(async () => {
-      await result.current.handleSend();
-    });
-
-    expect(requestMediaModeMock).toHaveBeenCalledWith('conv-media-1', 'video', {
-      providerId: 'provider-ark',
-      model: 'seedance-1',
-    });
-  });
-
-  /** A mode with no resolved model still has to travel, or the send box lands on `off`. */
-  it('still hands over the mode when no model has resolved yet', async () => {
-    const deps = mediaDeps({ providerId: undefined, model: undefined });
-
-    const { result } = renderHook(() => useGuidSend(deps));
-    await act(async () => {
-      await result.current.handleSend();
-    });
-
-    expect(requestMediaModeMock).toHaveBeenCalledWith('conv-media-1', 'image');
-  });
-
-  it('does not touch the media mode for an ordinary chat message', async () => {
-    const deps = createDeps();
-
-    const { result } = renderHook(() => useGuidSend(deps));
-    await act(async () => {
-      await result.current.handleSend();
-    });
-
+    expect(deps.media?.submit).toHaveBeenCalledWith(deps.input, '/ws', [], 'conv-media-1');
     expect(requestMediaModeMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['dream', '生成图片：蓝色圆环', 'one'],
+    ['claude', '生成视频：蓝色圆环旋转', 'acp'],
+    ['dream', '先画张图，再把它做成视频', 'one'],
+    ['claude', '不要生成图片，只写提示词', 'acp'],
+  ])('sends %s the original request and reference once for %s', async (backend, input, prefix) => {
+    const deps = mediaDeps({ mode: 'off' });
+    deps.selectedAssistantBackend = backend;
+    deps.input = input;
+    deps.files = [{ path: '/ws/ref.png' }] as GuidSendDeps['files'];
+    deps.availableMcpServers = [
+      { id: 'media', name: 'one-image-generation', enabled: true, builtin: true } as IMcpServer,
+    ];
+    const { result } = renderHook(() => useGuidSend(deps));
+    await act(async () => {
+      await result.current.handleSend();
+    });
+    expect(createConversationInvokeMock).toHaveBeenCalledTimes(1);
+    expect(createConversationInvokeMock.mock.calls[0][0].extra.selected_session_mcp_servers).toEqual([
+      expect.objectContaining({ id: 'media' }),
+    ]);
+    expect(JSON.parse(sessionStorage.getItem(prefix + '_initial_message_conv-media-1')!)).toEqual({
+      input,
+      files: deps.files,
+    });
+    expect(deps.media?.submit).not.toHaveBeenCalled();
   });
 
   it.each(['missing-model', 'unavailable-agent', 'failed-create'])(
@@ -484,34 +454,4 @@ describe('useGuidSend media mode handoff', () => {
       expect(deps.setDir).not.toHaveBeenCalled();
     }
   );
-
-  it('keeps the original draft and attachments when confirming video mode on the home page', async () => {
-    const deps = mediaDeps({ mode: 'off' });
-    deps.input = '生成视频：蓝色圆环旋转';
-    confirmMediaIntentMock.mockResolvedValue('video');
-    const { result } = renderHook(() => useGuidSend(deps));
-    await act(async () => {
-      result.current.sendMessageHandler();
-    });
-    expect(confirmMediaIntentMock).toHaveBeenCalledWith('video', deps.media?.hasModelFor);
-    expect(deps.media?.changeMode).toHaveBeenCalledWith('video');
-    expect(createConversationInvokeMock).not.toHaveBeenCalled();
-    expect(deps.media?.submit).not.toHaveBeenCalled();
-    expect(deps.setInput).not.toHaveBeenCalled();
-    expect(deps.setFiles).not.toHaveBeenCalled();
-  });
-
-  it('sends the original text once when media confirmation is cancelled', async () => {
-    const deps = mediaDeps({ mode: 'off' });
-    deps.input = '生成图片：蓝色圆环';
-    confirmMediaIntentMock.mockResolvedValue('chat');
-    const { result } = renderHook(() => useGuidSend(deps));
-    await act(async () => {
-      result.current.sendMessageHandler();
-    });
-    expect(createConversationInvokeMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(sessionStorage.getItem('acp_initial_message_conv-media-1')!).input).toBe(deps.input);
-    expect(deps.media?.changeMode).not.toHaveBeenCalled();
-    expect(deps.media?.submit).not.toHaveBeenCalled();
-  });
 });

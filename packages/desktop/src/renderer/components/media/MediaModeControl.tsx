@@ -2,23 +2,10 @@
  * Copyright 2026 One Work
  */
 
-/**
- * The media-generation controls that sit in the send box's tool row.
- *
- * Deliberately a mode on the existing input rather than a separate page: it
- * shares one conversation, one history and one input box, so switching back is
- * just talking again. A dedicated generation surface would become a second
- * product line inside the app, with its own history the chat cannot see.
- *
- * Two controls, mirroring what people expect from generation tools: a mode
- * switch (off / image / video) and a chip that opens the model's own parameters
- * (`MediaParamsPanel` derives those from the catalog, so the chip never offers
- * something the selected model would reject).
- */
-
+/** Parameters for one explicit direct generation. Ordinary turns have no mode picker. */
 import React, { useMemo } from 'react';
 import { Dropdown, Menu, Tooltip, Trigger } from '@arco-design/web-react';
-import { Caution, Close, Down, Message, Picture, VideoTwo } from '@icon-park/react';
+import { Caution, Close, Down, Picture, VideoTwo } from '@icon-park/react';
 import styles from './MediaModeControl.module.css';
 import { useTranslation } from 'react-i18next';
 import type { MediaGenParams } from '@/common/media/types';
@@ -138,164 +125,97 @@ const MediaModeControl: React.FC<Props> = ({
   // is cheaper than a failed generation the user has to interpret.
   const endpointWarning = useAutoEndpointWarning(mode === 'video' ? 'video' : 'image', providerId, model);
 
-  const modeLabel =
-    mode === 'image'
-      ? t('conversation.mediaModeImage')
-      : mode === 'video'
-        ? t('conversation.mediaModeVideo')
-        : t('conversation.mediaModeOff');
-
-  // One icon per mode. This used to be a single `video ? VideoTwo : Picture`
-  // ternary, which quietly lumped `off` in with `image` — so the collapsed
-  // trigger sat there in chat mode wearing the picture icon, identical to the
-  // "image generation" entry it was supposed to contrast with. Three modes
-  // need three icons; once the row is crowded the icon is the fastest thing to
-  // read, and two modes sharing one made it useless.
-  //
-  // Declared above `modeMenu` on purpose: the menu calls it while building its
-  // children, so defining it below would hit the temporal dead zone.
-  const renderModeIcon = (value: MediaMode) => {
-    const Icon = value === 'image' ? Picture : value === 'video' ? VideoTwo : Message;
-    return <Icon theme='outline' size='14' fill={iconColors.secondary} />;
-  };
-  const modeIcon = renderModeIcon(mode);
-
-  // The same icons repeat in the menu, so the row the user picks and the pill
-  // they end up looking at are recognisably the same thing.
-  const modeMenu = (
-    <Menu onClickMenuItem={(key) => onModeChange(key as MediaMode)}>
-      <Menu.Item key='off'>
-        <span className='inline-flex items-center gap-8px'>
-          {renderModeIcon('off')}
-          {t('conversation.mediaModeOff')}
-        </span>
-      </Menu.Item>
-      <Menu.Item key='image'>
-        <span className='inline-flex items-center gap-8px'>
-          {renderModeIcon('image')}
-          {t('conversation.mediaModeImage')}
-        </span>
-      </Menu.Item>
-      <Menu.Item key='video'>
-        <span className='inline-flex items-center gap-8px'>
-          {renderModeIcon('video')}
-          {t('conversation.mediaModeVideo')}
-        </span>
-      </Menu.Item>
-    </Menu>
-  );
-
-  // Every other control in this tool row is a `RuntimeSelectorPill` — a round
-  // `sendbox-model-btn`. These were bare Arco buttons, so they rendered as
-  // square boxes wedged between the round model and permission pills.
+  if (mode === 'off') return null;
+  const Icon = mode === 'image' ? Picture : VideoTwo;
 
   return (
     <div className='flex items-center gap-6px min-w-0'>
-      <Dropdown droplist={modeMenu} trigger='click' position='tl' disabled={disabled}>
-        <RuntimeSelectorPill
-          testId='media-mode-pill'
-          className='sendbox-model-btn agent-mode-compact-pill'
-          label={modeLabel}
-          leading={modeIcon}
-          trailing={<Down theme='outline' size='12' fill={iconColors.secondary} className='shrink-0' />}
-          disabled={disabled}
-          // Filled only while a generation mode is on: the next Enter spends
-          // money, so the state has to read differently at a glance. Green
-          // rather than the primary blue — blue is what every other pill in
-          // this row uses, so it read as "selected", not as "armed".
-          type={mode === 'off' ? 'secondary' : 'primary'}
-          status={mode === 'off' ? undefined : 'success'}
-        />
-      </Dropdown>
-
+      <span className='inline-flex items-center gap-4px text-12px whitespace-nowrap text-t-secondary'>
+        <Icon theme='outline' size='14' fill={iconColors.secondary} />
+        {t(mode === 'image' ? 'conversation.mediaModeImage' : 'conversation.mediaModeVideo')}
+      </span>
       {/* Model picker. The kind is declared in Settings > Models; this is where
           the user says which of those declared models the next generation runs
           on. Empty list → the pill links to Settings > Models rather than
           opening an empty dropdown. */}
-      {mode !== 'off' &&
-        (modelGroups.length > 0 ? (
-          <Dropdown
-            trigger='click'
-            position='bl'
-            droplist={
-              <Menu>
-                <RuntimeSelectorModelList
-                  groups={modelGroups}
-                  currentModelId={currentModelId}
-                  onSelect={handleModelSelect}
-                />
-              </Menu>
-            }
-            disabled={disabled}
-          >
-            <RuntimeSelectorPill
-              testId='media-model-pill'
-              className={`sendbox-model-btn agent-mode-compact-pill ${styles.modelPill}`}
-              label={model || t('conversation.welcome.selectModel')}
-              trailing={<Down theme='outline' size='12' fill={iconColors.secondary} className='shrink-0' />}
-              disabled={disabled}
-              // Green like the mode pill: the model and its parameters are part
-              // of the same armed control, and the next Enter runs them.
-              type='primary'
-              status='success'
-            />
-          </Dropdown>
-        ) : (
-          <Tooltip
-            content={t(mode === 'video' ? 'conversation.mediaNoVideoModelHint' : 'conversation.mediaNoImageModelHint')}
-          >
-            <RuntimeSelectorPill
-              testId='media-model-none'
-              className='sendbox-model-btn agent-mode-compact-pill'
-              label={t(
-                mode === 'video' ? 'conversation.mediaNoVideoModelTitle' : 'conversation.mediaNoImageModelTitle'
-              )}
-              onClick={() => void navigate('/settings/model')}
-              disabled={disabled}
-            />
-          </Tooltip>
-        ))}
-
-      {mode !== 'off' && (
-        <Trigger
-          popup={() => (
-            <div className='bg-2 border border-solid b-color-border-2 rd-8px p-12px shadow-md'>
-              <MediaParamsPanel
-                spec={spec}
-                value={params}
-                onChange={onParamsChange}
-                kind={mode === 'video' ? 'video' : 'image'}
-                model={model}
-                onConfigureModel={() => void navigate('/settings/model')}
-              />
-            </div>
-          )}
+      {modelGroups.length > 0 ? (
+        <Dropdown
           trigger='click'
-          // Opens downward by default, like the reference-image picker on the
-          // "+" button: on the Guid welcome page there is open space below the
-          // pill row, and popping upward there covered the welcome copy above
-          // it instead. `autoFitPosition` (Arco default) still flips this to
-          // open upward when the composer sits at the bottom of the viewport
-          // (the normal conversation page), so this is a preference, not a
-          // fixed direction.
           position='bl'
-          // A gap, so the panel does not sit flush on the pill row it came
-          // from — keeping that row visible is what tells the user where the
-          // panel is anchored. Height is the other half of this — see the
-          // grid columns in MediaParamsPanel.
-          popupAlign={{ bottom: 8 }}
+          droplist={
+            <Menu>
+              <RuntimeSelectorModelList
+                groups={modelGroups}
+                currentModelId={currentModelId}
+                onSelect={handleModelSelect}
+              />
+            </Menu>
+          }
+          disabled={disabled}
         >
           <RuntimeSelectorPill
-            testId='media-params-pill'
-            className={`sendbox-model-btn agent-mode-compact-pill ${styles.paramsPill}`}
-            /* Parameters only — the model now has its own pill to the left. */
-            label={summary.filter(Boolean).join(' · ') || t('conversation.mediaParamsOpen')}
-            // Green, matching the mode and model pills — one armed cluster.
+            testId='media-model-pill'
+            className={`sendbox-model-btn agent-mode-compact-pill ${styles.modelPill}`}
+            label={model || t('conversation.welcome.selectModel')}
+            trailing={<Down theme='outline' size='12' fill={iconColors.secondary} className='shrink-0' />}
+            disabled={disabled}
+            // The model and its parameters are part
+            // of the same armed control, and the next Enter runs them.
             type='primary'
             status='success'
           />
-        </Trigger>
+        </Dropdown>
+      ) : (
+        <Tooltip
+          content={t(mode === 'video' ? 'conversation.mediaNoVideoModelHint' : 'conversation.mediaNoImageModelHint')}
+        >
+          <RuntimeSelectorPill
+            testId='media-model-none'
+            className='sendbox-model-btn agent-mode-compact-pill'
+            label={t(mode === 'video' ? 'conversation.mediaNoVideoModelTitle' : 'conversation.mediaNoImageModelTitle')}
+            onClick={() => void navigate('/settings/model')}
+            disabled={disabled}
+          />
+        </Tooltip>
       )}
+
+      <Trigger
+        popup={() => (
+          <div className='bg-2 border border-solid b-color-border-2 rd-8px p-12px shadow-md'>
+            <MediaParamsPanel
+              spec={spec}
+              value={params}
+              onChange={onParamsChange}
+              kind={mode === 'video' ? 'video' : 'image'}
+              model={model}
+              onConfigureModel={() => void navigate('/settings/model')}
+            />
+          </div>
+        )}
+        trigger='click'
+        // Opens downward by default, like the reference-image picker on the
+        // "+" button: on the Guid welcome page there is open space below the
+        // pill row, and popping upward there covered the welcome copy above
+        // it instead. `autoFitPosition` (Arco default) still flips this to
+        // open upward when the composer sits at the bottom of the viewport
+        // (the normal conversation page), so this is a preference, not a
+        // fixed direction.
+        position='bl'
+        // A gap, so the panel does not sit flush on the pill row it came
+        // from — keeping that row visible is what tells the user where the
+        // panel is anchored. Height is the other half of this — see the
+        // grid columns in MediaParamsPanel.
+        popupAlign={{ bottom: 8 }}
+      >
+        <RuntimeSelectorPill
+          testId='media-params-pill'
+          className={`sendbox-model-btn agent-mode-compact-pill ${styles.paramsPill}`}
+          /* Parameters only — the model now has its own pill to the left. */
+          label={summary.filter(Boolean).join(' · ') || t('conversation.mediaParamsOpen')}
+          type='primary'
+          status='success'
+        />
+      </Trigger>
 
       {/* What this is about to cost. Placed next to the parameters because they
           are what changes it — a count of four is four times the price, and
@@ -308,7 +228,7 @@ const MediaModeControl: React.FC<Props> = ({
           as image/video first — deep enough that naming it in a sentence is not
           the same as offering it. Same one-shot highlight intent the failed-job
           card uses, so the target row is scrolled to and marked on arrival. */}
-      {mode !== 'off' && cost && (
+      {cost && (
         <Tooltip content={cost.tooltip}>
           {cost.actionable && providerId ? (
             <span
@@ -346,7 +266,7 @@ const MediaModeControl: React.FC<Props> = ({
           already overflows onto the model selector when it grows (the reason
           MediaModeControl.module.css constrains it), and the explanation is
           long enough that it belongs in a tooltip either way. */}
-      {mode !== 'off' && endpointWarning && (
+      {endpointWarning && (
         <Tooltip content={endpointWarning}>
           <span className='inline-flex items-center' data-testid='media-endpoint-warning'>
             <Caution theme='outline' size='12' fill={iconColors.warning} />
@@ -354,22 +274,16 @@ const MediaModeControl: React.FC<Props> = ({
         </Tooltip>
       )}
 
-      {/* An explicit way out. The mode is sticky on purpose — iterating on a
-          prompt is the normal loop — but that makes the next message a
-          generation too, and generations cost money. One click back to talking
-          has to be visible, not buried in the mode dropdown. */}
-      {mode !== 'off' && (
-        <Tooltip content={t('conversation.mediaModeExit')}>
-          <RuntimeSelectorPill
-            testId='media-mode-exit'
-            className='sendbox-model-btn agent-mode-compact-pill !px-8px'
-            aria-label={t('conversation.mediaModeExit')}
-            leading={<Close theme='outline' size='12' fill={iconColors.secondary} />}
-            onClick={() => onModeChange('off')}
-            disabled={disabled}
-          />
-        </Tooltip>
-      )}
+      <Tooltip content={t('conversation.mediaModeExit')}>
+        <RuntimeSelectorPill
+          testId='media-mode-exit'
+          className='sendbox-model-btn agent-mode-compact-pill !px-8px'
+          aria-label={t('conversation.mediaModeExit')}
+          leading={<Close theme='outline' size='12' fill={iconColors.secondary} />}
+          onClick={() => onModeChange('off')}
+          disabled={disabled}
+        />
+      </Tooltip>
     </div>
   );
 };

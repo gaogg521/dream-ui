@@ -930,7 +930,7 @@
   "mediaParamAudioOn": "Gerar",
   "mediaParamAudioOff": "Sem áudio",
   "mediaParamCount": "Quantidade",
-  "mediaModeExit": "Voltar ao chat",
+  "mediaModeExit": "Cancelar geração direta",
   "mediaModeNonImageIgnored": "{{files}} não é imagem e ficou fora da referência. O prompt é apenas o que você digita na caixa; um arquivo de texto não é lido como prompt.",
   "modelGroupCli": "Modelos da CLI",
   "modelCannotChat": "“{{model}}” não tem endpoint de chat, então as mensagens falham. Escolha outro modelo aqui.",
@@ -938,7 +938,6 @@
   "mediaModeImageHintRef": "Descreva a imagem — anexe imagens com + para usá-las como referência. Não é enviado como mensagem.",
   "mediaModeVideoHintRef": "Descreva o vídeo — anexe uma imagem com + para animá-la. Não é enviado como mensagem.",
   "mediaModeVideoHint": "Descreva o vídeo a gerar — isto não será enviado como mensagem",
-  "mediaModeOff": "Modo conversa",
   "mediaModeImage": "Imagem",
   "mediaModeVideo": "Vídeo",
   "mediaParamsOpen": "Opções",
@@ -957,14 +956,6 @@
   "meteredTopUp": {
     "cta": "Recarregar"
   },
-  "mediaIntentSwitchedImage": "Alterado para geração de imagens. Envie novamente para gerar.",
-  "mediaIntentSwitchedVideo": "Alterado para geração de vídeos. Envie novamente para gerar.",
-  "mediaIntentConfirmTitle": "Gerar uma imagem ou um vídeo?",
-  "mediaIntentConfirmImage": "Esta mensagem parece pedir uma imagem. Mudar para geração de imagens?",
-  "mediaIntentConfirmVideo": "Esta mensagem parece pedir um vídeo. Mudar para geração de vídeos?",
-  "mediaIntentConfirmSwitchImage": "Gerar imagem",
-  "mediaIntentConfirmSwitchVideo": "Gerar vídeo",
-  "mediaIntentKeepChat": "Continuar conversando",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

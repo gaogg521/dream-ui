@@ -43,7 +43,9 @@ export type DeclaredMediaModel = { providerId: string; providerName: string; pla
 export const listMediaModels = (kind: MediaKind, providers: IProvider[] | undefined): DeclaredMediaModel[] => {
   const out: DeclaredMediaModel[] = [];
   for (const provider of providers || []) {
+    if (provider.enabled === false) continue;
     for (const model of provider.models || []) {
+      if (provider.model_enabled?.[model] === false) continue;
       if (!isMediaGenSupported(kind, provider, model)) continue;
       out.push({ providerId: provider.id, providerName: provider.name, platform: provider.platform, model });
     }

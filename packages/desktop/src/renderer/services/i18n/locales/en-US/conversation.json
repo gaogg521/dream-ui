@@ -938,7 +938,7 @@
   "mediaParamAudioOn": "Generate",
   "mediaParamAudioOff": "None",
   "mediaParamCount": "Count",
-  "mediaModeExit": "Back to chat",
+  "mediaModeExit": "Cancel direct generation",
   "mediaModeNonImageIgnored": "{{files}} is not an image, so it was left out of the reference input. The prompt is only what you type in the box — a text file is not read as one.",
   "modelGroupCli": "CLI models",
   "modelCannotChat": "“{{model}}” has no chat endpoint, so messages to it fail. Pick another model here.",
@@ -946,7 +946,6 @@
   "mediaModeImageHintRef": "Describe the image — attach images with + to use them as references. Not sent as a message.",
   "mediaModeVideoHintRef": "Describe the video — attach an image with + to animate it. Not sent as a message.",
   "mediaModeVideoHint": "Describe the video to generate — this will not be sent as a message",
-  "mediaModeOff": "Chat mode",
   "mediaModeImage": "Image",
   "mediaModeVideo": "Video",
   "mediaParamsOpen": "Options",
@@ -965,14 +964,6 @@
   "meteredTopUp": {
     "cta": "Top up"
   },
-  "mediaIntentSwitchedImage": "Switched to image generation. Press send again to generate.",
-  "mediaIntentSwitchedVideo": "Switched to video generation. Press send again to generate.",
-  "mediaIntentConfirmTitle": "Create an image or video?",
-  "mediaIntentConfirmImage": "This message looks like an image request. Switch to image generation?",
-  "mediaIntentConfirmVideo": "This message looks like a video request. Switch to video generation?",
-  "mediaIntentConfirmSwitchImage": "Generate image",
-  "mediaIntentConfirmSwitchVideo": "Generate video",
-  "mediaIntentKeepChat": "Keep chatting",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

@@ -13,6 +13,8 @@ export type ClientBusinessSettingMap = {
   'google.config': GoogleClientSetting;
   'mcp.config': IMcpServer[] | undefined;
   'mcp.notes': Record<string, string> | undefined;
+  /** Explicit permission for the agent. Unset follows model availability. */
+  'tools.agentMediaGeneration': boolean | undefined;
   'tools.imageGenerationModel': ImageGenerationModelSetting | undefined;
   'tools.videoGenerationModel': ImageGenerationModelSetting | undefined;
   /**

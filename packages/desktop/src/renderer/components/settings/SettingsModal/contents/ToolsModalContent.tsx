@@ -509,6 +509,7 @@ const ToolsModalContent: React.FC = () => {
         // MCP tool on its own. The model comes from Settings > Models (or a
         // conversation pick); there is nothing to configure here first.
         const updatedServer = await mcpService.toggleServer.invoke({ id: builtinImageGenServer.id });
+        await setClientBusinessSetting('tools.agentMediaGeneration', updatedServer.enabled);
         await saveMcpServers((prevServers) =>
           prevServers.map((server) => (server.id === updatedServer.id ? { ...server, ...updatedServer } : server))
         );
@@ -568,12 +569,6 @@ const ToolsModalContent: React.FC = () => {
           {/* 图像生成 */}
           <div className='settings-section settings-media'>
             <div className='flex items-center justify-between mb-16px'>
-              {/* The switch governs the built-in MCP tool — whether the
-                  assistant may generate images on its own during a turn. It has
-                  never governed the send box's own image mode, which calls the
-                  engine directly. A bare "Image generation" label over a master
-                  switch reads as an on/off for the whole feature, so the scope
-                  is spelled out rather than left to be discovered. */}
               <div className='flex flex-col gap-2px min-w-0 pr-12px'>
                 <SettingsSectionTitle icon={<IconImage />}>{t('settings.imageGeneration')}</SettingsSectionTitle>
                 <span className='text-12px text-t-secondary'>{t('settings.imageGenerationSwitchHint')}</span>

@@ -22,7 +22,7 @@ import net from 'net';
 import path from 'path';
 import { isHttpUrl, isWithin, resolveLocalInputPathAllowingTemp } from '@/common/media/mediaAssets';
 import { httpRequest } from '@/common/adapter/httpBridge';
-import type { ImageGenerationModelSetting } from '@/common/config/clientSettings';
+import type { ClientBusinessSettingMap, ImageGenerationModelSetting } from '@/common/config/clientSettings';
 import {
   resolveImageGenerationMcpEnv,
   type ImageGenerationMcpEnvResolveResult,
@@ -44,10 +44,10 @@ const START_PORT = 19860;
 const MAX_PORT_ATTEMPTS = 10;
 
 /** Client-settings key per media kind. */
-const SETTING_KEY: Record<MediaKind, string> = {
+const SETTING_KEY = {
   image: 'tools.imageGenerationModel',
   video: 'tools.videoGenerationModel',
-};
+} as const;
 
 type GenerateRequest = {
   op?: 'generate';
@@ -98,23 +98,12 @@ async function fetchProviders(): Promise<IProvider[]> {
  * offering a model the executor cannot resolve is exactly the drift the catalog
  * exists to prevent — so both install from this same stored setting.
  */
-async function loadCatalogOverrides(): Promise<void> {
+async function loadMediaSettings(): Promise<Partial<ClientBusinessSettingMap> | undefined> {
   try {
-    const settings = (await httpRequest('GET', '/api/settings/client')) as Record<string, unknown> | undefined;
+    const settings = await httpRequest<Partial<ClientBusinessSettingMap>>('GET', '/api/settings/client');
     const raw = settings?.['tools.mediaCatalogOverrides'];
     applyCatalogOverridesJson(typeof raw === 'string' ? raw : '');
-  } catch {
-    // Unreadable settings must not take media generation down; the built-in
-    // catalog still resolves everything it always did.
-  }
-}
-
-async function fetchSelection(kind: MediaKind): Promise<ImageGenerationModelSetting | undefined> {
-  try {
-    const settings = (await httpRequest('GET', '/api/settings/client')) as
-      | Record<string, ImageGenerationModelSetting | undefined>
-      | undefined;
-    return settings?.[SETTING_KEY[kind]];
+    return settings;
   } catch {
     return undefined;
   }
@@ -149,15 +138,25 @@ function describeResolutionFailure(result: ImageGenerationMcpEnvResolveResult): 
   return result.message;
 }
 
-async function resolveSelectedProvider(kind: MediaKind, explicitModel?: string): Promise<SelectedProvider> {
-  const [stored, providers] = await Promise.all([fetchSelection(kind), fetchProviders()]);
+async function resolveSelectedProvider(
+  kind: MediaKind,
+  stored?: ImageGenerationModelSetting,
+  explicitModel?: string,
+  providerId?: string
+): Promise<SelectedProvider> {
+  const providers = (await fetchProviders()).filter((provider) => provider.enabled !== false);
 
   // An explicitly requested model overrides the global setting. Only the direct
   // renderer path can ask for one, which is what makes a per-conversation model
   // choice possible without the MCP layer needing caller identity.
   let selection = stored;
   if (explicitModel) {
-    const owner = providers.find((provider) => provider.models?.includes(explicitModel));
+    const owner = providers.find(
+      (provider) =>
+        (!providerId || provider.id === providerId) &&
+        provider.models?.includes(explicitModel) &&
+        provider.model_enabled?.[explicitModel] !== false
+    );
     if (!owner) {
       return { error: `No configured provider offers the model "${explicitModel}".` };
     }
@@ -171,17 +170,18 @@ async function resolveSelectedProvider(kind: MediaKind, explicitModel?: string):
     };
   }
 
-  if (!selection) {
-    selection = findDeclaredMediaModel(kind, providers);
-  }
+  if (!selection?.use_model) selection = findDeclaredMediaModel(kind, providers);
 
   if (!selection) {
     return {
-      error: `No ${kind} generation model is configured. Declare one as a ${kind} model in Settings > Models, or pick one in a conversation's ${kind}-generation mode.`,
+      error: `No ${kind} generation model is configured. Add and enable one in Settings > Models.`,
     };
   }
   const resolution = resolveImageGenerationMcpEnv(selection, providers);
   if (resolution.ok) {
+    if (resolution.provider.model_enabled?.[resolution.model] === false) {
+      return { error: 'The selected generation model is disabled. Choose an enabled model in Settings > Tools.' };
+    }
     const { models: _models, ...rest } = resolution.provider;
     return { provider: { ...rest, use_model: resolution.model } };
   }
@@ -359,6 +359,7 @@ export type StartMediaJobInput = {
    * to the global setting.
    */
   model?: string;
+  providerId?: string;
   /** Conversation this belongs to, when the caller knows it. */
   conversationId?: string;
 };
@@ -466,6 +467,10 @@ const fallbackWorkspaceDir = async (): Promise<string> => {
 };
 
 export async function startMediaJob(input: StartMediaJobInput): Promise<StartMediaJobResult> {
+  return enqueueMediaJob(input, 'direct');
+}
+
+async function enqueueMediaJob(input: StartMediaJobInput, source: 'agent' | 'direct'): Promise<StartMediaJobResult> {
   const kind: MediaKind = input.kind === 'video' ? 'video' : 'image';
   const prompt = (input.prompt ?? '').trim();
   if (!prompt) return { error: 'prompt is required' };
@@ -474,9 +479,17 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<StartMed
   // declarations in settings and must not have to restart the app to use a
   // model they just described. One local settings read is free next to a
   // generation that takes seconds to minutes.
-  await loadCatalogOverrides();
+  const settings = await loadMediaSettings();
+  // An already running agent may still hold a tool snapshot after opt-out.
+  if (source === 'agent' && (!settings || settings['tools.agentMediaGeneration'] === false)) {
+    return {
+      error: settings
+        ? 'Automatic media generation is disabled in Settings > Tools.'
+        : 'Cannot verify media generation settings.',
+    };
+  }
 
-  const resolved = await resolveSelectedProvider(kind, input.model);
+  const resolved = await resolveSelectedProvider(kind, settings?.[SETTING_KEY[kind]], input.model, input.providerId);
   const provider = resolved.provider;
   if (!provider) return { error: resolved.error };
 
@@ -516,14 +529,17 @@ export async function startMediaJob(input: StartMediaJobInput): Promise<StartMed
 // ===== request handling =====
 
 async function handleGenerate(socket: net.Socket, req: GenerateRequest): Promise<void> {
-  const started = await startMediaJob({
-    kind: req.kind === 'video' ? 'video' : 'image',
-    prompt: req.prompt ?? '',
-    params: req.params,
-    inputUris: req.inputUris,
-    workspaceDir: req.workspaceDir,
-    conversationId: req.conversationId,
-  });
+  const started = await enqueueMediaJob(
+    {
+      kind: req.kind === 'video' ? 'video' : 'image',
+      prompt: req.prompt ?? '',
+      params: req.params,
+      inputUris: req.inputUris,
+      workspaceDir: req.workspaceDir,
+      conversationId: req.conversationId,
+    },
+    'agent'
+  );
   if (!started.job) {
     writeTcpMessage(socket, { type: 'result', success: false, error: started.error });
     return;

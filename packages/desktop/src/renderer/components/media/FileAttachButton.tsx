@@ -3,9 +3,21 @@
  */
 
 import type { IConversationMcpStatus, IConversationMcpStatusKind } from '@/common/config/storage';
+import type { MediaActions } from '@/renderer/hooks/media/useMediaComposer';
 import { ipcBridge } from '@/common';
 import { Button, Message, Trigger } from '@arco-design/web-react';
-import { BookOpen, FolderOpen, Lightning, Paperclip, Plus, Right, Shield, UploadOne } from '@icon-park/react';
+import {
+  BookOpen,
+  FolderOpen,
+  Lightning,
+  Paperclip,
+  Picture,
+  VideoTwo,
+  Plus,
+  Right,
+  Shield,
+  UploadOne,
+} from '@icon-park/react';
 import { useConversationContextSafe } from '@/renderer/hooks/context/ConversationContext';
 import { iconColors } from '@/renderer/styles/colors';
 import { isElectronDesktop, resolveExtensionAssetUrl } from '@/renderer/utils/platform';
@@ -21,6 +33,7 @@ import { useNavigate } from 'react-router-dom';
 import useSWR from 'swr';
 
 interface FileAttachButtonProps {
+  mediaActions?: MediaActions;
   openFileSelector: (imagesOnly?: boolean) => void;
   onLocalFilesAdded?: (files: FileMetadata[]) => void;
   loadedSkills?: string[];
@@ -95,6 +108,7 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
   onLocalFilesAdded,
   loadedSkills,
   loadedMcpStatuses,
+  mediaActions,
   referenceOnly = false,
 }) => {
   const conversationContext = useConversationContextSafe();
@@ -183,18 +197,6 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
   const hasSkills = skillNames.length > 0 && !referenceOnly;
   const hasMcpServers = mcpStatuses.length > 0 && !referenceOnly;
   const plusIcon = <Plus theme='outline' size='14' strokeWidth={2} fill={iconColors.primary} />;
-
-  if (isDesktop && referenceOnly && !hasSkills && !hasMcpServers) {
-    return (
-      <Button
-        type='secondary'
-        shape='circle'
-        icon={plusIcon}
-        onClick={() => openFileSelector(referenceOnly)}
-        data-testid='dream-engine-attach-folder-btn'
-      />
-    );
-  }
 
   // a00660a0 moved the panels into render functions so Arco only builds them while
   // open — that fixed the closed-state cost, but while a panel IS open Arco still
@@ -351,6 +353,18 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
     </div>
   );
 
+  if (isDesktop && referenceOnly) {
+    return (
+      <Button
+        type='secondary'
+        shape='circle'
+        icon={plusIcon}
+        onClick={() => openFileSelector(true)}
+        data-testid='dream-engine-attach-folder-btn'
+      />
+    );
+  }
+
   const renderMenu = () => (
     <div style={cardStyle} onClick={(e) => e.stopPropagation()}>
       {/* Loaded items stay above file actions so the session snapshot is visible */}
@@ -406,6 +420,21 @@ const FileAttachButton: React.FC<FileAttachButtonProps> = ({
         </>
       )}
 
+      {mediaActions?.map(({ kind, onClick }) => {
+        const Icon = kind === 'image' ? Picture : VideoTwo;
+        return (
+          <div className='px-6px' key={kind}>
+            <MenuItem
+              icon={<Icon theme='outline' size={15} strokeWidth={2.5} />}
+              label={t(kind === 'image' ? 'conversation.mediaModeImage' : 'conversation.mediaModeVideo')}
+              onClick={() => {
+                setOpen(false);
+                onClick();
+              }}
+            />
+          </div>
+        );
+      })}
       {/* 文件操作最常用，在最下（离 + 最近） */}
       <div className='px-6px'>
         {referenceOnly || !onLocalFilesAdded ? (

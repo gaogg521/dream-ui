@@ -21,7 +21,9 @@
  * per mounted consumer.
  */
 
-import { useCallback, useRef } from 'react';
+import { hasDeclaredMediaModel } from '@/common/media/declaredModel';
+import { enableConfiguredMediaTool } from '@/renderer/hooks/mcp/catalog';
+import { useCallback, useEffect, useRef } from 'react';
 import useSWR, { mutate as globalMutate } from 'swr';
 import { ipcBridge } from '@/common';
 import type { IProvider } from '@/common/config/storage';
@@ -81,10 +83,20 @@ export const useAutoAcceptInferredModelKinds = (ready: boolean): void => {
     }
   }, []);
 
-  useSWR<IProvider[]>(ready ? PROVIDERS_SWR_KEY : null, fetchProviders, {
+  const { data: configuredProviders } = useSWR<IProvider[]>(ready ? PROVIDERS_SWR_KEY : null, fetchProviders, {
     ...PROVIDERS_SWR_OPTIONS,
     onSuccess: (data) => {
       void handleData(data);
     },
   });
+
+  // Observe the shared cache, including writes from Settings and inferred
+  // declarations. SWR may deliver onSuccess only to another subscriber.
+  const hasMedia = ready && hasDeclaredMediaModel(configuredProviders);
+  useEffect(() => {
+    if (!hasMedia) return;
+    void enableConfiguredMediaTool().catch((error) => {
+      console.warn('Failed to enable configured media tool', error);
+    });
+  }, [hasMedia]);
 };

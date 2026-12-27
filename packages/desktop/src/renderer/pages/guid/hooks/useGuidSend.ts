@@ -15,20 +15,12 @@ import { type TFunction } from 'i18next';
 import type { NavigateFunction } from 'react-router-dom';
 import { mutate as swrMutate } from 'swr';
 import { getConversationCreateErrorMessage } from '@/renderer/pages/conversation/utils/conversationCreateError';
-import { requestMediaMode } from '@/renderer/hooks/media/mediaModeStore';
-import { detectMediaIntent } from '@/common/media/detectMediaIntent';
-import { useMediaIntentConfirmation } from '@/renderer/hooks/media/useMediaIntentConfirmation';
 import { useBridgeModelPrompt } from '@/renderer/hooks/agent/bridge/useBridgeModelPrompt';
 
 /** Just the slice of `useMediaComposer` the welcome page needs. */
 export type GuidMediaComposer = {
   mode: 'off' | 'image' | 'video';
   needsModel: boolean;
-  hasModelFor: (mode: 'image' | 'video') => boolean;
-  changeMode: (mode: 'off' | 'image' | 'video') => void;
-  /** The resolved model, handed to the conversation so it starts on the same one. */
-  providerId?: string;
-  model?: string;
   submit: (
     prompt: string,
     workspaceDir?: string,
@@ -126,7 +118,6 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     localeKey,
   } = deps;
   const sendingRef = useRef(false);
-  const confirmMediaIntent = useMediaIntentConfirmation();
   const offerBridgeModel = useBridgeModelPrompt({ navigate, t });
 
   const handleSend = useCallback(async (): Promise<void | false> => {
@@ -141,22 +132,8 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     const isCustomWorkspace = !!dir;
     const finalWorkspace = dir || '';
 
-    if (media?.mode === 'off') {
-      const intent = detectMediaIntent(input);
-      if (intent && media.hasModelFor(intent)) {
-        const selectedMode = await confirmMediaIntent(intent, media.hasModelFor);
-        if (selectedMode !== 'chat') {
-          media.changeMode(selectedMode);
-          // Preserve the draft and references while the user reviews the model.
-          return false;
-        }
-      }
-    }
-
-    // Media generation short-circuits the assistant, exactly as it does inside a
-    // conversation. The conversation is still created first: a job belongs to a
-    // conversation, and starting one here without it would attach the result to
-    // a workspace with nowhere to show it.
+    // Only an explicit one-shot shortcut bypasses the agent. Send natural
+    // language requests through the normal turn, including all attachments.
     if (media && media.mode !== 'off') {
       if (media.needsModel) {
         Message.warning(t('conversation.mediaModeNoModel'));
@@ -166,11 +143,6 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         Message.warning(t('conversation.noModelConfigured'));
         return false;
       }
-      // `type` (or an assistant) is mandatory. dream is the right shell for a
-      // generation-only conversation: it is the one type that takes a top-level
-      // model, and the send box there carries the media mode the user is
-      // already in, so the follow-up ("another take", "now animate it") works
-      // without switching anything.
       const conversation = await ipcBridge.conversation.create.invoke({
         type: 'dream',
         name: input,
@@ -189,11 +161,6 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
       if (isCustomWorkspace) updateWorkspaceTime(finalWorkspace);
       emitter.emit('chat.history.refresh');
 
-      // Captured before `submit`, which is async and could in principle see a
-      // changed selection by the time the navigate runs.
-      const mediaTarget =
-        media.providerId && media.model ? { providerId: media.providerId, model: media.model } : undefined;
-
       const { images, rejected } = splitReferenceInputs(files.map(chatFileRefPath));
       if (rejected.length) {
         Message.warning(t('conversation.mediaModeNonImageIgnored', { files: rejected.map(baseName).join('、') }));
@@ -206,20 +173,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
       const started = await media.submit(input, jobWorkspace, images, conversation.id);
       if (started.started === false) {
         Message.error(t('conversation.mediaModeStartFailed', { reason: started.error ?? '' }));
-      }
-      // Carry the mode into the conversation we are about to open.
-      //
-      // The mode lives in `useMediaComposer`, and this page's instance is a
-      // different one from the send box's — keyed on no conversation at all,
-      // and unmounted by the navigate below. Leaving it to "its own state"
-      // meant the send box started at `off`, so the follow-up to a generated
-      // image ("make the background blue") went to the chat model, which
-      // cannot draw. The request channel is how a mode crosses between
-      // composers; the send box applies it once on mount.
-      if (mediaTarget) {
-        requestMediaMode(conversation.id, media.mode, mediaTarget);
-      } else {
-        requestMediaMode(conversation.id, media.mode);
+        return false;
       }
       await navigate(`/conversation/${conversation.id}`);
       return;
@@ -248,9 +202,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
       selectedMcpServerIds !== undefined ? selectedAllMcpServerIds : defaultSelectedMcpServerIds;
     const selectedUserMcpServerIdsToSend =
       selectedMcpServerIds !== undefined ? selectedUserMcpServerIds : defaultSelectedUserMcpServerIds;
-    // The media MCP is appended on both branches: it is a built-in, and both
-    // agent factories skip built-ins unless they arrive in this snapshot. See
-    // `withBuiltinMediaMcp` for why it does not wait to be ticked per assistant.
+    // Include the media tool even when only unrelated servers were picked.
     const selectedSessionMcpServersToSend = withBuiltinMediaMcp(
       selectedMcpServerIds !== undefined
         ? selectedAllSessionMcpServers
@@ -373,7 +325,9 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
           default_files: files.map(chatFileRefPath),
           selected_mcp_server_ids: selectedUserMcpServerIdsToSend,
           selected_session_mcp_servers:
-            selectedMcpServerIds !== undefined ? selectedSessionMcpServers : selectedSessionMcpServersToSend,
+            selectedMcpServerIds !== undefined
+              ? withBuiltinMediaMcp(selectedSessionMcpServers, availableMcpServers)
+              : selectedSessionMcpServersToSend,
         },
       });
       if (!conversation || !conversation.id) {
@@ -409,7 +363,6 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     // `media` carries the live mode; without it here the callback keeps the
     // first render's composer and every send looks like plain chat.
     media,
-    confirmMediaIntent,
     offerBridgeModel,
     input,
     files,

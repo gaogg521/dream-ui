@@ -19,6 +19,7 @@ const {
   listServersMock,
   testMcpConnectionMock,
   updateServerMock,
+  toggleServerMock,
 } = vi.hoisted(() => ({
   batchImportServersMock: vi.fn(),
   configFileGetMock: vi.fn(),
@@ -28,6 +29,7 @@ const {
   listServersMock: vi.fn(),
   testMcpConnectionMock: vi.fn(),
   updateServerMock: vi.fn(),
+  toggleServerMock: vi.fn(),
 }));
 
 vi.mock('@/common/adapter/httpBridge', () => ({
@@ -41,6 +43,7 @@ vi.mock('node:child_process', () => ({
 vi.mock('@/common/adapter/ipcBridge', () => ({
   mcpService: {
     listServers: { invoke: listServersMock },
+    toggleServer: { invoke: toggleServerMock },
     batchImportServers: { invoke: batchImportServersMock },
     updateServer: { invoke: updateServerMock },
     deleteServer: { invoke: deleteServerMock },
@@ -232,6 +235,21 @@ describe('runBackendMigrations', () => {
     await runBackendMigrations(configFile as never);
 
     expect(configFileSetMock).not.toHaveBeenCalledWith('tools.imageGenerationModel', expect.anything());
+  });
+
+  it.each([false, undefined])('refreshes the video-only tool port and respects opt-out (%s)', async (preference) => {
+    const stale = imageServer();
+    stale.enabled = false;
+    if (stale.transport.type === 'stdio') stale.transport.env = { MEDIA_MCP_PORT: '19999' };
+    listServersMock.mockResolvedValue([stale]);
+    httpRequestMock.mockImplementation(async (_method: string, path: string) =>
+      path === '/api/providers'
+        ? [{ ...provider, platform: 'openai', models: ['doubao-seedance-1-0-pro'] }]
+        : { 'tools.agentMediaGeneration': preference }
+    );
+    await runBackendMigrations(configFile as never);
+    expect(updateServerMock.mock.calls[0][0].data.transport.env.MEDIA_MCP_PORT).toBe('19860');
+    expect(toggleServerMock).toHaveBeenCalledTimes(preference === false ? 0 : 1);
   });
 
   it('refreshes a stale media service port on the image MCP server row', async () => {

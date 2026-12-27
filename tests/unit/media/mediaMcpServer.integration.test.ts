@@ -214,6 +214,42 @@ describe('media MCP TCP service (integration)', () => {
     expect(result.success).toBe(true);
   });
 
+  it('runs a video request with only a declared video model and no image selection', async () => {
+    workspaceDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'video-ws-'));
+    const model = 'doubao-seedance-1-0-pro';
+    primeBackendWith(undefined, [
+      { ...provider, name: 'Ark', base_url: 'https://ark.cn-beijing.volces.com/api/v3', models: [model] },
+    ]);
+    const submissions: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          submissions.push(JSON.parse(String(init.body)).model);
+          return Response.json({ id: 'video-task' });
+        }
+        if (String(url).includes('/contents/generations/tasks/')) {
+          return Response.json({ status: 'succeeded', content: { video_url: 'https://cdn.example.com/out.mp4' } });
+        }
+        return new Response(Buffer.from('0000001c66747970', 'hex'), { headers: { 'content-type': 'video/mp4' } });
+      })
+    );
+    const frames = await callMediaService(port, {
+      op: 'generate',
+      kind: 'video',
+      prompt: 'a blue ring spinning',
+      workspaceDir,
+    });
+    expect(submissions).toEqual([model]);
+    expect(frames.at(-1)).toMatchObject({ success: true, job: { status: 'done' } });
+  }, 15000);
+
+  it('rejects generation from an existing agent after the user turns the tool off', async () => {
+    httpRequestMock.mockResolvedValue({ 'tools.agentMediaGeneration': false });
+    const frames = await callMediaService(port, { op: 'generate', kind: 'video', prompt: 'animate' });
+    expect(frames.at(-1)).toMatchObject({ success: false, error: expect.stringMatching(/disabled/) });
+  });
+
   it('exposes finished jobs through the status op', async () => {
     workspaceDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'media-ws-'));
     primeBackend();

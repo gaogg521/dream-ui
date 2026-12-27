@@ -24,6 +24,9 @@ vi.mock('@/common', () => ({
   },
 }));
 
+const enableMedia = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/renderer/hooks/mcp/catalog', () => ({ enableConfiguredMediaTool: enableMedia }));
+
 import { useAutoAcceptInferredModelKinds } from '@/renderer/hooks/agent/useAutoAcceptInferredModelKinds';
 
 const createWrapper = () => {
@@ -93,6 +96,7 @@ describe('useAutoAcceptInferredModelKinds', () => {
     renderHook(() => useAutoAcceptInferredModelKinds(true), { wrapper: createWrapper() });
 
     await waitFor(() => expect(listProvidersMock).toHaveBeenCalled());
+    await waitFor(() => expect(enableMedia).toHaveBeenCalled());
     // Give any stray async write a chance to happen before asserting it didn't.
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(updateProviderMock).not.toHaveBeenCalled();

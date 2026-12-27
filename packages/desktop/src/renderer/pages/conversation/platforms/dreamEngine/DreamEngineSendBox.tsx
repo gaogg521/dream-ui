@@ -7,7 +7,6 @@ import { withBackgroundCollaboration } from '@/common/chat/backgroundCollaborati
 import { TEAM_MODE_ENABLED } from '@/common/config/constants';
 import type { IConversationMcpStatus } from '@/common/config/storage';
 import { modelKindLabelOf } from '@/common/utils/modelCapabilities';
-import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
 import { recordUserQuestion } from '@/renderer/utils/enterprise/questionSync';
 import {
@@ -15,7 +14,6 @@ import {
   hasSecureAttachment,
 } from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import { useMediaComposer } from '@/renderer/hooks/media/useMediaComposer';
-import { useMediaIntentConfirmation } from '@/renderer/hooks/media/useMediaIntentConfirmation';
 import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
 import ContextUsageIndicator from '@/renderer/components/agent/ContextUsageIndicator';
@@ -217,7 +215,6 @@ const DreamEngineSendBox: React.FC<{
   // A terminal call held for a company administrator's approval would otherwise
   // look like a frozen turn for up to ten minutes.
   const approvalWait = useTerminalApprovalWait(conversation_id);
-  const confirmMediaIntent = useMediaIntentConfirmation();
   const { agents: managedAgents } = useManagedAgents();
   // 'dream' is this send box's own backend; the catalog is what turns it into
   // the product name the rest of the UI uses.
@@ -626,32 +623,13 @@ const DreamEngineSendBox: React.FC<{
       return;
     }
 
-    // The mode is off but the message asks for a picture or a video, and a
-    // model for that kind is configured. Switch the mode and hand the message
-    // back instead of generating straight away: the detection can misread, and
-    // a generation the user did not ask for costs real money. Runs before
-    // `clearFiles` so returning false leaves the composer exactly as it was.
-    if (mediaComposer.mode === 'off') {
-      const intent = detectMediaIntent(message);
-      if (intent && mediaComposer.hasModelFor(intent)) {
-        const selectedMode = await confirmMediaIntent(intent, (mode) => mediaComposer.hasModelFor(mode));
-        if (selectedMode !== 'chat') {
-          mediaComposer.changeMode(selectedMode);
-          return false;
-        }
-      }
-    }
-
     const filesToSend = attachments;
-    clearFiles();
-    emitter.emit('dream.selected.file.clear');
 
-    // Media mode short-circuits the agent: the user asked for a picture, not a
-    // conversation about one. Same contract as the ACP send box.
+    // Only a manually selected media shortcut bypasses the agent.
     if (mediaComposer.mode !== 'off') {
       if (mediaComposer.needsModel) {
         Message.warning(t('conversation.mediaModeNoModel'));
-        return;
+        return false;
       }
       // Only files with a real path can be a reference image; a project-scoped
       // ref points at an entry the media engine knows nothing about. Non-images
@@ -669,10 +647,15 @@ const DreamEngineSendBox: React.FC<{
       const started = await mediaComposer.submit(message, conversationContext?.workspace, referencePaths);
       if (!started.started) {
         Message.error(t('conversation.mediaModeStartFailed', { reason: started.error || '' }));
+        return false;
       }
+      clearFiles();
+      emitter.emit('dream.selected.file.clear');
       return;
     }
 
+    clearFiles();
+    emitter.emit('dream.selected.file.clear');
     await executeCommand({ input: message, files: filesToSend }, choice === 'background');
   };
 
@@ -1139,6 +1122,7 @@ const DreamEngineSendBox: React.FC<{
         tools={
           <div className='flex items-center gap-8px min-w-0'>
             <FileAttachButton
+              mediaActions={mediaComposer.actions}
               openFileSelector={openFileSelector}
               onLocalFilesAdded={handleFilesAdded}
               loadedMcpStatuses={loadedMcpStatuses}

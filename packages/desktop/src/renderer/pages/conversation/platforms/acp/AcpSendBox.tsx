@@ -11,10 +11,8 @@ import {
   hasSecureAttachment,
 } from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import ModelKindTag from '@/renderer/components/settings/ModelKindTag';
-import { detectMediaIntent } from '@/common/media/detectMediaIntent';
 import MediaModeControl from '@/renderer/components/media/MediaModeControl';
 import { useMediaComposer } from '@/renderer/hooks/media/useMediaComposer';
-import { useMediaIntentConfirmation } from '@/renderer/hooks/media/useMediaIntentConfirmation';
 import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
 import ContextUsageIndicator from '@/renderer/components/agent/ContextUsageIndicator';
 import EnterpriseSceneContext from '@/renderer/components/enterprise/EnterpriseSceneContext';
@@ -159,7 +157,6 @@ const AcpSendBox: React.FC<{
   // A terminal call held for a company administrator's approval would otherwise
   // look like a frozen turn for up to ten minutes.
   const approvalWait = useTerminalApprovalWait(conversation_id);
-  const confirmMediaIntent = useMediaIntentConfirmation();
   const teamPermission = useTeamPermission();
   // In team mode, all agents show the permission mode selector (members don't propagate)
   const showModeSelector = true;
@@ -496,21 +493,6 @@ Please check your local CLI tool authentication status`,
 
   const onSendHandler = async (typed: string): Promise<void | false> => {
     let message = typed;
-    // The mode is off but the message asks for a picture or a video, and a
-    // model for that kind is configured. Switch the mode and hand the message
-    // back instead of generating straight away: the detection can misread, and
-    // a generation the user did not ask for costs real money.
-    if (mediaComposer.mode === 'off') {
-      const intent = detectMediaIntent(message);
-      if (intent && mediaComposer.hasModelFor(intent)) {
-        const selectedMode = await confirmMediaIntent(intent, (mode) => mediaComposer.hasModelFor(mode));
-        if (selectedMode !== 'chat') {
-          mediaComposer.changeMode(selectedMode);
-          return false;
-        }
-      }
-    }
-
     let allFiles = collectChatFileRefs(uploadFile, atPath);
     if (mediaComposer.mode === 'off' && hasSecureAttachment(allFiles)) {
       const expanded = await expandSecureAttachments(typed, allFiles, translate);
@@ -521,13 +503,11 @@ Please check your local CLI tool authentication status`,
       ({ input: message, files: allFiles } = expanded.message);
     }
 
-    // Media mode short-circuits the agent: the user asked for a picture, not a
-    // conversation about one. The job still belongs to this conversation and
-    // renders in it, so switching back to chat is just talking again.
+    // Only a manually selected media shortcut bypasses the agent.
     if (mediaComposer.mode !== 'off') {
       if (mediaComposer.needsModel) {
         Message.warning(t('conversation.mediaModeNoModel'));
-        return;
+        return false;
       }
       // Only files with a real path can be a reference image. A project-scoped
       // ref is relative to a project entry the media engine knows nothing
@@ -542,12 +522,13 @@ Please check your local CLI tool authentication status`,
       if (rejected.length) {
         Message.warning(t('conversation.mediaModeNonImageIgnored', { files: rejected.map(baseName).join('、') }));
       }
-      clearFiles();
-      emitter.emit('acp.selected.file.clear');
       const started = await mediaComposer.submit(message, workspace, referencePaths);
       if (!started.started) {
         Message.error(t('conversation.mediaModeStartFailed', { reason: started.error || '' }));
+        return false;
       }
+      clearFiles();
+      emitter.emit('acp.selected.file.clear');
       return;
     }
 
@@ -970,6 +951,7 @@ Please check your local CLI tool authentication status`,
         tools={
           <div className='flex items-center gap-8px min-w-0'>
             <FileAttachButton
+              mediaActions={mediaComposer.actions}
               openFileSelector={openFileSelector}
               onLocalFilesAdded={handleFilesAdded}
               loadedMcpStatuses={loadedMcpStatuses}

@@ -924,7 +924,7 @@
   "mediaParamAudioOn": "تولید",
   "mediaParamAudioOff": "بدون صدا",
   "mediaParamCount": "تعداد",
-  "mediaModeExit": "بازگشت به گفتگو",
+  "mediaModeExit": "لغو تولید مستقیم",
   "mediaModeNonImageIgnored": "{{files}} تصویر نیست و از ورودی مرجع حذف شد. پرامپت فقط متنی است که در کادر می‌نویسید؛ فایل متنی پیوست‌شده خوانده نمی‌شود.",
   "modelGroupCli": "مدل‌های CLI",
   "modelCannotChat": "«{{model}}» نقطه پایانی گفتگو ندارد، بنابراین پیام‌ها با خطا مواجه می‌شوند. اینجا مدل دیگری انتخاب کنید.",
@@ -932,7 +932,6 @@
   "mediaModeImageHintRef": "تصویر را توصیف کنید — تصاویر پیوست‌شده با + به‌عنوان مرجع استفاده می‌شوند. به‌عنوان پیام ارسال نمی‌شود.",
   "mediaModeVideoHintRef": "ویدیو را توصیف کنید — با + یک تصویر پیوست کنید تا متحرک شود. به‌عنوان پیام ارسال نمی‌شود.",
   "mediaModeVideoHint": "ویدیویی را که می‌خواهید تولید شود توصیف کنید (به‌عنوان پیام ارسال نمی‌شود)",
-  "mediaModeOff": "حالت گفتگو",
   "mediaModeImage": "تصویر",
   "mediaModeVideo": "ویدیو",
   "mediaParamsOpen": "تنظیمات",
@@ -951,14 +950,6 @@
   "meteredTopUp": {
     "cta": "شارژ"
   },
-  "mediaIntentSwitchedImage": "به حالت ساخت تصویر تغییر کرد. برای ساخت دوباره ارسال کنید.",
-  "mediaIntentSwitchedVideo": "به حالت ساخت ویدیو تغییر کرد. برای ساخت دوباره ارسال کنید.",
-  "mediaIntentConfirmTitle": "تصویر یا ویدیو تولید شود؟",
-  "mediaIntentConfirmImage": "این پیام شبیه درخواست تصویر است. به تولید تصویر تغییر دهیم؟",
-  "mediaIntentConfirmVideo": "این پیام شبیه درخواست ویدیو است. به تولید ویدیو تغییر دهیم؟",
-  "mediaIntentConfirmSwitchImage": "تولید تصویر",
-  "mediaIntentConfirmSwitchVideo": "تولید ویدیو",
-  "mediaIntentKeepChat": "ادامه گفتگو",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

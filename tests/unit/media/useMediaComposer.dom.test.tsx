@@ -17,7 +17,9 @@ import type { IProvider } from '@/common/config/storage';
 
 vi.mock('@/common', () => ({ ipcBridge: {} }));
 
-const startMediaJob = vi.fn(() => Promise.resolve({ job: { id: 'j-1' } }));
+const startMediaJob = vi.fn(
+  async (_input: unknown): Promise<{ job?: { id: string }; error?: string }> => ({ job: { id: 'j-1' } })
+);
 vi.mock('@renderer/hooks/media/mediaJobsTransport', () => ({ startMediaJob: (i: unknown) => startMediaJob(i) }));
 
 const persistMediaModelSelection = vi.fn(() => Promise.resolve());
@@ -85,6 +87,31 @@ describe('useMediaComposer media models', () => {
       'video',
       expect.objectContaining({ id: 'vid', use_model: 'doubao-seedance-1-0-pro' })
     );
+  });
+
+  it('offers only configured shortcuts and returns to the agent after success', async () => {
+    const providers = [VIDEO];
+    const { result } = renderHook(() => useMediaComposer('shortcut', providers));
+    expect(result.current.actions.map((item) => item.kind)).toEqual(['video']);
+    act(() => result.current.actions[0].onClick());
+    await waitFor(() => expect(result.current.model).toBe(VIDEO.models[0]));
+    await act(async () => {
+      await result.current.submit('animate');
+    });
+    expect(result.current.mode).toBe('off');
+    expect(startMediaJob).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not silently send a failed direct request to the agent', async () => {
+    const providers = [IMAGE];
+    const { result } = renderHook(() => useMediaComposer('retry', providers));
+    act(() => result.current.actions[0].onClick());
+    await waitFor(() => expect(result.current.model).toBe(IMAGE.models[0]));
+    startMediaJob.mockResolvedValueOnce({ error: 'failed' });
+    await act(async () => {
+      await result.current.submit('draw');
+    });
+    expect(result.current.mode).toBe('image');
   });
 
   it('exposes no models and no picker while in chat mode', async () => {

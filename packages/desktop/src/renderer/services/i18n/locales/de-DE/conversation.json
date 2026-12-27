@@ -925,7 +925,7 @@
   "mediaParamAudioOn": "Erzeugen",
   "mediaParamAudioOff": "Ohne",
   "mediaParamCount": "Anzahl",
-  "mediaModeExit": "Zurück zum Chat",
+  "mediaModeExit": "Direkte Erstellung abbrechen",
   "mediaModeNonImageIgnored": "{{files}} ist kein Bild und wurde von der Referenz ausgenommen. Der Prompt ist nur der Text im Eingabefeld; eine angehängte Textdatei wird nicht gelesen.",
   "modelGroupCli": "CLI-Modelle",
   "modelCannotChat": "„{{model}}“ hat keinen Chat-Endpunkt, Nachrichten schlagen fehl. Wählen Sie hier ein anderes Modell.",
@@ -933,7 +933,6 @@
   "mediaModeImageHintRef": "Bild beschreiben – mit + angehängte Bilder dienen als Referenz. Wird nicht als Nachricht gesendet.",
   "mediaModeVideoHintRef": "Video beschreiben – mit + ein Bild anhängen, um es zu animieren. Wird nicht als Nachricht gesendet.",
   "mediaModeVideoHint": "Beschreiben Sie das zu erzeugende Video – dies wird nicht als Nachricht gesendet",
-  "mediaModeOff": "Chat-Modus",
   "mediaModeImage": "Bild",
   "mediaModeVideo": "Video",
   "mediaParamsOpen": "Optionen",
@@ -952,14 +951,6 @@
   "meteredTopUp": {
     "cta": "Aufladen"
   },
-  "mediaIntentSwitchedImage": "Zur Bildgenerierung gewechselt. Erneut senden, um zu generieren.",
-  "mediaIntentSwitchedVideo": "Zur Videogenerierung gewechselt. Erneut senden, um zu generieren.",
-  "mediaIntentConfirmTitle": "Bild oder Video erstellen?",
-  "mediaIntentConfirmImage": "Diese Nachricht wirkt wie eine Bildanfrage. Zur Bildgenerierung wechseln?",
-  "mediaIntentConfirmVideo": "Diese Nachricht wirkt wie eine Videoanfrage. Zur Videogenerierung wechseln?",
-  "mediaIntentConfirmSwitchImage": "Bild erstellen",
-  "mediaIntentConfirmSwitchVideo": "Video erstellen",
-  "mediaIntentKeepChat": "Weiter chatten",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

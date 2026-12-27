@@ -77,30 +77,15 @@ export const toSessionMcpServer = (server: Pick<IMcpServer, 'id' | 'name' | 'tra
 const isBuiltinMediaMcp = (server: Pick<IMcpServer, 'name'>): boolean =>
   server.name === BUILTIN_IMAGE_GEN_NAME || (BUILTIN_IMAGE_GEN_LEGACY_NAMES as readonly string[]).includes(server.name);
 
-/**
- * Add the built-in media MCP to a session's server snapshot when it is enabled.
- *
- * Both agent factories drop built-in servers on sight — `if !selected ||
- * row.builtin { continue; }` — so a built-in tool only ever reaches an agent by
- * riding in this snapshot, which in turn required the user to tick it per
- * assistant. Nobody does: every conversation in a real install carries
- * `mcp_server_ids: null`. The result was that configuring a video model lit the
- * server up in settings and still left every agent unable to generate video.
- *
- * So this one rides on its own `enabled` state instead, which already tracks
- * whether the user has a media model. Ticking it explicitly still works — the
- * de-dup below keeps that from producing two entries.
- *
- * Deliberately only this server: enabling every built-in by default would hand
- * each agent the PDF exporter and the team knowledge base as well, which is a
- * far larger decision than "the user configured a media model".
- */
+/** Keep the session snapshot in sync with the user's media tool setting. */
 export const withBuiltinMediaMcp = (
   snapshot: ISessionMcpServer[],
   available: IMcpServer[] | undefined
 ): ISessionMcpServer[] => {
-  const media = (available || []).find((server) => isBuiltinMediaMcp(server) && server.enabled !== false);
-  if (!media || snapshot.some((entry) => entry.id === media.id)) return snapshot;
+  const media = available?.find((server) => server.builtin && isBuiltinMediaMcp(server));
+  if (!media) return snapshot;
+  if (media.enabled === false) return snapshot.filter((entry) => entry.id !== media.id);
+  if (snapshot.some((entry) => entry.id === media.id)) return snapshot;
   return [...snapshot, toSessionMcpServer(media)];
 };
 
@@ -189,4 +174,16 @@ export function setMcpServersEnabled(ids: readonly string[], enabled: boolean): 
   });
   enabledStateWrite = write.catch(() => {});
   return write;
+}
+
+/** Providers can be added after the desktop bootstrap has already run. */
+export async function enableConfiguredMediaTool(): Promise<void> {
+  const scope = getEnterpriseConnectionScope();
+  const [preference, servers] = await Promise.all([
+    getClientBusinessSetting('tools.agentMediaGeneration'),
+    mcpService.listServers.invoke(),
+  ]);
+  if (preference === false || scope !== getEnterpriseConnectionScope()) return;
+  const media = servers.find((server) => server.builtin && isBuiltinMediaMcp(server));
+  if (media?.enabled === false) await setMcpServersEnabled([media.id], true);
 }

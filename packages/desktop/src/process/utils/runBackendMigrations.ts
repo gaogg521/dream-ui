@@ -191,7 +191,7 @@ function buildBuiltinImageGenerationServer(
 
   return {
     name: BUILTIN_IMAGE_GEN_NAME,
-    description: 'Built-in image generation tool powered by AI models. Configure the model in Settings > Tools.',
+    description: 'Generate or edit images and create videos with models configured in Settings > Models.',
     // Either route counts as "the user configured media generation": the
     // legacy Settings > Tools switch (kept so existing setups do not change
     // behaviour on upgrade) or a model declared as image/video.
@@ -484,8 +484,7 @@ function buildBuiltinWebSearchServer(): McpImportServer {
  *
  * Same rationale as `migration.providersMigrated_v1`. Without it, an existing
  * install would have the row re-enabled on every launch, so a user who turns
- * search off would find it back on after the next restart — the built-in media
- * MCP has exactly that shape above, and it should not be copied.
+ * search off would find it back on after the next restart.
  */
 const WEB_SEARCH_HOSTED_ENABLED_KEY = 'migration.webSearchHostedEnabled_v1';
 
@@ -788,6 +787,7 @@ async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<vo
   }
 
   const imageServer = buildBuiltinImageGenerationServer(imageEnvResolution, imageConfig, mediaPort, providers);
+  if (backendPrefs['tools.agentMediaGeneration'] === false) imageServer.enabled = false;
   const defaultServers = buildDefaultMcpServers();
 
   let exportPdfPort: number | undefined;
@@ -845,13 +845,14 @@ async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<vo
   // and the backend MCP test can hold the connection open for 30s.
   void ensureBuiltinChromeDevtoolsAvailability(chromeDevtoolsServer);
 
-  if (
-    imageEnvResolution.ok === true &&
-    existingImageServer &&
-    existingImageServer.transport.type === 'stdio' &&
-    imageServer.transport.type === 'stdio'
-  ) {
-    const mergedEnv = buildImageServerEnv(imageEnvResolution.env, existingImageServer.transport.env, mediaPort);
+  if (existingImageServer && existingImageServer.transport.type === 'stdio' && imageServer.transport.type === 'stdio') {
+    // Video-only and newly declared models have no legacy image selection.
+    // The shared tool still needs this launch's TCP port.
+    const mergedEnv = buildImageServerEnv(
+      imageEnvResolution.ok ? imageEnvResolution.env : {},
+      existingImageServer.transport.env,
+      mediaPort
+    );
     const updatedTransport = {
       ...imageServer.transport,
       env: mergedEnv,
@@ -889,27 +890,11 @@ async function ensureBootstrapMcpServersInDb(configFile: ConfigFile): Promise<vo
       });
       imageServerUpdated = true;
     }
-  } else if (existingImageServer && imageEnvResolution.ok === false) {
-    console.warn(
-      '[Migration] skipped image MCP env update because provider could not be resolved, server id: %s, reason: %s',
-      existingImageServer.id,
-      imageEnvResolution.reason
-    );
   }
 
-  // The `enabled` decision above only applies to a row being created. An
-  // install that predates media models already has this row sitting disabled —
-  // the state it was born in, because the legacy switch defaults to off — and
-  // the update path above only ever touched transport/original_json. Without
-  // this, declaring a video model would light the tools up on a fresh install
-  // and do nothing on every existing one.
-  //
-  // Enabling only, never disabling: removing one media model should not silently
-  // strip a capability an agent may be mid-conversation with, and the tool
-  // reports its own "no model configured" error far more clearly than a
-  // vanished tool ever could. Guarded on the current state, so it flips once and
-  // then leaves the row alone.
-  if (existingImageServer && existingImageServer.enabled === false && hasDeclaredMediaModel(providers)) {
+  // Keep an explicit opt-out across launches. A new model otherwise makes
+  // the shared tool available without a second setup step.
+  if (existingImageServer?.enabled === false && imageServer.enabled) {
     try {
       await mcpService.toggleServer.invoke({ id: existingImageServer.id });
       console.info(

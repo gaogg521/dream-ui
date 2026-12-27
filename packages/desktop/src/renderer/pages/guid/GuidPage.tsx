@@ -787,6 +787,7 @@ const GuidPage: React.FC = () => {
       modelSelectorNode={modelSelectorNode}
       /* Lets the row drop the chat model selector while generating — see
          `showModelSelector` there for why the two must not show together. */
+      mediaActions={mediaComposer.actions}
       mediaActive={mediaComposer.mode !== 'off'}
       referenceOnly={mediaComposer.mode !== 'off'}
       mediaControlNode={

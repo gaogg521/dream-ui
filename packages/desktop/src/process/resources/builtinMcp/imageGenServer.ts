@@ -302,7 +302,9 @@ async function main() {
 
   server.tool(
     'one_image_generation',
-    `The only way to reach an image-generation model. You cannot synthesise image pixels yourself, so any request for a depicted (created or edited) image has to come through here.
+    `Generate or edit images when the user wants an actual visual result, including follow-up edits. Infer the requested deliverable from the conversation. Use this tool directly without asking the user to select a mode or resend. For a mixed task, complete the other requested steps too. Use the previous output path as a reference for follow-up edits when appropriate.
+
+Generation may incur charges. Do not call for advice, prompt writing, discussion, analysis, or a negated request. If the desired output is unclear, clarify first. If no model is configured, explain how to add one in Settings > Models.
 
 PROMPT LANGUAGE — read before anything else: pass the user's own words through in
 THEIR language. Do NOT translate a Chinese (or Japanese, Korean, ...) request into
@@ -315,7 +317,7 @@ Best for:
 - Photographic, illustrative or artistic content — concept art, characters, scenery, mood, style
 - Editing or re-styling images the user supplied (pass them in image_uris)
 - Anything whose value is in how it looks rather than in details being exactly right
-- User mentions @filename with image extensions (.jpg, .jpeg, .png, .gif, .webp, .bmp, .tiff, .svg)
+- Edits requested on an attached or @mentioned image. An attachment alone is not a request to generate.
 
 This tool ONLY produces new or edited image pixels. It CANNOT read, describe, OCR, or answer questions about an image's existing content — the underlying model has no such capability, and if you send it a prompt like "Analyze image: ..." it will not refuse, it will silently generate a fabricated look-alike image and present it as if it were an analysis. If the user wants you to read, transcribe, summarise, or answer questions about an image they attached, do NOT call this tool: use your own vision on the attached image content directly, or the ViewImage/view_image tool to load a local file into view, then answer in text.
 
@@ -393,7 +395,9 @@ IMPORTANT: When user provides multiple images to edit/restyle, ALWAYS pass ALL i
 
   server.tool(
     'one_video_generation',
-    `The only way to reach a video-generation model. You cannot synthesise video frames yourself.
+    `Generate a video when the user wants an actual clip, including follow-ups like "animate that". Use the conversation to resolve references. For a requested image-to-video sequence, pass the generated image path as first_frame_image. Use this tool directly without asking the user to select a mode or resend.
+
+Generation may incur charges. Do not call for scripts, storyboards, prompt writing, analysis, discussion or negated requests alone. If the intended output is unclear, clarify first. If no video model is configured, explain how to add one in Settings > Models.
 
 Best for:
 - Live-action-like or artistic motion — scenery, atmosphere, camera moves, creatures, characters

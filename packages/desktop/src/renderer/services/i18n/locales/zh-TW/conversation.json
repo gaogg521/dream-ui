@@ -935,7 +935,7 @@
   "mediaParamAudioOn": "生成",
   "mediaParamAudioOff": "不生成",
   "mediaParamCount": "生成數量",
-  "mediaModeExit": "離開生成模式，回到對話",
+  "mediaModeExit": "取消本次直接生成",
   "mediaModeNonImageIgnored": "{{files}} 不是圖片，已從參考圖中忽略。提示詞只取輸入框裡的文字，附上的文字檔不會被當成提示詞讀取。",
   "modelGroupCli": "CLI 模型",
   "modelCannotChat": "「{{model}}」沒有對話介面，傳訊息會失敗。點這裡換一個模型。",
@@ -943,7 +943,6 @@
   "mediaModeImageHintRef": "描述要產生的圖片…（用 + 附圖即可作為參考圖；不會作為訊息傳給助手）",
   "mediaModeVideoHintRef": "描述要產生的影片…（用 + 附一張圖即可作為首幀參考；不會作為訊息傳給助手）",
   "mediaModeVideoHint": "描述要產生的影片…（不會作為訊息傳給助手）",
-  "mediaModeOff": "對話模式",
   "mediaModeImage": "圖片生成",
   "mediaModeVideo": "影片生成",
   "mediaParamsOpen": "參數",
@@ -962,14 +961,6 @@
   "meteredTopUp": {
     "cta": "前往儲值"
   },
-  "mediaIntentSwitchedImage": "已切換到圖片生成模式，再次傳送即可生成。",
-  "mediaIntentSwitchedVideo": "已切換到影片生成模式，再次傳送即可生成。",
-  "mediaIntentConfirmTitle": "要生成圖片還是影片？",
-  "mediaIntentConfirmImage": "這則訊息看起來是在請求生成圖片。要切換到圖片生成嗎？",
-  "mediaIntentConfirmVideo": "這則訊息看起來是在請求生成影片。要切換到影片生成嗎？",
-  "mediaIntentConfirmSwitchImage": "生成圖片",
-  "mediaIntentConfirmSwitchVideo": "生成影片",
-  "mediaIntentKeepChat": "繼續文字聊天",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

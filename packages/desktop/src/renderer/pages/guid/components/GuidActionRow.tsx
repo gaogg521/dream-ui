@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import type { MediaActions } from '@/renderer/hooks/media/useMediaComposer';
 import { ipcBridge } from '@/common';
 import { IMAGE_EXTENSIONS } from '@/common/config/constants';
 import type { IMcpServer, IProvider, TProviderWithModel } from '@/common/config/storage';
@@ -36,6 +37,8 @@ import {
   FolderOpen,
   FolderUpload,
   Lightning,
+  Picture,
+  VideoTwo,
   Paperclip,
   Plus,
   Robot,
@@ -98,7 +101,7 @@ type GuidActionRowProps = {
 
   // Model selector node (rendered by parent for the desktop layout)
   modelSelectorNode: React.ReactNode;
-  /** Media-generation mode switch, so the welcome page can start a generation. */
+  mediaActions?: MediaActions;
   mediaControlNode?: React.ReactNode;
   /** True while the send box is in an image/video generation mode. */
   mediaActive?: boolean;
@@ -169,6 +172,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   onFilesPicked,
   onFilesUploaded,
   modelSelectorNode,
+  mediaActions,
   mediaControlNode,
   mediaActive = false,
   referenceOnly = false,
@@ -285,13 +289,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   );
   const showModeSwitch = dynamicModes.length > 0;
 
-  // The chat model selector is hidden while a generation mode is on. That send
-  // does not use the chat model — the job runs on the media model named in the
-  // parameter pill — so showing both put two disagreeing answers to "which
-  // model runs my next Enter" side by side, which is exactly what folding media
-  // models into a single picker was meant to end. It also un-crowds the row:
-  // media mode adds a mode pill, a parameter pill, the price and an exit
-  // button, and the overflow was rendering on top of the selector.
+  // A one-shot generation already shows the model that will run.
   const showModelSelector = !!modelSelectorNode && !mediaActive;
   const configOptionCount = (showModelSelector ? 1 : 0) + (showModeSwitch ? 1 : 0);
 
@@ -526,6 +524,16 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
       });
     }
 
+    for (const { kind, onClick } of mediaActions ?? []) {
+      const Icon = kind === 'image' ? Picture : VideoTwo;
+      entries.push({
+        key: kind,
+        icon: <Icon theme='outline' size='16' />,
+        label: t(kind === 'image' ? 'conversation.mediaModeImage' : 'conversation.mediaModeVideo'),
+        onClick,
+      });
+    }
+
     // Skills (multi-select).
     if (allSkills.length > 0) {
       entries.push({
@@ -605,6 +613,7 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
     activeMcpCount,
     isWebUI,
     openHostFilePicker,
+    mediaActions,
     referenceOnly,
     t,
   ]);
@@ -613,7 +622,11 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
     <Menu
       className='min-w-200px'
       onClickMenuItem={(key) => {
-        if (key === 'file') {
+        const action = mediaActions?.find((item) => item.kind === key);
+        if (action) {
+          setIsPlusDropdownOpen(false);
+          action.onClick();
+        } else if (key === 'file') {
           ipcBridge.dialog.showOpen
             .invoke({ properties: ['openFile', 'multiSelections'] })
             .then((pickedFiles) => {
@@ -662,6 +675,17 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
           </div>
         </Menu.Item>
       )}
+      {mediaActions?.map(({ kind }) => {
+        const Icon = kind === 'image' ? Picture : VideoTwo;
+        return (
+          <Menu.Item key={kind}>
+            <div className='flex items-center gap-8px'>
+              <Icon theme='outline' size='16' fill={iconColors.secondary} />
+              {t(kind === 'image' ? 'conversation.mediaModeImage' : 'conversation.mediaModeVideo')}
+            </div>
+          </Menu.Item>
+        );
+      })}
       {personaAssistants.length > 0 && (
         <Menu.SubMenu
           key='experts'

@@ -926,7 +926,7 @@
   "mediaParamAudioOn": "Oluştur",
   "mediaParamAudioOff": "Sessiz",
   "mediaParamCount": "Adet",
-  "mediaModeExit": "Sohbete dön",
+  "mediaModeExit": "Doğrudan oluşturmayı iptal et",
   "mediaModeNonImageIgnored": "{{files}} bir görsel değil, referans girdisine dahil edilmedi. İstem yalnızca kutuya yazdığınız metindir; eklenen metin dosyası okunmaz.",
   "modelGroupCli": "CLI modelleri",
   "modelCannotChat": "“{{model}}” için sohbet uç noktası yok, mesajlar başarısız olur. Buradan başka bir model seçin.",
@@ -934,7 +934,6 @@
   "mediaModeImageHintRef": "Görseli tanımlayın — + ile eklediğiniz görseller referans olarak kullanılır. Mesaj olarak gönderilmez.",
   "mediaModeVideoHintRef": "Videoyu tanımlayın — + ile bir görsel ekleyip hareketlendirin. Mesaj olarak gönderilmez.",
   "mediaModeVideoHint": "Oluşturulacak videoyu tanımlayın — mesaj olarak gönderilmez",
-  "mediaModeOff": "Sohbet modu",
   "mediaModeImage": "Görsel",
   "mediaModeVideo": "Video",
   "mediaParamsOpen": "Seçenekler",
@@ -953,14 +952,6 @@
   "meteredTopUp": {
     "cta": "Yükle"
   },
-  "mediaIntentSwitchedImage": "Görsel üretimine geçildi. Oluşturmak için tekrar gönderin.",
-  "mediaIntentSwitchedVideo": "Video üretimine geçildi. Oluşturmak için tekrar gönderin.",
-  "mediaIntentConfirmTitle": "Görsel mi video mu oluşturulsun?",
-  "mediaIntentConfirmImage": "Bu mesaj bir görsel isteği gibi görünüyor. Görsel üretimine geçilsin mi?",
-  "mediaIntentConfirmVideo": "Bu mesaj bir video isteği gibi görünüyor. Video üretimine geçilsin mi?",
-  "mediaIntentConfirmSwitchImage": "Görsel oluştur",
-  "mediaIntentConfirmSwitchVideo": "Video oluştur",
-  "mediaIntentKeepChat": "Sohbete devam et",
   "sessionDelivery": {
     "replyRequested": "Request reply from recipient session",
     "pickSession": "Type @@ to pick another session (inserts @@conv:<id>)",

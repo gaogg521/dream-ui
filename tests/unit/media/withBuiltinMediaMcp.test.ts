@@ -4,17 +4,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/**
- * Both agent factories drop built-in MCP servers on sight
- * (`if !selected || row.builtin { continue; }`), so a built-in tool only ever
- * reaches an agent by riding in the session snapshot — which in turn required
- * the user to tick it per assistant. Nobody does: every conversation in a real
- * install carries `mcp_server_ids: null`. Configuring a video model therefore
- * lit the server up in settings and still left every agent unable to make one.
- *
- * These pin the append that closes that last gap.
- */
-
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_IMAGE_GEN_NAME, type IMcpServer, type ISessionMcpServer } from '@/common/config/storage';
 import { withBuiltinMediaMcp } from '@/renderer/hooks/mcp/catalog';
@@ -45,6 +34,14 @@ describe('withBuiltinMediaMcp', () => {
    */
   it('leaves it out when it is disabled', () => {
     expect(withBuiltinMediaMcp([], [MEDIA_OFF, OTHER])).toEqual([]);
+  });
+
+  it('removes a disabled tool from a stale explicit selection', () => {
+    expect(withBuiltinMediaMcp([MEDIA], [MEDIA_OFF])).toEqual([]);
+  });
+
+  it('never auto-adds a user server named after the built-in tool', () => {
+    expect(withBuiltinMediaMcp([], [{ ...MEDIA, builtin: false }])).toEqual([]);
   });
 
   it('recognises the legacy server name', () => {

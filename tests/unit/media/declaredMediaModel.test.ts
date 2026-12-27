@@ -41,6 +41,13 @@ const IMAGE = provider({
 });
 
 describe('findDeclaredMediaModel', () => {
+  it('skips disabled providers and models when selecting a default', () => {
+    expect(findDeclaredMediaModel('image', [{ ...IMAGE, enabled: false }])).toBeUndefined();
+    expect(findDeclaredMediaModel('image', [{ ...IMAGE, model_enabled: { 'gpt-image-1': false } }])?.use_model).toBe(
+      'dall-e-3'
+    );
+  });
+
   it('finds a declared video model when nothing is picked in settings', () => {
     const found = findDeclaredMediaModel('video', [CHAT_ONLY, VIDEO]);
     expect(found).toMatchObject({ id: 'vid', use_model: 'doubao-seedance-1-0-pro' });

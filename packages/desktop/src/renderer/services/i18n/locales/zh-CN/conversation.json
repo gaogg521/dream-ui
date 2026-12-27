@@ -938,7 +938,7 @@
   "mediaParamAudioOn": "生成",
   "mediaParamAudioOff": "不生成",
   "mediaParamCount": "生成数量",
-  "mediaModeExit": "退出生成模式，回到对话",
+  "mediaModeExit": "取消本次直接生成",
   "mediaModeNonImageIgnored": "{{files}} 不是图片，已从参考图中忽略。提示词只取输入框里的文字，附上的文本文件不会被当成提示词读取。",
   "modelGroupCli": "CLI 模型",
   "modelCannotChat": "「{{model}}」没有对话接口，发消息会失败。点这里换一个模型。",
@@ -946,7 +946,6 @@
   "mediaModeImageHintRef": "描述要生成的图片…（用 + 附图即可作为参考图；不会作为消息发给助手）",
   "mediaModeVideoHintRef": "描述要生成的视频…（用 + 附一张图即可作为首帧参考；不会作为消息发给助手）",
   "mediaModeVideoHint": "描述要生成的视频…（不会作为消息发给助手）",
-  "mediaModeOff": "对话模式",
   "mediaModeImage": "图片生成",
   "mediaModeVideo": "视频生成",
   "mediaParamsOpen": "参数",
@@ -965,14 +964,6 @@
   "meteredTopUp": {
     "cta": "去充值"
   },
-  "mediaIntentSwitchedImage": "已切换到图片生成模式，再次发送即可生成。",
-  "mediaIntentSwitchedVideo": "已切换到视频生成模式，再次发送即可生成。",
-  "mediaIntentConfirmTitle": "要生成图片还是视频？",
-  "mediaIntentConfirmImage": "这条消息看起来是在请求生成图片。要切换到图片生成吗？",
-  "mediaIntentConfirmVideo": "这条消息看起来是在请求生成视频。要切换到视频生成吗？",
-  "mediaIntentConfirmSwitchImage": "生成图片",
-  "mediaIntentConfirmSwitchVideo": "生成视频",
-  "mediaIntentKeepChat": "继续文字聊天",
   "sessionDelivery": {
     "replyRequested": "要求收件会话回信",
     "pickSession": "输入 @@ 可选择其他会话（插入 @@conv:<id>）",
