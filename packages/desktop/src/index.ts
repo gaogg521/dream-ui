@@ -4,7 +4,7 @@
 
 // configureChromium sets app name (dev isolation) and Chromium flags — must run before
 // ANY module that calls app.getPath('userData'), because Electron caches the path on first call.
-import './process/utils/configureChromium';
+import { defaultProfileDirectory } from './process/utils/configureChromium';
 import { isPackagedTestRun } from './common/platform/runtimeProfile';
 import { installGpuCrashHandler } from './process/utils/gpuRecovery';
 import { describeUncaughtError } from './process/utils/describeUncaughtError';
@@ -14,7 +14,8 @@ import { captureBackendStartupFailure, initSentry, setSentryDeviceId } from './s
 
 initSentry();
 
-import './process/utils/configureConsoleLog';
+import { setMainLogDirectory } from './process/utils/configureConsoleLog';
+import { registerProfileSettings } from './process/bridge/profileSettings';
 import { app, BrowserWindow, ipcMain, nativeImage, powerMonitor, session, shell } from 'electron';
 import fixPath from 'fix-path';
 import { config as loadDotenvConfig } from 'dotenv';
@@ -40,7 +41,7 @@ import { assertStartupArchitectureCompatible } from './process/startup/architect
 import { classifyBackendStartupFailure } from './process/startup/backendStartupFailure';
 import { installQuitCleanup } from './process/startup/quitCleanup';
 import { shouldRegisterBackendStartup } from './process/startup/singleInstanceGating';
-import { ProcessConfig } from './process/utils/initStorage';
+import { ProcessConfig, ProcessEnv } from './process/utils/initStorage';
 import type { BackendStartupFailureInfo } from './common/types/platform/electron';
 import { registerWindowMaximizeListeners } from '@process/bridge';
 import { BackendLifecycleManager } from '@dream/web-host';
@@ -103,6 +104,8 @@ import { getMediaJobManager } from './process/services/mediaJob';
 import { toMediaJobView } from './process/services/mediaJob/types';
 // @ts-expect-error - electron-squirrel-startup doesn't have types
 import electronSquirrelStartup from 'electron-squirrel-startup';
+
+setMainLogDirectory((ProcessEnv.getSync('one.dir') ?? ProcessEnv.getSync('aionui.dir'))?.logDir);
 
 // ============ Single Instance Lock ============
 // Acquire lock early so the second instance quits before doing unnecessary work.
@@ -336,6 +339,7 @@ let isExplicitQuit = false;
 let appReadyDone = false;
 
 let mainWindow: BrowserWindow;
+if (process.platform === 'win32') registerProfileSettings(defaultProfileDirectory, () => mainWindow);
 registerRemoteWorkspace(
   () => mainWindow ?? null,
   path.join(__dirname, '../renderer'),

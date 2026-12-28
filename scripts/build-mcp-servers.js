@@ -15,6 +15,8 @@ const esbuild = require('esbuild');
 const path = require('path');
 const fs = require('node:fs');
 
+const { patchBrowserDriver } = require('./patch-browser-driver');
+
 const ROOT = path.resolve(__dirname, '..');
 
 const SHARED_OPTIONS = {
@@ -37,6 +39,7 @@ async function main() {
     throw new Error('Unsafe browser runtime output path');
   fs.rmSync(runtimeRoot, { recursive: true, force: true });
   fs.cpSync(browserPackage, runtimeRoot, { recursive: true, dereference: true });
+  patchBrowserDriver(runtimeRoot);
   console.log(`Bundled browser driver ${browserManifest.version} (no runtime npm dependency)`);
   await Promise.all([
     esbuild.build({

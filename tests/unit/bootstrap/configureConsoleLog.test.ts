@@ -5,7 +5,7 @@
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -70,6 +70,7 @@ const loadConfigureConsoleLog = async (isPackaged: boolean): Promise<LogMock> =>
   vi.doMock('electron', () => ({
     app: {
       isPackaged,
+      setAppLogsPath: vi.fn(),
     },
   }));
 
@@ -83,6 +84,42 @@ const loadConfigureConsoleLog = async (isPackaged: boolean): Promise<LogMock> =>
 };
 
 describe('configureConsoleLog', () => {
+  it('aligns the daily log and feedback lookup even with a cached platform default', async () => {
+    const log = await loadConfigureConsoleLog(true);
+    const { setMainLogDirectory } = await import('@process/utils/configureConsoleLog');
+    const { app } = await import('electron');
+    const root = mkdtempSync(path.join(os.tmpdir(), 'one-log-override-'));
+    try {
+      const configured = path.join(root, 'custom logs');
+      setMainLogDirectory(configured);
+      expect(app.setAppLogsPath).toHaveBeenCalledWith(configured);
+      const resolve = log.transports.file.resolvePathFn!;
+      const file = resolve({ libraryDefaultDir: root, fileName: '' }, { date: new Date(2026, 11, 27) });
+      expect(file).toBe(path.join(configured, '2026/12/27/2026-12-27.log'));
+      expect(existsSync(path.dirname(file))).toBe(true);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the platform fallback if the configured location is a file', async () => {
+    const log = await loadConfigureConsoleLog(false);
+    const { setMainLogDirectory } = await import('@process/utils/configureConsoleLog');
+    const root = mkdtempSync(path.join(os.tmpdir(), 'one-log-unavailable-'));
+    try {
+      const bad = path.join(root, 'occupied');
+      writeFileSync(bad, 'test');
+      setMainLogDirectory(bad);
+      const file = log.transports.file.resolvePathFn!(
+        { libraryDefaultDir: root, fileName: '' },
+        { date: new Date(2026, 11, 27) }
+      );
+      expect(file).toBe(path.join(root, '2026/12/27/2026-12-27.log'));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   afterEach(() => {
     Object.assign(console, originalConsole);
     vi.resetModules();

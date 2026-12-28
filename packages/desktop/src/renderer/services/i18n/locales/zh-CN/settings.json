@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "常规设置",
     "conversation": "对话与文件",
-    "directories": "工作与日志目录"
+    "directories": "数据、工作与日志目录"
   },
   "feedbackContactTitle": "QQ 与邮箱",
   "title": "设置",
@@ -908,6 +908,7 @@
   "cacheDir": "缓存目录",
   "workDir": "工作目录",
   "logDir": "日志目录",
+  "profileDirectory": "数据目录（数据库、会话和浏览器资料，点击迁移）",
   "changeWorkDir": "变更工作目录",
   "changeLogDir": "变更日志目录",
   "dirNotConfigured": "尚未配置目录",
@@ -2017,6 +2018,7 @@
     "agentControlSaved": "设置已保存",
     "agentControlFailed": "设置保存失败",
     "agentControlRestartRequired": "该设置需要重启应用后生效。",
+    "cacheOnly": "仅清理网页缓存（保留 Cookie）",
     "clearLabel": "清空浏览数据",
     "clearDesc": "退出浏览器中所有已登录的网站，并清空缓存。已打开的浏览器标签页刷新后生效。",
     "clearConfirmTitle": "确定清空浏览数据？",

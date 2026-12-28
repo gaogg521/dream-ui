@@ -29,6 +29,7 @@ import DevSettings from './DevSettings';
 import AgentBrowserControlSection from './AgentBrowserControlSection';
 import BackupSection from './BackupSection';
 import BrowserDataSection from './BrowserDataSection';
+import ProfileDirectory from './ProfileDirectory';
 import DirInputItem from './DirInputItem';
 import PreferenceRow from './PreferenceRow';
 import VoiceInputSection from './VoiceInputSection';
@@ -601,6 +602,7 @@ const SystemModalContent: React.FC = () => {
           </div>
           <div className='settings-section'>
             <SettingsSectionTitle icon={<IconFolder />}>{t('settings.systemGroups.directories')}</SettingsSectionTitle>
+            <ProfileDirectory />
             <Form form={form} layout='vertical' className='settings-directories' onValuesChange={handleValuesChange}>
               <DirInputItem label={t('settings.workDir')} field='workDir' />
               <DirInputItem label={t('settings.logDir')} field='logDir' />

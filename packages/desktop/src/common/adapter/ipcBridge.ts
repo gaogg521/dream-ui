@@ -725,7 +725,7 @@ export const application = {
    * caches). Sign-in state is globally shared, so this is the only way to sign out
    * of every site the agent or user logged into.
    */
-  clearBrowserData: bridge.buildProvider<IBridgeResponse<void>, void>('app.clear-browser-data'),
+  clearBrowserData: bridge.buildProvider<IBridgeResponse<void>, { cacheOnly: true } | void>('app.clear-browser-data'),
   /**
    * 渲染进程把侧边浏览器 webview 的 webContents id 报给主进程，用于把单目标 CDP 通道
    * 附加到它。

@@ -39,6 +39,10 @@ import {
   type RemoteWorkspaceStage,
 } from '../common/types/remoteWorkspace';
 
+if (process.platform === 'win32')
+  contextBridge.exposeInMainWorld('oneProfileLocation', (choose = false) =>
+    ipcRenderer.invoke('profile:location', choose)
+  );
 contextBridge.exposeInMainWorld('remoteWorkspace', {
   publishProjects: (profiles: RemoteWorkspaceProfile[]) => ipcRenderer.send('remote-workspace:web-profiles', profiles),
   connect: (profile: RemoteWorkspaceProfile, password?: string, conversationId?: string) =>

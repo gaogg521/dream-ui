@@ -2,7 +2,8 @@
  * Copyright 2026 One Work
  */
 
-import { app } from 'electron';
+import { app, dialog } from 'electron';
+import { resolveProfileLocation } from './profileLocation';
 import http from 'http';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -25,6 +26,34 @@ if (relaunchingHeadless) {
 
 // Resolve test/dev/production identity before storage or Chromium opens a profile.
 if (!relaunchingHeadless) configureAppDataProfile(app);
+export const defaultProfileDirectory = relaunchingHeadless ? '' : app.getPath('userData');
+if (!relaunchingHeadless && process.platform === 'win32') {
+  const noAsar = process.noAsar;
+  try {
+    process.noAsar = true;
+    const active = resolveProfileLocation(defaultProfileDirectory, (error) => {
+      dialog.showErrorBox(
+        'One Work',
+        '数据迁移未完成，继续使用原目录。\nMigration failed. Using the original folder.\n' + String(error)
+      );
+    });
+    if (active !== defaultProfileDirectory) {
+      app.setPath('userData', active);
+      app.setPath('sessionData', active);
+      app.setAppLogsPath(path.join(active, 'logs'));
+    }
+  } catch (error) {
+    dialog.showErrorBox(
+      'One Work',
+      '无法打开数据目录，请检查磁盘后重新启动。\nCannot open the active data folder. Check the drive and restart.\n' +
+        String(error)
+    );
+    app.exit(1);
+    throw error;
+  } finally {
+    process.noAsar = noAsar;
+  }
+}
 
 // app.disableHardwareAcceleration() must run before app is ready.
 applyGpuRecoveryFlags();

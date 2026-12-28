@@ -7,7 +7,7 @@
  * console.log / console.warn / console.error calls are persisted to
  * daily log files on disk.
  *
- * Log file location (managed by electron-log):
+ * Default locations until the configured log directory is loaded:
  *   - macOS:   ~/Library/Logs/Dream UI/YYYY/MM/DD/YYYY-MM-DD.log
  *   - Windows: %USERPROFILE%\AppData\Roaming\Dream UI\logs\YYYY\MM\DD\YYYY-MM-DD.log
  *   - Linux:   ~/.config/Dream UI/logs/YYYY/MM/DD/YYYY-MM-DD.log
@@ -54,10 +54,29 @@ function resolveMessageDate(message?: LogPathMessage): Date {
   return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+let mainLogDirectory: string | undefined;
+
+/** Align the file transport and Electron's feedback-log lookup with the engine. */
+export function setMainLogDirectory(directory?: string): void {
+  if (!directory || !path.isAbsolute(directory)) return;
+  try {
+    fs.mkdirSync(directory, { recursive: true });
+    fs.accessSync(directory, fs.constants.W_OK);
+    app.setAppLogsPath(directory);
+    // electron-log can cache libraryDefaultDir before storage is initialized.
+    mainLogDirectory = directory;
+  } catch (error) {
+    console.warn('[OneWork] Configured log directory is unavailable, retaining default logs', error);
+  }
+}
+
 // Daily log file: e.g. 2026/03/12/2026-03-12.log
 log.transports.file.fileName = buildDatedLogFileName();
 log.transports.file.resolvePathFn = (variables, message?: LogPathMessage) => {
-  const filePath = path.join(variables.libraryDefaultDir, buildDatedLogFileName(resolveMessageDate(message)));
+  const filePath = path.join(
+    mainLogDirectory ?? variables.libraryDefaultDir,
+    buildDatedLogFileName(resolveMessageDate(message))
+  );
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
   return filePath;
 };

@@ -358,7 +358,7 @@ export function initApplicationBridge(): void {
    * to sign out everywhere. Already-open browser tabs reflect it after a reload,
    * which the settings copy tells the user.
    */
-  ipcBridge.application.clearBrowserData.provider(async () => {
+  ipcBridge.application.clearBrowserData.provider(async (options) => {
     try {
       const browserSession = session.fromPartition(resolveBrowserPartition());
       // clearStorageData 只清 cookie 和各类 storage，不含 HTTP 缓存和认证缓存 ——
@@ -366,6 +366,11 @@ export function initApplicationBridge(): void {
       //
       // clearStorageData covers cookies and storages but neither the HTTP cache nor
       // the HTTP auth cache, and the settings copy promises the cache is cleared.
+      if (options && options.cacheOnly) {
+        await browserSession.clearCache();
+        await browserSession.clearStorageData({ storages: ['cachestorage'] });
+        return { success: true };
+      }
       await browserSession.clearStorageData();
       await browserSession.clearCache();
       await browserSession.clearAuthCache();

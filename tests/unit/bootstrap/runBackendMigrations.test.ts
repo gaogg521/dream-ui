@@ -176,6 +176,19 @@ describe('resolveImageGenerationMigrationConfig', () => {
 });
 
 describe('runBackendMigrations', () => {
+  it('replaces the previous install path in both the stored image transport and its JSON on startup', async () => {
+    const stale = imageServer();
+    const previous = 'C:/old install/resources/app.asar.unpacked/out/main/builtin-mcp-image-gen.js';
+    if (stale.transport.type !== 'stdio') throw new Error('expected stdio fixture');
+    stale.transport.args = [previous];
+    stale.original_json = stale.original_json?.replace('/mock/builtin-mcp-image-gen.js', previous);
+    listServersMock.mockResolvedValue([stale]);
+    await runBackendMigrations(configFile as never);
+    const update = updateServerMock.mock.calls.find(([row]) => row.id === stale.id && row.data.transport)?.[0];
+    expect(update.data.transport.args).toEqual(['/mock/builtin-mcp-image-gen.js']);
+    expect(JSON.parse(update.data.original_json).mcpServers[stale.name].args).toEqual(update.data.transport.args);
+  });
+
   it('still preflights an enabled chrome-devtools MCP when npx is unavailable', async () => {
     const server: IMcpServer = {
       ...imageServer(),

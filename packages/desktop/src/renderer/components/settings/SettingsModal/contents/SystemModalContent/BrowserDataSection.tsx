@@ -154,6 +154,26 @@ const BrowserDataSection: React.FC = () => {
         />
       )}
 
+      <PreferenceRow label={t('settings.browserData.cacheOnly')}>
+        <Button
+          size='small'
+          loading={clearing}
+          onClick={async () => {
+            setClearing(true);
+            try {
+              const result = await ipcBridge.application.clearBrowserData.invoke({ cacheOnly: true });
+              if (result.success) Message.success(t('settings.cacheClearSuccess'));
+              else Message.error(t('settings.cacheClearFailed'));
+            } catch {
+              Message.error(t('settings.cacheClearFailed'));
+            } finally {
+              setClearing(false);
+            }
+          }}
+        >
+          {t('common.clear')}
+        </Button>
+      </PreferenceRow>
       <PreferenceRow label={t('settings.browserData.clearLabel')} description={t('settings.browserData.clearDesc')}>
         <Button size='small' status='danger' loading={clearing} onClick={handleClear}>
           {t('common.clear')}
