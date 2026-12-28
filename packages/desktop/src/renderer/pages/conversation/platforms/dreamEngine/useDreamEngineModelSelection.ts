@@ -11,6 +11,7 @@ export type DreamEngineModelSelection = {
   current_model?: TProviderWithModel;
   providers: IProvider[];
   getAvailableModels: (provider: IProvider) => string[];
+  routeModel?: (provider: IProvider, modelName: string) => Promise<void>;
   handleSelectModel: (provider: IProvider, modelName: string) => Promise<void>;
   getDisplayModelName: (modelName?: string) => string;
 };
@@ -50,7 +51,7 @@ export const useDreamEngineModelSelection = ({
     [allProviders]
   );
 
-  const handleSelectModel = useCallback(
+  const select = useCallback(
     async (provider: IProvider, modelName: string) => {
       const selected = {
         ...(provider as unknown as TProviderWithModel),
@@ -60,8 +61,22 @@ export const useDreamEngineModelSelection = ({
       if (ok) {
         setCurrentModel(selected);
       }
+      return ok;
     },
     [onSelectModel]
+  );
+
+  const handleSelectModel = useCallback(
+    async (provider: IProvider, name: string) => {
+      await select(provider, name);
+    },
+    [select]
+  );
+  const routeModel = useCallback(
+    async (provider: IProvider, name: string) => {
+      if (!(await select(provider, name))) throw Error('Auto: model switch failed');
+    },
+    [select]
   );
 
   // An imported conversation arrives without a model. Start it on the one the
@@ -143,6 +158,7 @@ export const useDreamEngineModelSelection = ({
     current_model,
     providers,
     getAvailableModels,
+    routeModel,
     handleSelectModel,
     getDisplayModelName,
   };

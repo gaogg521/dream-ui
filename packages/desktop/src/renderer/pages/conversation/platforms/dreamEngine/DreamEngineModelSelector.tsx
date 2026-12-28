@@ -1,3 +1,4 @@
+import { autoGroup, autoId, setAuto, useAuto } from '@/renderer/utils/model/autoChatModel';
 /**
  * Copyright 2026 One Work
  */
@@ -39,7 +40,7 @@ const DreamEngineModelSelector: React.FC<{
   /** Lets the pill follow the send box into a generation mode. */
   conversation_id?: string;
 }> = ({ selection, disabled = false, thoughtLevel = null, onSetThoughtLevel, conversation_id }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const mediaMode = useMediaModeSnapshot(conversation_id);
   const { isOpen: isPreviewOpen } = usePreviewContext();
   const layout = useLayoutContext();
@@ -47,6 +48,7 @@ const DreamEngineModelSelector: React.FC<{
   const isMobileHeaderCompact = Boolean(layout?.isMobile);
   const defaultModelLabel = t('common.defaultModel');
 
+  const automatic = useAuto(conversation_id ?? '') && !!conversation_id;
   const current_model = selection?.current_model;
 
   const renderLogo = () => <Brain theme='outline' size='14' fill={iconColors.secondary} className='shrink-0' />;
@@ -162,8 +164,15 @@ const DreamEngineModelSelector: React.FC<{
         )?.[0]
       : undefined;
   const currentCompositeId =
-    activeMediaId ?? (current_model ? compositeId(current_model.id, current_model.use_model || '') : null);
+    activeMediaId ??
+    (automatic ? autoId : current_model ? compositeId(current_model.id, current_model.use_model || '') : null);
+  if (conversation_id && modelLookup.size) modelGroups.unshift(autoGroup(i18n?.language?.startsWith('zh') ?? false));
   const handleModelSelect = (id: string) => {
+    if (id === autoId && conversation_id) {
+      if (mediaMode.mode !== 'off') requestMediaMode(conversation_id, 'off');
+      setAuto(conversation_id, true);
+      return;
+    }
     const media = mediaLookup.get(id);
     if (media) {
       requestMediaMode(conversation_id, media.kind, { providerId: media.providerId, model: media.modelName });
@@ -174,6 +183,7 @@ const DreamEngineModelSelector: React.FC<{
       // Picking a chat model is also how you leave a generation mode — the
       // alternative is a picker that can enter a mode but not exit it.
       if (mediaMode.mode !== 'off') requestMediaMode(conversation_id, 'off');
+      if (conversation_id) setAuto(conversation_id, false);
       void handleSelectModel(entry.provider, entry.modelName);
     }
   };
@@ -245,7 +255,9 @@ const DreamEngineModelSelector: React.FC<{
       >
         <span className='flex items-center gap-6px min-w-0'>
           {renderLogo()}
-          <span className={compact ? 'block truncate' : undefined}>{mediaLabel ?? combinedLabel}</span>
+          <span className={compact ? 'block truncate' : undefined}>
+            {mediaLabel ?? (automatic ? 'Auto · ' + label : combinedLabel)}
+          </span>
           {pinnedCannotChat && (
             <Tooltip content={t('conversation.modelCannotChat', { model: pinnedModel })}>
               <span className='shrink-0 text-danger' data-testid='model-cannot-chat'>

@@ -1,3 +1,4 @@
+import { autoGroup, autoId, setAuto, useAuto } from '@/renderer/utils/model/autoChatModel';
 /**
  * Copyright 2026 One Work
  */
@@ -27,6 +28,7 @@ import {
 } from '@/renderer/components/agent/runtimeSelectorOptions';
 
 type GuidModelSelectorProps = {
+  autoScope?: string;
   // Gemini model state
   isGeminiMode: boolean;
   modelList: IProvider[];
@@ -49,6 +51,7 @@ type GuidModelSelectorProps = {
 const providerCompositeId = (providerId: string, modelName: string) => `${providerId}::${modelName}`;
 
 const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
+  autoScope,
   isGeminiMode,
   modelList,
   current_model,
@@ -60,7 +63,8 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
   onThoughtLevelSelect,
   backend,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const automatic = useAuto(autoScope ?? '') && !!autoScope;
   const navigate = useNavigate();
   const defaultModelLabel = t('common.defaultModel');
   const codexBridgeEnabled = useCodexBridgeEnabled();
@@ -172,9 +176,13 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
         }),
       });
     }
-    const currentProviderModelId = current_model
-      ? providerCompositeId(current_model.id, current_model.use_model || '')
-      : null;
+    if (autoScope && providerModelGroups.length)
+      providerModelGroups.unshift(autoGroup(i18n?.language?.startsWith('zh') ?? false));
+    const currentProviderModelId = automatic
+      ? autoId
+      : current_model
+        ? providerCompositeId(current_model.id, current_model.use_model || '')
+        : null;
     const addModelItem = (
       <Menu.Item key='add-model' className='text-12px text-t-secondary' onClick={() => navigate('/settings/model')}>
         <Plus theme='outline' size='12' />
@@ -204,6 +212,8 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
                     groups={providerModelGroups}
                     currentModelId={currentProviderModelId}
                     onSelect={(id) => {
+                      if (autoScope) setAuto(autoScope, id === autoId);
+                      if (id === autoId) return;
                       const entry = providerModelLookup.get(id);
                       if (!entry) return;
                       setCurrentModel({ ...entry.provider, use_model: entry.modelName } as TProviderWithModel).catch(
@@ -226,7 +236,7 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
         >
           <span className='flex items-center gap-6px min-w-0'>
             <Brain theme='outline' size='14' fill={iconColors.secondary} className='shrink-0' />
-            <span className='guid-model-label'>{geminiButtonLabel}</span>
+            <span className='guid-model-label'>{automatic ? 'Auto' : geminiButtonLabel}</span>
             <Down theme='outline' size='12' fill={iconColors.secondary} className='shrink-0' />
           </span>
         </Button>

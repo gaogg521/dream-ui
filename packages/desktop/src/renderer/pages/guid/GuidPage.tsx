@@ -341,6 +341,7 @@ const GuidPage: React.FC = () => {
     selectedMode: agentSelection.selectedMode,
     selectedAcpModel: agentSelection.selectedAcpModel,
     selectedThoughtLevelValue: agentSelection.selectedThoughtLevelValue,
+    autoProviders: modelSelection.modelList,
     current_model: modelSelection.current_model,
 
     guidDisabledBuiltinSkills,
@@ -757,6 +758,9 @@ const GuidPage: React.FC = () => {
   // Build the model selector node
   const modelSelectorNode = (
     <GuidModelSelector
+      autoScope={
+        agentSelection.selectedAssistantBackend === 'dream' ? 'new:' + agentSelection.selectedAssistantId : undefined
+      }
       isGeminiMode={isGeminiMode}
       modelList={modelSelection.modelList}
       current_model={modelSelection.current_model}

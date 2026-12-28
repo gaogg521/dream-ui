@@ -1,3 +1,5 @@
+import { getAvailableModels } from '../utils/modelUtils';
+import { autoEnabled, setAuto, pickChatModel } from '@/renderer/utils/model/autoChatModel';
 /**
  * Copyright 2026 One Work
  */
@@ -5,7 +7,7 @@
 import { ipcBridge } from '@/common';
 import { type ChatFileRef, chatFileRefPath } from '@/common/types/chatFile';
 import { baseName, splitReferenceInputs } from '@/common/media/referenceInputs';
-import type { IMcpServer, TProviderWithModel } from '@/common/config/storage';
+import type { IProvider, IMcpServer, TProviderWithModel } from '@/common/config/storage';
 import { toSessionMcpServer, withBuiltinMediaMcp } from '@/renderer/hooks/mcp/catalog';
 import { emitter } from '@/renderer/utils/emitter';
 import { updateWorkspaceTime } from '@/renderer/utils/workspace/workspaceHistory';
@@ -51,6 +53,7 @@ export type GuidSendDeps = {
   selectedMode: string;
   selectedAcpModel: string | null;
   selectedThoughtLevelValue?: string;
+  autoProviders?: IProvider[];
   current_model: TProviderWithModel | undefined;
 
   guidDisabledBuiltinSkills: string[] | undefined;
@@ -101,6 +104,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     selectedMode,
     selectedAcpModel,
     selectedThoughtLevelValue,
+    autoProviders,
     current_model,
     guidDisabledBuiltinSkills,
     guidEnabledSkills,
@@ -262,13 +266,24 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
         return false;
       }
       try {
+        const automatic = autoEnabled('new:' + assistantConversationId);
+        const choice = automatic
+          ? pickChatModel(autoProviders ?? [], getAvailableModels, current_model, input, files)
+          : undefined;
+        if (automatic && !choice) {
+          Message.warning(t('conversation.noModelConfigured'));
+          return false;
+        }
+        const initialModel = choice ? { ...choice.provider, use_model: choice.name } : current_model;
         const conversation = await ipcBridge.conversation.create.invoke({
           name: input,
-          model: current_model,
+          model: initialModel,
           assistant: {
             id: assistantConversationId,
             locale: localeKey,
-            conversation_overrides: assistantOverrides,
+            conversation_overrides: automatic
+              ? { ...assistantOverrides, model: initialModel.use_model }
+              : assistantOverrides,
           },
           extra: {
             default_files: files.map(chatFileRefPath),
@@ -297,6 +312,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
 
         emitter.emit('chat.history.refresh');
 
+        if (automatic) setAuto(conversation.id, true);
         const initialMessage = {
           input,
           files: files.length > 0 ? files : undefined,
@@ -374,6 +390,7 @@ export const useGuidSend = (deps: GuidSendDeps): GuidSendResult => {
     selectedMode,
     selectedAcpModel,
     selectedThoughtLevelValue,
+    autoProviders,
     current_model,
     guidDisabledBuiltinSkills,
     guidEnabledSkills,

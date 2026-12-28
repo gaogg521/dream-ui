@@ -780,6 +780,9 @@ class AutoUpdaterService extends EventEmitter {
     error?: string;
   }> {
     try {
+      // The renderer also probes in isolated DEV/E2E builds with updates disabled.
+      if (!this._isInitialized && (process.env.DREAM_E2E_TEST === '1' || process.env.DREAM_DISABLE_AUTO_UPDATE === '1'))
+        return { success: true, data: { ready: false } };
       if (!this._isInitialized) {
         throw new Error('AutoUpdaterService not initialized');
       }

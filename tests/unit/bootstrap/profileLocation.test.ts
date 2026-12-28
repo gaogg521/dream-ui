@@ -90,7 +90,9 @@ describe('profile migration', () => {
     const [backup] = await scanProfileBackups(base, target);
     expect(backup.bytes).toBe(7);
     const cookies = path.join(target, 'Partitions/one-browser/Cookies');
-    fs.appendFileSync(cookies, 'more');
+    const oldTime = fs.statSync(cookies).mtime;
+    fs.writeFileSync(cookies, 'changed');
+    fs.utimesSync(cookies, oldTime, oldTime);
     await expect(backup.clean()).rejects.toThrow();
     fs.writeFileSync(cookies, 'session');
     const [verified] = await scanProfileBackups(base, target);

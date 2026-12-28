@@ -313,6 +313,7 @@ export const conversation = {
       files: p.files,
       loading_id: p.loading_id,
       inject_skills: p.inject_skills,
+      ...(p.autoFallback ? { autoFallback: p.autoFallback } : {}),
       reply_requested: p.reply_requested,
     })
   ),
@@ -2502,6 +2503,7 @@ interface ISendMessageParams {
   loading_id?: string;
   inject_skills?: string[];
   /** When true, cross-session deliveries include a reply address for the recipient agent. */
+  autoFallback?: { providerId: string; model: string };
   reply_requested?: boolean;
 }
 

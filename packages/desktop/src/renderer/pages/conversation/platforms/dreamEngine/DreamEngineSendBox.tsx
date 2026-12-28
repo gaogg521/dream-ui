@@ -1,3 +1,4 @@
+import { autoId, autoEnabled, useAuto, setAuto, pickChatModel } from '@/renderer/utils/model/autoChatModel';
 /**
  * Copyright 2026 One Work
  */
@@ -14,7 +15,7 @@ import {
   hasSecureAttachment,
 } from '@/renderer/utils/enterprise/secureExport/secureAttachments';
 import { useMediaComposer } from '@/renderer/hooks/media/useMediaComposer';
-import { useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
+import { fetchProviders, useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
 import AgentModeSelector from '@/renderer/components/agent/AgentModeSelector';
 import ContextUsageIndicator from '@/renderer/components/agent/ContextUsageIndicator';
 import EnterpriseSceneContext from '@/renderer/components/enterprise/EnterpriseSceneContext';
@@ -221,6 +222,7 @@ const DreamEngineSendBox: React.FC<{
   const brandedBackend = resolveBackendLabel('dream', managedAgents, i18n.language);
   const { checkAndUpdateTitle } = useAutoTitle();
   const { current_model } = modelSelection;
+  const automatic = useAuto(conversation_id);
   const teamPermission = useTeamPermission();
   const propagateMode = teamPermission?.propagateMode;
 
@@ -422,12 +424,28 @@ const DreamEngineSendBox: React.FC<{
         if (!runtimeView.isProcessing) {
           setCompactingConversation(/^\/compact(?:\s|$)/.test(input.trim()) ? conversation_id : null);
         }
+        let fallback: { providerId: string; model: string } | undefined;
+        if (
+          autoEnabled(conversation_id) &&
+          !runtimeView.isProcessing &&
+          !runtimeView.activeTurnId &&
+          !input.trimStart().startsWith('/')
+        ) {
+          const candidates = modelSelection.providers.length ? modelSelection.providers : await fetchProviders();
+          const choice = pickChatModel(candidates, modelSelection.getAvailableModels, current_model, input, files);
+          if (!choice) throw Error(t('conversation.noModelConfigured'));
+          fallback = choice.fallback;
+          if (!choice.selected && autoEnabled(conversation_id)) {
+            await modelSelection.routeModel?.(choice.provider, choice.name);
+          }
+        }
         markSendStarted();
         setWaitingResponse(true);
         const res = await ipcBridge.conversation.sendMessage.invoke({
           input: background ? withBackgroundCollaboration(input, i18n.resolvedLanguage ?? i18n.language) : input,
           conversation_id,
           files,
+          ...(fallback && autoEnabled(conversation_id) ? { autoFallback: fallback } : {}),
           reply_requested: replyRequested,
         });
         setActiveMsgId(res.msg_id);
@@ -471,7 +489,9 @@ const DreamEngineSendBox: React.FC<{
     [
       checkAndUpdateTitle,
       conversation_id,
-      current_model?.use_model,
+      current_model,
+      modelSelection,
+      runtimeView.activeTurnId,
       i18n,
       markSendAccepted,
       markSendFailed,
@@ -740,13 +760,18 @@ const DreamEngineSendBox: React.FC<{
   const handleSheetModelSelect = useCallback(
     (value: string) => {
       if (runtimeConfig.isConfigOptionBlocked?.('model')) return;
+      if (value === autoId) {
+        setAuto(conversation_id, true);
+        return;
+      }
       // value format: `${providerId}::${modelName}`
       const [providerId, modelName] = value.split('::');
       const provider = modelSelection.providers.find((p) => p.id === providerId);
       if (!provider || !modelName) return;
+      setAuto(conversation_id, false);
       void modelSelection.handleSelectModel(provider, modelName);
     },
-    [modelSelection, runtimeConfig]
+    [conversation_id, modelSelection, runtimeConfig]
   );
 
   const sheetEntries = useMemo<MobileActionSheetEntry[]>(() => {
@@ -783,13 +808,18 @@ const DreamEngineSendBox: React.FC<{
         ),
         description: provider.name,
         active:
-          modelSelection.current_model?.id === provider.id && modelSelection.current_model?.use_model === modelName,
+          !automatic &&
+          modelSelection.current_model?.id === provider.id &&
+          modelSelection.current_model?.use_model === modelName,
       }))
     );
 
     const currentModeLabel =
       modeOptions.find((opt) => opt.active)?.label ?? t('agentMode.default', { defaultValue: 'Default' });
-    const currentModelLabel = modelSelection.current_model?.use_model || t('conversation.welcome.selectModel');
+    if (modelOptions.length) modelOptions.unshift({ key: autoId, label: 'Auto', active: automatic });
+    const currentModelLabel = automatic
+      ? 'Auto'
+      : modelSelection.current_model?.use_model || t('conversation.welcome.selectModel');
 
     const entries: MobileActionSheetEntry[] = [
       {
@@ -911,6 +941,7 @@ const DreamEngineSendBox: React.FC<{
     dynamicModes,
     handleSheetModeChange,
     handleSheetModelSelect,
+    automatic,
     isMobile,
     loadedMcpStatuses,
     loadedSkills,

@@ -1,3 +1,4 @@
+import { autoId, useAuto, setAuto } from '@/renderer/utils/model/autoChatModel';
 /**
  * Copyright 2026 One Work
  */
@@ -212,6 +213,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
 }) => {
   const { t } = useTranslation();
   const layout = useLayoutContext();
+  const scope = 'new:' + selectedAssistantId;
+  const automatic = useAuto(scope);
   const isMobile = layout?.isMobile ?? false;
   const [isPlusDropdownOpen, setIsPlusDropdownOpen] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -404,11 +407,14 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
           key: `${provider.id}::${modelName}`,
           label: modelName,
           description: provider.name,
-          active: current_model?.id === provider.id && current_model?.use_model === modelName,
+          active: !automatic && current_model?.id === provider.id && current_model?.use_model === modelName,
         }))
       );
-      currentModelLabel = current_model?.use_model || '';
+      if (modelOptions.length) modelOptions.unshift({ key: autoId, label: 'Auto', active: automatic });
+      currentModelLabel = automatic ? 'Auto' : current_model?.use_model || '';
       onModelSelect = (key) => {
+        setAuto(scope, key === autoId);
+        if (key === autoId) return;
         const [providerId, modelName] = key.split('::');
         const provider = enabled.find((p) => p.id === providerId);
         if (provider) void setCurrentModel({ ...provider, use_model: modelName } as TProviderWithModel);
@@ -591,6 +597,8 @@ const GuidActionRow: React.FC<GuidActionRowProps> = ({
   }, [
     isMobile,
     isGeminiMode,
+    automatic,
+    scope,
     modelList,
     current_model,
     setCurrentModel,

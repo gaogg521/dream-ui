@@ -227,6 +227,20 @@ describe('AutoUpdaterService', () => {
     expect(autoUpdaterMock.currentVersion.version).toBe('2.1.12');
   });
 
+  it('skips restore when updates have been explicitly disabled', async () => {
+    vi.stubEnv('DREAM_DISABLE_AUTO_UPDATE', '1');
+    try {
+      const { autoUpdaterService } = await import('@/process/services/autoUpdaterService');
+      expect(await autoUpdaterService.restoreDownloadedUpdateIfAvailable()).toEqual({
+        success: true,
+        data: { ready: false },
+      });
+      expect(autoUpdaterMock.checkForUpdates).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('binds the Windows download cache and can opt in after download', async () => {
     setPlatform('win32');
     appMock.isPackaged = true;

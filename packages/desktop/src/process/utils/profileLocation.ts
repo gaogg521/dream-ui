@@ -142,6 +142,9 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
         if (!safe(entry)) throw Error('Original data changed');
         if (!entry.hash) continue;
         if ((await fileHash(path.join(source, entry.relative))) !== entry.hash) throw Error('Original data changed');
+        // Size and mtime alone cannot prove that a pre-manifest backup is still duplicated.
+        if (entry.duplicate && (await fileHash(path.join(target, entry.relative))) !== entry.hash)
+          throw Error('Migrated copy changed');
       }
       checkLocation();
       for (const entry of entries) {
