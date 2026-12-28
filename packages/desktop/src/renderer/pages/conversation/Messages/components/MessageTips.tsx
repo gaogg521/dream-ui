@@ -12,6 +12,7 @@ import MarkdownView from '@renderer/components/Markdown';
 import ButlerDiagnoseButton from '@renderer/components/base/ButlerDiagnoseButton';
 import FeedbackButton from '@renderer/components/base/FeedbackButton';
 import CollapsibleContent from '@renderer/components/chat/CollapsibleContent';
+import RetryModelMessage from './RetryModelMessage';
 import AgentConnectCta from './AgentConnectCta';
 import TrialTopUpCta from './TrialTopUpCta';
 import { iconColors } from '@/renderer/styles/colors';
@@ -190,6 +191,7 @@ const MessageTips: React.FC<{ message: IMessageTips }> = ({ message }) => {
           </div>
           {shouldShowButler && (
             <div className='flex justify-end'>
+              <RetryModelMessage id={message.id} />
               <ButlerDiagnoseButton errorText={[title, body, ...detailParts].filter(Boolean).join('\n')} />
               {shouldShowFeedback && (
                 <FeedbackButton

@@ -22,6 +22,7 @@ import HOC from '@renderer/utils/ui/HOC';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TeamSendBoxRuntime } from '@/renderer/pages/team/components/teamSendRuntime';
+import { RetryContext, failedRequest, type RetrySender } from '../../Messages/components/RetryModelMessage';
 import DreamEngineSendBox from './DreamEngineSendBox';
 import { backgroundTaskTitle, stripBackgroundCollaboration } from '@/common/chat/backgroundCollaboration';
 import { TaskChecklist } from '@renderer/pages/conversation/Messages/components/MessagePlan';
@@ -96,6 +97,13 @@ const DreamEngineChat: React.FC<{
   assistantId,
   forkCapability,
 }) => {
+  const retrySend: RetrySender = React.useRef(null);
+  const messages = useMessageList();
+  const retry = useMemo(() => {
+    if (teamRuntime || teamSendMessage || cron_job_id) return null;
+    const request = failedRequest(messages, conversation_id);
+    return request ? { ...request, send: retrySend } : null;
+  }, [messages, conversation_id, teamRuntime, teamSendMessage, cron_job_id]);
   useMessageLstCache(conversation_id);
   useDeliveryFolders(conversation_id);
   usePendingConfirmationsRecovery(conversation_id);
@@ -127,10 +135,13 @@ const DreamEngineChat: React.FC<{
       <ConversationArtifactProvider conversation_id={conversation_id}>
         <div className={`${CHAT_SURFACE_CONTAINER_CLASS} flex-1 flex flex-col px-20px min-h-0`}>
           <FlexFullContainer>
-            <MessageList className='flex-1' emptySlot={emptySlot} />
+            <RetryContext.Provider value={retry}>
+              <MessageList className='flex-1' emptySlot={emptySlot} />
+            </RetryContext.Provider>
           </FlexFullContainer>
           {taskChecklist ?? (!teamRuntime && !teamSendMessage && <BackgroundTaskChecklist />)}
           <DreamEngineSendBox
+            retrySend={retrySend}
             conversation_id={conversation_id}
             modelSelection={modelSelection}
             session_mode={session_mode}

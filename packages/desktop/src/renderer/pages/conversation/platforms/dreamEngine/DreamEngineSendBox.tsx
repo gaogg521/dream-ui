@@ -142,12 +142,13 @@ const useSendBoxDraft = (conversation_id: string) => {
 
 const DreamEngineSendBox: React.FC<{
   conversation_id: string;
+  retrySend?: import('../../Messages/components/RetryModelMessage').RetrySender;
   modelSelection: DreamEngineModelSelection;
   session_mode?: string;
   agent_name?: string;
   teamSendMessage?: (payload: { input: string; files: ChatFileRef[] }) => Promise<void>;
   teamRuntime?: TeamSendBoxRuntime;
-}> = ({ conversation_id, modelSelection, session_mode, agent_name, teamSendMessage, teamRuntime }) => {
+}> = ({ conversation_id, retrySend, modelSelection, session_mode, agent_name, teamSendMessage, teamRuntime }) => {
   const [dynamicModes, setDynamicModes] = useState<AgentModeOption[]>([]);
   const [initialSentDraft, setInitialSentDraft] = useState<{ conversationId: string; text: string }>();
   const [compactingConversation, setCompactingConversation] = useState<string | null>(null);
@@ -505,6 +506,22 @@ const DreamEngineSendBox: React.FC<{
       runtimeView.isProcessing,
     ]
   );
+
+  React.useLayoutEffect(() => {
+    if (!retrySend) return;
+    retrySend.current = async (input) => {
+      if (isBusy || runtimeView.activeTurnId || !current_model?.use_model) return false;
+      try {
+        await executeCommand({ input, files: [] });
+        return true;
+      } catch {
+        return false;
+      } // executeCommand has already surfaced the error.
+    };
+    return () => {
+      retrySend.current = null;
+    };
+  }, [retrySend, executeCommand, isBusy, runtimeView.activeTurnId, current_model]);
 
   const {
     items: queuedCommands,
