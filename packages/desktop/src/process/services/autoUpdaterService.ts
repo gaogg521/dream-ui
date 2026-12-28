@@ -6,7 +6,8 @@ import { verifyWindowsUpdate } from './verifyWindowsUpdate';
 import { autoUpdater } from 'electron-updater';
 import type { ProgressInfo, ResolvedUpdateFileInfo, UpdateInfo } from 'electron-updater';
 import type { UpdateInfoAndProvider } from 'electron-updater/out/AppUpdater';
-import type { DownloadedUpdateHelper } from 'electron-updater/out/DownloadedUpdateHelper';
+import { bindInstallPreference, updatesDir } from './windowsUpdates';
+import { DownloadedUpdateHelper } from 'electron-updater/out/DownloadedUpdateHelper';
 import { findFile } from 'electron-updater/out/providers/Provider';
 import { CancellationError, CancellationToken } from 'builder-util-runtime';
 import type { AutoUpdateReadyResult } from '@/common/update/updateTypes';
@@ -148,11 +149,24 @@ class AutoUpdaterService extends EventEmitter {
     // .exe.blockmap is published. Skip the doomed request on both mirrors.
     if (process.platform === 'win32') autoUpdater.disableDifferentialDownload = true;
     autoUpdater.autoDownload = false;
-    // Installing is the user's call, always. The download now starts by itself,
-    // so leaving this on would have meant quitting the app silently installed a
-    // version the user never agreed to and whose notes they may not have read.
-    // A downloaded update waits for "install now".
     autoUpdater.autoInstallOnAppQuit = false;
+    if (process.platform === 'win32' && app.isPackaged && process.env.DREAM_E2E_TEST !== '1') {
+      // Keep the NSIS download and restore paths identical. BaseUpdater registers
+      // the quit hook only if enabled at download time, so also arm it on opt-in.
+      const nsis = autoUpdater as unknown as {
+        downloadedUpdateHelper: DownloadedUpdateHelper;
+        addQuitHandler: () => void;
+      };
+      nsis.downloadedUpdateHelper = new DownloadedUpdateHelper(updatesDir());
+      bindInstallPreference((enabled) => {
+        autoUpdater.autoInstallOnAppQuit = enabled;
+        if (enabled && this._downloadedUpdateVersion) nsis.addQuitHandler();
+      });
+      app.on('before-quit', () => {
+        if (autoUpdater.autoInstallOnAppQuit && this._downloadedUpdateVersion)
+          this.moveCwdOutOfInstallDirForWindowsHandoff();
+      });
+    }
     this.configureDevAutoUpdateDebug();
     const cdnFeedOptions = buildCdnFeedOptions();
 

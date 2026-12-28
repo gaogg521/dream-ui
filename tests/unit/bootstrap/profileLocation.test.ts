@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {
+  scanProfileBackups,
   type VerifiedMove,
   planProfileMove,
   requestProfileMove,
@@ -64,6 +65,38 @@ describe('profile migration', () => {
       expect(fs.existsSync(path.join(base, file))).toBe(true);
     }
     expect(resolveProfileLocation(base, vi.fn())).toBe(target);
+  });
+  it('recognizes retained files after restart while preserving new files', async () => {
+    const { base, target, finish } = migrated();
+    expect(await scanProfileBackups(base, target)).toEqual([]);
+    finish();
+    fs.appendFileSync(path.join(target, '1one/one-backend.db'), 'new');
+    fs.writeFileSync(path.join(base, '1one/later'), 'new file');
+    expect(resolveProfileLocation(base, vi.fn())).toBe(target);
+    const [backup] = await scanProfileBackups(base, target);
+    expect(backup.bytes).toBe(11);
+    expect((await backup.clean()).bytes).toBe(11);
+    expect(fs.existsSync(path.join(base, '1one/later'))).toBe(true);
+    expect(fs.existsSync(path.join(base, 'config/.one-env'))).toBe(true);
+  });
+  it('only offers matching legacy files and excludes the live profile', async () => {
+    const { base, target, finish } = migrated();
+    finish();
+    const file = path.join(base, '.onework-location.json');
+    const { active, token } = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.writeFileSync(file, JSON.stringify({ active, token }));
+    fs.appendFileSync(path.join(target, '1one/one-backend.db'), 'more');
+    expect(await scanProfileBackups(base, base)).toEqual([]);
+    const [backup] = await scanProfileBackups(base, target);
+    expect(backup.bytes).toBe(7);
+    const cookies = path.join(target, 'Partitions/one-browser/Cookies');
+    fs.appendFileSync(cookies, 'more');
+    await expect(backup.clean()).rejects.toThrow();
+    fs.writeFileSync(cookies, 'session');
+    const [verified] = await scanProfileBackups(base, target);
+    await verified.clean();
+    expect(fs.existsSync(path.join(base, '1one/one-backend.db'))).toBe(true);
+    expect(fs.existsSync(path.join(target, 'Partitions/one-browser/Cookies'))).toBe(true);
   });
   it('never offers an old backup again after keeping it', () => {
     const { base, target, finish } = migrated();

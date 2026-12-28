@@ -29,7 +29,7 @@ import DevSettings from './DevSettings';
 import AgentBrowserControlSection from './AgentBrowserControlSection';
 import BackupSection from './BackupSection';
 import BrowserDataSection from './BrowserDataSection';
-import ProfileDirectory from './ProfileDirectory';
+import ProfileDirectory, { WindowsUpdateSettings } from './ProfileDirectory';
 import DirInputItem from './DirInputItem';
 import PreferenceRow from './PreferenceRow';
 import VoiceInputSection from './VoiceInputSection';
@@ -623,6 +623,12 @@ const SystemModalContent: React.FC = () => {
             </ProfileDirectory>
           </div>
 
+          {window.oneMaintenance && (
+            <div className='settings-section'>
+              <SettingsSectionTitle icon={<IconDesktop />}>{t('settings.versionUpdates')}</SettingsSectionTitle>
+              <WindowsUpdateSettings />
+            </div>
+          )}
           {/* Voice input (speech-to-text) settings */}
           <VoiceInputSection />
 

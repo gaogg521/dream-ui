@@ -9,7 +9,8 @@ const script = `
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $s = Get-AuthenticodeSignature -LiteralPath $env:ONE_UPDATE_FILE
-[pscustomobject]@{status=$s.Status.ToString(); path=$s.Path; subject=$s.SignerCertificate.Subject} | ConvertTo-Json -Compress
+$v = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:ONE_UPDATE_FILE)
+[pscustomobject]@{product=$v.ProductName; version=$v.ProductVersion; status=$s.Status.ToString(); path=$s.Path; subject=$s.SignerCertificate.Subject} | ConvertTo-Json -Compress
 `;
 
 export function matchesPublisher(subject: string, names: string[]): boolean {
@@ -22,7 +23,11 @@ export function matchesPublisher(subject: string, names: string[]): boolean {
   });
 }
 
-export async function verifyWindowsUpdate(names: string[], file: string): Promise<string | null> {
+export async function verifyWindowsUpdate(
+  names: string[],
+  file: string,
+  expectedVersion?: string
+): Promise<string | null> {
   try {
     const env = { ...process.env, ONE_UPDATE_FILE: file };
     for (const key of Object.keys(env)) {
@@ -45,6 +50,7 @@ export async function verifyWindowsUpdate(names: string[], file: string): Promis
     if (
       !stderr.trim() &&
       result.status === 'Valid' &&
+      (!expectedVersion || (result.product === 'One Work' && result.version === expectedVersion)) &&
       path.normalize(result.path) === path.normalize(file) &&
       typeof result.subject === 'string' &&
       matchesPublisher(result.subject, names)

@@ -3,7 +3,15 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { USERDATA_MOVED_FROM_MARKER } from '@/common/platform';
 
-type Location = { active: string; token?: string; pending?: string; owner?: number; unified?: boolean };
+type Backup = { source: string; token?: string; manifest?: string };
+type Location = {
+  backups?: Backup[];
+  active: string;
+  token?: string;
+  pending?: string;
+  owner?: number;
+  unified?: boolean;
+};
 const marker = '.onework-profile-id';
 const locationFile = (base: string) => path.join(base, '.onework-location.json');
 function save(base: string, location: Location) {
@@ -62,9 +70,10 @@ function digest(file: string, buffer: Buffer) {
     fs.closeSync(fd);
   }
 }
-// Only this launch can offer deletion. Never accept a deletion list from disk or IPC.
+// Enumerate managed folders ourselves. A stored hash can prove a match, never supply a deletion path.
 const managed = new Set([
   '1one',
+  'Updates',
   'Partitions',
   'Cache',
   'Code Cache',
@@ -75,8 +84,9 @@ const managed = new Set([
   'blob_storage',
   'logs',
 ]);
-type Candidate = { relative: string; stat: fs.Stats; hash?: string; destination?: fs.Stats };
+type Candidate = { relative: string; stat: fs.Stats; hash?: string; duplicate?: fs.Stats; destination?: fs.Stats };
 export type VerifiedMove = {
+  retained?: number;
   source: string;
   target: string;
   bytes: number;
@@ -131,9 +141,7 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
       for (const entry of entries) {
         if (!safe(entry)) throw Error('Original data changed');
         if (!entry.hash) continue;
-        const hash = createHash('sha256');
-        for await (const chunk of fs.createReadStream(path.join(source, entry.relative))) hash.update(chunk);
-        if (hash.digest('hex') !== entry.hash) throw Error('Original data changed');
+        if ((await fileHash(path.join(source, entry.relative))) !== entry.hash) throw Error('Original data changed');
       }
       checkLocation();
       for (const entry of entries) {
@@ -141,6 +149,8 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
           const folder = fs.lstatSync(path.join(target, entry.relative));
           if (!folder.isDirectory() || folder.isSymbolicLink()) throw Error('Migrated data folder unavailable');
         }
+        if (entry.duplicate && !unchanged(path.join(target, entry.relative), entry.duplicate))
+          throw Error('Migrated copy changed');
         if (entry.destination) {
           const db = fs.lstatSync(path.join(target, entry.relative));
           if (!db.isFile() || db.ino !== entry.destination.ino || db.dev !== entry.destination.dev || !db.size)
@@ -188,6 +198,7 @@ function copyVerified(source: string, target: string, unified: boolean) {
     const out = rebase(dir);
     fs.mkdirSync(out, { mode: 0o700 });
     for (const name of fs.readdirSync(dir)) {
+      if (dir === source && /^\.onework-backup-[a-f0-9-]+\.json$/.test(name)) continue;
       if (
         dir === source &&
         [
@@ -283,7 +294,7 @@ export function resolveProfileLocation(
   onFailure: (error: unknown) => void,
   onVerified?: (move: VerifiedMove) => void
 ) {
-  const { active, token, pending, owner, unified } = read(base);
+  const { active, token, pending, owner, unified, backups } = read(base);
   if (!pending) return active;
   if (owner && running(owner)) throw Error('One Work is still running');
   const lock = locationFile(base) + '.moving';
@@ -301,14 +312,122 @@ export function resolveProfileLocation(
     const id = randomUUID();
     fs.writeFileSync(path.join(pending, marker), id, { flag: 'wx' });
     const move = verifiedMove(base, active, pending, id, entries);
-    save(base, { active: pending, token: id });
+    const manifest = '.onework-backup-' + id + '.json';
+    const hashes = Object.fromEntries(entries.filter((e) => e.hash).map((e) => [e.relative, e.hash]));
+    fs.writeFileSync(path.join(base, manifest), JSON.stringify(hashes), { flag: 'wx', mode: 0o600 });
+    const older = backups ?? (active !== base ? [{ source: base }] : []);
+    save(base, { active: pending, token: id, backups: [{ source: active, token, manifest }, ...older] });
     if (move.bytes) onVerified?.(move);
     return pending;
   } catch (error) {
-    save(base, { active, token });
+    save(base, { active, token, backups });
     onFailure(error);
     return active;
   } finally {
     fs.unlinkSync(lock);
   }
+}
+
+async function fileHash(file: string) {
+  const hash = createHash('sha256');
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest('hex');
+}
+
+// Older releases only recorded the active folder. For those backups require
+// matching file contents on both disks. Never infer ownership from timestamps.
+export async function scanProfileBackups(base: string, current: string) {
+  const { active, token, pending, backups } = read(base);
+  const moves: VerifiedMove[] = [];
+  if (
+    active === base ||
+    current !== active ||
+    pending ||
+    !token ||
+    fs.existsSync(path.join(active, USERDATA_MOVED_FROM_MARKER))
+  )
+    return moves;
+  for (const backup of backups ?? [{ source: base }]) {
+    const source = backup.source;
+    if (
+      !path.isAbsolute(source) ||
+      path.basename(source) !== path.basename(base) ||
+      !fs.existsSync(source) ||
+      fs.lstatSync(source).isSymbolicLink() ||
+      within(active, source) ||
+      within(source, active)
+    )
+      continue;
+    if (
+      source !== base &&
+      (!backup.token ||
+        !fs.existsSync(path.join(source, marker)) ||
+        fs.readFileSync(path.join(source, marker), 'utf8') !== backup.token)
+    )
+      continue;
+    const manifest = backup.manifest;
+    const hashes: Record<string, string> | undefined =
+      manifest && /^\.onework-backup-[a-f0-9-]+\.json$/.test(manifest) && fs.existsSync(path.join(base, manifest))
+        ? JSON.parse(fs.readFileSync(path.join(base, manifest), 'utf8'))
+        : undefined;
+    const entries: Candidate[] = [];
+    let retained = 0;
+    async function visit(relative: string) {
+      const file = path.join(source, relative);
+      const dest = path.join(active, relative);
+      const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+      if (!stat) return;
+      const next = fs.lstatSync(dest, { throwIfNoEntry: false });
+      if (stat.isSymbolicLink() || next?.isSymbolicLink()) {
+        retained++;
+        return;
+      }
+      if (stat.isDirectory()) {
+        if (!next?.isDirectory()) {
+          retained++;
+          return;
+        }
+        for (const name of await fs.promises.readdir(file)) await visit(path.join(relative, name));
+        entries.push({ relative, stat });
+      } else if (stat.isFile() && relative.includes(path.sep)) {
+        const db = /^(one|aionui)-backend\.db$/i.test(path.basename(file));
+        if (db && !next?.isFile()) throw Error('Missing active database');
+        if (!next?.isFile()) {
+          retained++;
+          return;
+        }
+        const hash =
+          hashes?.[relative] ??
+          (!hashes && next?.isFile() && next.size === stat.size ? await fileHash(dest) : undefined);
+        if (!hash || hash !== (await fileHash(file))) {
+          retained++;
+          return;
+        }
+        entries.push({
+          relative,
+          stat,
+          hash,
+          duplicate: hashes ? undefined : next,
+          destination: db ? next : undefined,
+        });
+      }
+    }
+    for (const name of managed) await visit(name);
+    // Keep SQLite and its journal together when any member cannot be verified.
+    for (const name of ['one-backend.db', 'aionui-backend.db']) {
+      const prefix = path.join('1one', name);
+      const group = [prefix, prefix + '-wal', prefix + '-shm', prefix + '-journal'];
+      if (group.some((rel) => fs.existsSync(path.join(source, rel)) && !entries.some((e) => e.relative === rel))) {
+        for (let i = entries.length - 1; i >= 0; i--)
+          if (group.includes(entries[i].relative)) {
+            entries.splice(i, 1);
+            retained++;
+          }
+      }
+    }
+    const move = verifiedMove(base, source, active, token, entries);
+    move.retained = retained;
+    if (move.bytes || retained) moves.push(move);
+  }
+  return moves;
 }

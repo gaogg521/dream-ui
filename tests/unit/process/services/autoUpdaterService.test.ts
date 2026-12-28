@@ -5,7 +5,8 @@
  */
 
 import path from 'path';
-import { rmSync } from 'fs';
+import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync } from 'fs';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +35,7 @@ const autoUpdaterMock = vi.hoisted(() => ({
   logger: null as unknown,
   autoDownload: true,
   disableDifferentialDownload: false,
+  addQuitHandler: vi.fn(),
   autoInstallOnAppQuit: false,
   forceDevUpdateConfig: false,
   allowPrerelease: false,
@@ -56,6 +58,7 @@ const nativeAutoUpdaterMock = vi.hoisted(() => ({
 }));
 
 const appMock = vi.hoisted(() => ({
+  on: vi.fn(),
   isPackaged: false,
   getVersion: vi.fn(() => '2.1.13'),
   getPath: vi.fn(() => '/tmp/one-test'),
@@ -224,6 +227,31 @@ describe('AutoUpdaterService', () => {
     expect(autoUpdaterMock.currentVersion.version).toBe('2.1.12');
   });
 
+  it('binds the Windows download cache and can opt in after download', async () => {
+    setPlatform('win32');
+    appMock.isPackaged = true;
+    const dir = mkdtempSync(path.join(tmpdir(), 'one-policy-'));
+    appMock.getPath.mockReturnValue(dir);
+    try {
+      const { autoUpdaterService } = await import('@/process/services/autoUpdaterService');
+      const { changeInstall, suspendInstall, nextPolicy } = await import('@/process/services/windowsUpdates');
+      expect(nextPolicy({ version: '3.0.24' }, '3.0.26').previous).toBe('3.0.24');
+      expect(nextPolicy({ version: '3.0.26', previous: '3.0.24' }, '3.0.26').previous).toBe('3.0.24');
+      expect(nextPolicy({ version: '3.0.26' }, '3.0.24').autoInstall).toBe(false);
+      expect(autoUpdaterMock.autoInstallOnAppQuit).toBe(true);
+      expect(autoUpdaterMock).toMatchObject({ downloadedUpdateHelper: { cacheDir: path.join(dir, 'Updates') } });
+      autoUpdaterService.initialize();
+      changeInstall(false);
+      expect(autoUpdaterMock.autoInstallOnAppQuit).toBe(false);
+      autoUpdaterMock.on.mock.calls.find(([event]) => event === 'update-downloaded')![1]({ version: '2.1.14' });
+      changeInstall(true);
+      expect(autoUpdaterMock.addQuitHandler).toHaveBeenCalled();
+      suspendInstall();
+      expect(autoUpdaterMock.autoInstallOnAppQuit).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it('ignores forced updater debug env in packaged builds', async () => {
     appMock.isPackaged = true;
     process.env.DREAM_FORCE_DEV_AUTO_UPDATE = '1';

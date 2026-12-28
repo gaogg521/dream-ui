@@ -29,6 +29,7 @@ vi.mock('@/common/platform/bridge', () => ({
 
 vi.mock('electron', () => ({
   app: {
+    on: vi.fn(),
     getVersion: vi.fn(() => '1.0.0'),
     getPath: vi.fn(() => '/tmp/one-update-dedupe-test'),
     exit: vi.fn(),

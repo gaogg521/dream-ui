@@ -1,13 +1,47 @@
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron';
-import { type VerifiedMove, planProfileMove, requestProfileMove } from '../utils/profileLocation';
+import { changeInstall, updatePolicy, rollback, suspendInstall } from '../services/windowsUpdates';
+import { scanProfileBackups, type VerifiedMove, planProfileMove, requestProfileMove } from '../utils/profileLocation';
 
 export function registerProfileSettings(base: string, getWindow: () => BrowserWindow) {
+  let busy = false;
+  ipcMain.handle('profile:maintenance', async (event, action: unknown) => {
+    const host = getWindow();
+    if (!host || event.sender !== host.webContents || event.senderFrame !== host.webContents.mainFrame)
+      throw Error('Invalid window');
+    if (action === 'status') return updatePolicy();
+    if (busy) throw Error('Already in progress');
+    busy = true;
+    try {
+      if (typeof action === 'boolean') return changeInstall(action);
+      if (action === 'rollback') await rollback(host);
+      else if (action === 'cleanup') {
+        const zh = app.getLocale().startsWith('zh');
+        const moves = await scanProfileBackups(base, app.getPath('userData'));
+        if (!moves.some((m) => m.bytes))
+          await dialog.showMessageBox(host, {
+            type: 'info',
+            message: zh ? '没有可安全清理的旧数据' : 'No old data can be safely removed',
+            detail: moves.length
+              ? zh
+                ? '旧文件与新位置不一致或无法校验，已保留。'
+                : 'Different or unverifiable files were kept.'
+              : zh
+                ? '当前没有检测到迁移备份。'
+                : 'No migration backups found.',
+          });
+        for (const move of moves) if (move.bytes && !host.isDestroyed()) await offerProfileCleanup(host, move, true);
+      } else throw Error('Invalid action');
+      return updatePolicy();
+    } finally {
+      busy = false;
+    }
+  });
   ipcMain.handle('profile:location', async (event, choose: boolean) => {
     const host = getWindow();
     if (!host || event.sender !== host.webContents || event.senderFrame !== host.webContents.mainFrame)
       throw Error('Invalid window');
     const current = app.getPath('userData');
-    if (!choose) return current;
+    if (!choose || busy) return current;
     const zh = app.getLocale().startsWith('zh');
     const pick = await dialog.showOpenDialog(host, {
       properties: ['openDirectory', 'createDirectory'],
@@ -35,6 +69,7 @@ export function registerProfileSettings(base: string, getWindow: () => BrowserWi
       });
       if (confirm.response !== 0) return current;
       requestProfileMove(base, target, !confirm.checkboxChecked);
+      suspendInstall();
       if (app.isPackaged) app.relaunch();
       app.quit();
     } catch (error) {
@@ -54,7 +89,7 @@ function size(bytes: number) {
   return bytes < 1048576 ? Math.ceil(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
 }
 
-export async function offerProfileCleanup(host: BrowserWindow, move: VerifiedMove) {
+export async function offerProfileCleanup(host: BrowserWindow, move: VerifiedMove, manual = false) {
   const zh = app.getLocale().startsWith('zh');
   const { response } = await dialog.showMessageBox(host, {
     type: 'question',
@@ -62,22 +97,30 @@ export async function offerProfileCleanup(host: BrowserWindow, move: VerifiedMov
     defaultId: 0,
     cancelId: 0,
     buttons: zh ? ['保留旧数据', '清理旧数据'] : ['Keep old data', 'Clean up old data'],
-    message: zh ? '迁移校验成功，是否清理旧数据？' : 'Migration verified. Clean up old data?',
-    detail: zh
-      ? '新位置  ' +
-        move.target +
-        '\n旧位置  ' +
-        move.source +
-        '\n\n预计可清理 ' +
-        size(move.bytes) +
-        '。将永久删除旧位置已校验的数据库、应用运行数据、浏览器资料、缓存和日志。保留启动定位文件、config、Workspace 和外部项目。清理后旧目录无法作为完整备份恢复。'
-      : 'New location  ' +
-        move.target +
-        '\nOld location  ' +
-        move.source +
-        '\n\nAbout ' +
-        size(move.bytes) +
-        ' of verified old databases, runtime data, browser profiles, caches and logs will be permanently removed. Startup settings, config, Workspace and external projects stay. The old folder will no longer be a full backup.',
+    message: manual
+      ? zh
+        ? '清理已核对的旧数据？'
+        : 'Remove verified old data?'
+      : zh
+        ? '迁移校验成功，是否清理旧数据？'
+        : 'Migration verified. Clean up old data?',
+    detail:
+      (move.retained ? (zh ? '部分文件无法核对，将保留。\n' : 'Unverified items will be kept.\n') : '') +
+      (zh
+        ? '新位置  ' +
+          move.target +
+          '\n旧位置  ' +
+          move.source +
+          '\n\n预计可清理 ' +
+          size(move.bytes) +
+          '。将永久删除旧位置已校验的数据库、应用运行数据、浏览器资料、更新包、缓存和日志。保留启动定位文件、config、Workspace 和外部项目。清理后旧目录无法作为完整备份恢复。'
+        : 'New location  ' +
+          move.target +
+          '\nOld location  ' +
+          move.source +
+          '\n\nAbout ' +
+          size(move.bytes) +
+          ' of verified old databases, runtime data, browser profiles, updates, caches and logs will be permanently removed. Startup settings, config, Workspace and external projects stay. The old folder will no longer be a full backup.'),
   });
   if (response !== 1 || host.isDestroyed()) return;
   let result;
