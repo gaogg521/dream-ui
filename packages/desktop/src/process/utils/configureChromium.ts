@@ -3,7 +3,7 @@
  */
 
 import { app, dialog } from 'electron';
-import { resolveProfileLocation } from './profileLocation';
+import { resolveProfileLocation, type VerifiedMove } from './profileLocation';
 import http from 'http';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -26,17 +26,29 @@ if (relaunchingHeadless) {
 
 // Resolve test/dev/production identity before storage or Chromium opens a profile.
 if (!relaunchingHeadless) configureAppDataProfile(app);
+let verified: VerifiedMove | undefined;
+export function takeVerifiedMove() {
+  const move = verified;
+  verified = undefined;
+  return move;
+}
 export const defaultProfileDirectory = relaunchingHeadless ? '' : app.getPath('userData');
 if (!relaunchingHeadless && process.platform === 'win32') {
   const noAsar = process.noAsar;
   try {
     process.noAsar = true;
-    const active = resolveProfileLocation(defaultProfileDirectory, (error) => {
-      dialog.showErrorBox(
-        'One Work',
-        '数据迁移未完成，继续使用原目录。\nMigration failed. Using the original folder.\n' + String(error)
-      );
-    });
+    const active = resolveProfileLocation(
+      defaultProfileDirectory,
+      (error) => {
+        dialog.showErrorBox(
+          'One Work',
+          '数据迁移未完成，继续使用原目录。\nMigration failed. Using the original folder.\n' + String(error)
+        );
+      },
+      (move) => {
+        verified = move;
+      }
+    );
     if (active !== defaultProfileDirectory) {
       app.setPath('userData', active);
       app.setPath('sessionData', active);

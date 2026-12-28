@@ -4,7 +4,7 @@
 
 // configureChromium sets app name (dev isolation) and Chromium flags — must run before
 // ANY module that calls app.getPath('userData'), because Electron caches the path on first call.
-import { defaultProfileDirectory } from './process/utils/configureChromium';
+import { defaultProfileDirectory, takeVerifiedMove } from './process/utils/configureChromium';
 import { isPackagedTestRun } from './common/platform/runtimeProfile';
 import { installGpuCrashHandler } from './process/utils/gpuRecovery';
 import { describeUncaughtError } from './process/utils/describeUncaughtError';
@@ -15,7 +15,7 @@ import { captureBackendStartupFailure, initSentry, setSentryDeviceId } from './s
 initSentry();
 
 import { setMainLogDirectory } from './process/utils/configureConsoleLog';
-import { registerProfileSettings } from './process/bridge/profileSettings';
+import { registerProfileSettings, offerProfileCleanup } from './process/bridge/profileSettings';
 import { app, BrowserWindow, ipcMain, nativeImage, powerMonitor, session, shell } from 'electron';
 import fixPath from 'fix-path';
 import { config as loadDotenvConfig } from 'dotenv';
@@ -359,6 +359,15 @@ let disposeCronResumeListener: (() => void) | null = null;
 // Flag tracking whether the backend subprocess started successfully. Read by
 // the deferred runBackendMigrations trigger in createWindow().
 let backendStartedOk = false;
+let repairedSource: string | undefined;
+function maybeOfferCleanup() {
+  if (!backendStartedOk || !repairedSource || !mainWindow || mainWindow.isDestroyed() || !mainWindow.isVisible())
+    return;
+  const move = takeVerifiedMove();
+  if (move && move.source === repairedSource && move.target === app.getPath('userData')) {
+    void offerProfileCleanup(mainWindow, move).catch((error) => console.warn('[profile] cleanup unavailable', error));
+  }
+}
 let backendStartupFailed = false;
 let backendStartupFailureInfo: BackendStartupFailureInfo | null = null;
 let rendererInitialLanguage: string | null = null;
@@ -407,6 +416,7 @@ ipcMain.handle('backend:recover-corrupted-database', async () => {
   const { terminateStaleBackendProcesses } = await import('./process/startup/terminateStaleBackendProcesses');
   const { getDataPath } = await import('./process/utils/utils');
 
+  repairedSource = undefined;
   await recoverCorruptedDatabaseAfterUserConfirmation({
     getFailure: () => backendStartupFailureInfo,
     stopBackend: () => backendManager.stop(),
@@ -589,6 +599,7 @@ function markBackendReady(backendPort: number, source: string): void {
   exposeBackendPort(backendPort);
   registerCronResumeBridge(backendPort);
   backendStartedOk = true;
+  maybeOfferCleanup();
   backendStartupFailed = false;
   backendStartupFailureInfo = null;
   (globalThis as typeof globalThis & { __backendStartupFailed?: boolean }).__backendStartupFailed = false;
@@ -704,6 +715,8 @@ const createWindow = ({ showOnReady = true }: { showOnReady?: boolean } = {}): v
       webviewTag: true, // 启用 webview 标签用于 HTML 预览 / Enable webview tag for HTML preview
     },
   });
+  mainWindow.once('show', maybeOfferCleanup);
+  maybeOfferCleanup();
   console.log(`[OneWork] Main window created (id=${mainWindow.id})`);
   if (isPackagedTestMode) {
     mainWindow.on('page-title-updated', (event, title) => {
@@ -990,7 +1003,7 @@ const handleAppReady = async (): Promise<void> => {
     const { repairMovedUserDataPaths } = await import('./process/startup/repairMovedUserDataPaths');
     const { getDataPath, getConfigPath, resolveWithLegacyName } = await import('./process/utils/utils');
     const dataDir = getDataPath();
-    await repairMovedUserDataPaths({
+    const repair = await repairMovedUserDataPaths({
       userDataDir: app.getPath('userData'),
       configDir: getConfigPath(),
       // Resolved exactly the way dreamcore resolves it: a pre-rebrand install
@@ -998,6 +1011,7 @@ const handleAppReady = async (): Promise<void> => {
       // file would fix nothing while reporting success.
       dbPath: resolveWithLegacyName(dataDir, 'one-backend.db', 'aionui-backend.db'),
     });
+    repairedSource = repair?.from;
     mark('repairMovedUserDataPaths');
   } catch (error) {
     // A profile with stale paths still opens; some old conversations just fail

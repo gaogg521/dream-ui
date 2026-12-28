@@ -1,5 +1,5 @@
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron';
-import { planProfileMove, requestProfileMove } from '../utils/profileLocation';
+import { type VerifiedMove, planProfileMove, requestProfileMove } from '../utils/profileLocation';
 
 export function registerProfileSettings(base: string, getWindow: () => BrowserWindow) {
   ipcMain.handle('profile:location', async (event, choose: boolean) => {
@@ -30,8 +30,8 @@ export function registerProfileSettings(base: string, getWindow: () => BrowserWi
           target +
           '\n\n' +
           (zh
-            ? '新会话文件会保存到新位置的 Workspace，日志保存到 logs。已有外部项目留在原处。请先保存工作。下次启动将复制并校验应用数据，原目录保留备份，仍占用空间。'
-            : 'New work goes to Workspace and logs to logs. Existing external projects stay in place. Save your work first. Data will be copied and verified on next launch. The original backup still uses space.'),
+            ? '新会话文件会保存到新位置的 Workspace，日志保存到 logs。已有外部项目留在原处。请先保存工作。下次启动将复制并校验应用数据，校验和启动成功后可选择清理旧数据。'
+            : 'New work goes to Workspace and logs to logs. Existing external projects stay in place. Save your work first. Data will be copied and verified on next launch. After successful startup you can choose to clean up the old data.'),
       });
       if (confirm.response !== 0) return current;
       requestProfileMove(base, target, !confirm.checkboxChecked);
@@ -47,5 +47,57 @@ export function registerProfileSettings(base: string, getWindow: () => BrowserWi
       });
     }
     return current;
+  });
+}
+
+function size(bytes: number) {
+  return bytes < 1048576 ? Math.ceil(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+export async function offerProfileCleanup(host: BrowserWindow, move: VerifiedMove) {
+  const zh = app.getLocale().startsWith('zh');
+  const { response } = await dialog.showMessageBox(host, {
+    type: 'question',
+    title: 'One Work',
+    defaultId: 0,
+    cancelId: 0,
+    buttons: zh ? ['保留旧数据', '清理旧数据'] : ['Keep old data', 'Clean up old data'],
+    message: zh ? '迁移校验成功，是否清理旧数据？' : 'Migration verified. Clean up old data?',
+    detail: zh
+      ? '新位置  ' +
+        move.target +
+        '\n旧位置  ' +
+        move.source +
+        '\n\n预计可清理 ' +
+        size(move.bytes) +
+        '。将永久删除旧位置已校验的数据库、应用运行数据、浏览器资料、缓存和日志。保留启动定位文件、config、Workspace 和外部项目。清理后旧目录无法作为完整备份恢复。'
+      : 'New location  ' +
+        move.target +
+        '\nOld location  ' +
+        move.source +
+        '\n\nAbout ' +
+        size(move.bytes) +
+        ' of verified old databases, runtime data, browser profiles, caches and logs will be permanently removed. Startup settings, config, Workspace and external projects stay. The old folder will no longer be a full backup.',
+  });
+  if (response !== 1 || host.isDestroyed()) return;
+  let result;
+  try {
+    result = await move.clean();
+  } catch (error) {
+    console.warn('[profile] cleanup stopped', error);
+  }
+  if (host.isDestroyed()) return;
+  await dialog.showMessageBox(host, {
+    type: !result || result.skipped ? 'warning' : 'info',
+    message: result
+      ? zh
+        ? '已清理 ' + size(result.bytes) + ' 的旧数据'
+        : 'Removed ' + size(result.bytes) + ' of old data'
+      : zh
+        ? '无法确认数据安全，已停止清理。'
+        : 'Cleanup stopped because verification failed.',
+    detail:
+      (result?.skipped ? (zh ? '部分文件已变化或被占用，已跳过。\n' : 'Changed or locked items were skipped.\n') : '') +
+      move.source,
   });
 }

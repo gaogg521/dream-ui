@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import {
+  type VerifiedMove,
   planProfileMove,
   requestProfileMove,
   resolveProfileLocation,
@@ -36,6 +37,55 @@ afterEach(() => {
   if (temp) fs.rmSync(temp, { recursive: true, force: true });
 });
 describe('profile migration', () => {
+  function migrated() {
+    const { base, target, exited } = fixture(true);
+    fs.mkdirSync(path.join(base, 'Workspace'));
+    fs.writeFileSync(path.join(base, 'Workspace', 'project'), 'keep');
+    exited();
+    let move!: VerifiedMove;
+    expect(
+      resolveProfileLocation(base, vi.fn(), (m) => {
+        move = m;
+      })
+    ).toBe(target);
+    return { base, target, move, finish: () => fs.unlinkSync(path.join(target, '.userdata-moved-from')) };
+  }
+  it('requires repair and explicit cleanup, keeps settings, projects, new files and startup routing', async () => {
+    const { base, target, move, finish } = migrated();
+    await expect(move.clean()).rejects.toThrow();
+    finish();
+    fs.writeFileSync(path.join(base, '1one', 'new'), 'untouched');
+    expect(await move.clean()).toEqual({ bytes: 11, skipped: 0 });
+    for (const file of ['1one/one-backend.db', 'Partitions/one-browser/Cookies']) {
+      expect(fs.existsSync(path.join(base, file))).toBe(false);
+      expect(fs.existsSync(path.join(target, file))).toBe(true);
+    }
+    for (const file of ['config/.one-env', 'Workspace/project', '1one/new', '.onework-location.json']) {
+      expect(fs.existsSync(path.join(base, file))).toBe(true);
+    }
+    expect(resolveProfileLocation(base, vi.fn())).toBe(target);
+  });
+  it('never offers an old backup again after keeping it', () => {
+    const { base, target, finish } = migrated();
+    finish();
+    const prompt = vi.fn();
+    expect(resolveProfileLocation(base, vi.fn(), prompt)).toBe(target);
+    expect(prompt).not.toHaveBeenCalled();
+    expect(fs.existsSync(path.join(base, '1one/one-backend.db'))).toBe(true);
+  });
+  it.each(['source', 'target', 'identity', 'browser'])(
+    'stops before deleting anything on change to %s',
+    async (kind) => {
+      const { base, target, move, finish } = migrated();
+      finish();
+      if (kind === 'source') fs.writeFileSync(path.join(base, 'Partitions/one-browser/Cookies'), 'modified');
+      else if (kind === 'browser') fs.renameSync(path.join(target, 'Partitions'), path.join(target, 'gone'));
+      else fs.unlinkSync(path.join(target, kind === 'target' ? '1one/one-backend.db' : '.onework-profile-id'));
+      await expect(move.clean()).rejects.toThrow();
+      expect(fs.existsSync(path.join(base, '1one/one-backend.db'))).toBe(true);
+      expect(fs.existsSync(path.join(base, 'Partitions/one-browser/Cookies'))).toBe(true);
+    }
+  );
   it.each([true, false])('sets unified work and log paths with existing settings: %s', (existing) => {
     const { base, target, exited } = fixture(true);
     if (!existing) fs.unlinkSync(path.join(base, 'config', '.one-env'));

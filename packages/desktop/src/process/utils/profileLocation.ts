@@ -62,12 +62,126 @@ function digest(file: string, buffer: Buffer) {
     fs.closeSync(fd);
   }
 }
+// Only this launch can offer deletion. Never accept a deletion list from disk or IPC.
+const managed = new Set([
+  '1one',
+  'Partitions',
+  'Cache',
+  'Code Cache',
+  'GPUCache',
+  'DawnGraphiteCache',
+  'DawnWebGPUCache',
+  'Service Worker',
+  'blob_storage',
+  'logs',
+]);
+type Candidate = { relative: string; stat: fs.Stats; hash?: string; destination?: fs.Stats };
+export type VerifiedMove = {
+  source: string;
+  target: string;
+  bytes: number;
+  clean: () => Promise<{ bytes: number; skipped: number }>;
+};
+
+function unchanged(file: string, expected: fs.Stats) {
+  const now = fs.lstatSync(file, { throwIfNoEntry: false });
+  return (
+    now &&
+    !now.isSymbolicLink() &&
+    now.dev === expected.dev &&
+    now.ino === expected.ino &&
+    (expected.isDirectory()
+      ? now.isDirectory()
+      : now.isFile() && now.size === expected.size && now.mtimeMs === expected.mtimeMs)
+  );
+}
+
+function verifiedMove(base: string, source: string, target: string, id: string, entries: Candidate[]): VerifiedMove {
+  const root = fs.lstatSync(source);
+  const activeRoot = fs.lstatSync(target);
+  function checkLocation() {
+    const state = read(base);
+    if (
+      state.active !== target ||
+      state.token !== id ||
+      state.pending ||
+      !unchanged(source, root) ||
+      !unchanged(target, activeRoot) ||
+      fs.existsSync(path.join(target, USERDATA_MOVED_FROM_MARKER)) ||
+      within(fs.realpathSync.native(source), fs.realpathSync.native(target)) ||
+      within(fs.realpathSync.native(target), fs.realpathSync.native(source))
+    )
+      throw Error('Profile location changed or repair incomplete');
+  }
+  return {
+    source,
+    target,
+    bytes: entries.reduce((n, e) => n + (e.hash ? e.stat.size : 0), 0),
+    async clean() {
+      checkLocation();
+      const directories = new Map(entries.filter((e) => !e.hash).map((e) => [e.relative, e.stat]));
+      function safe(e: Candidate) {
+        for (let dir = path.dirname(e.relative); dir !== '.'; dir = path.dirname(dir)) {
+          const expected = directories.get(dir);
+          if (!expected || !unchanged(path.join(source, dir), expected)) return false;
+        }
+        return unchanged(source, root) && unchanged(path.join(source, e.relative), e.stat);
+      }
+      // Check the entire old snapshot before unlinking anything, including SQLite sidecars.
+      for (const entry of entries) {
+        if (!safe(entry)) throw Error('Original data changed');
+        if (!entry.hash) continue;
+        const hash = createHash('sha256');
+        for await (const chunk of fs.createReadStream(path.join(source, entry.relative))) hash.update(chunk);
+        if (hash.digest('hex') !== entry.hash) throw Error('Original data changed');
+      }
+      checkLocation();
+      for (const entry of entries) {
+        if (!entry.hash && ['1one', 'Partitions'].includes(entry.relative)) {
+          const folder = fs.lstatSync(path.join(target, entry.relative));
+          if (!folder.isDirectory() || folder.isSymbolicLink()) throw Error('Migrated data folder unavailable');
+        }
+        if (entry.destination) {
+          const db = fs.lstatSync(path.join(target, entry.relative));
+          if (!db.isFile() || db.ino !== entry.destination.ino || db.dev !== entry.destination.dev || !db.size)
+            throw Error('Database replaced');
+        }
+      }
+      let bytes = 0,
+        skipped = 0;
+      // Post-order, no recursive removal. New files, links and non-empty folders stay.
+      let batch = 0;
+      for (const entry of entries) {
+        if (++batch % 100 === 0) {
+          await new Promise<void>((resolve) => setImmediate(resolve));
+          checkLocation();
+        }
+        const file = path.join(source, entry.relative);
+        try {
+          if (!safe(entry)) {
+            skipped++;
+            continue;
+          }
+          if (entry.hash) {
+            fs.unlinkSync(file);
+            bytes += entry.stat.size;
+          } else fs.rmdirSync(file);
+        } catch (error) {
+          if (entry.hash || (error as NodeJS.ErrnoException).code !== 'ENOTEMPTY') skipped++;
+        }
+      }
+      return { bytes, skipped };
+    },
+  };
+}
+
 function copyVerified(source: string, target: string, unified: boolean) {
   for (const entry of ['config', 'config/.one-env', 'config/.aionui-env', '1one', USERDATA_MOVED_FROM_MARKER]) {
     if (fs.lstatSync(path.join(source, entry), { throwIfNoEntry: false })?.isSymbolicLink())
       throw Error('Linked data or configuration directory: ' + entry);
   }
   if (fs.existsSync(path.join(source, USERDATA_MOVED_FROM_MARKER))) throw Error('Previous path repair is incomplete');
+  const entries: Candidate[] = [];
   const buffer = Buffer.allocUnsafe(1024 * 1024);
   const rebase = (file: string) => (within(source, file) ? path.join(target, path.relative(source, file)) : file);
   function copy(dir: string) {
@@ -90,17 +204,29 @@ function copyVerified(source: string, target: string, unified: boolean) {
       const file = path.join(dir, name);
       const dest = path.join(out, name);
       const stat = fs.lstatSync(file);
+      const relative = path.relative(source, file);
+      const eligible = managed.has(relative.split(path.sep)[0]) && (dir !== source || stat.isDirectory());
       if (stat.isSymbolicLink()) {
         // Never traverse linked workspaces. Rebase internal skill junctions.
         const link = fs.readlinkSync(file);
         const absolute = path.resolve(dir, link);
         const directory = process.platform === 'win32' && fs.statSync(file).isDirectory();
         fs.symlinkSync(rebase(absolute), dest, directory ? 'junction' : 'file');
-      } else if (stat.isDirectory()) copy(file);
-      else if (stat.isFile()) {
+      } else if (stat.isDirectory()) {
+        copy(file);
+        if (eligible) entries.push({ relative, stat });
+      } else if (stat.isFile()) {
         fs.copyFileSync(file, dest, fs.constants.COPYFILE_EXCL);
-        if (digest(file, buffer) !== digest(dest, buffer)) throw Error('Verification failed: ' + name);
+        const hash = digest(file, buffer);
+        if (hash !== digest(dest, buffer)) throw Error('Verification failed: ' + name);
         fs.utimesSync(dest, stat.atime, stat.mtime);
+        if (eligible)
+          entries.push({
+            relative,
+            stat,
+            hash,
+            destination: /^(one|aionui)-backend\.db$/i.test(name) ? fs.statSync(dest) : undefined,
+          });
       } else throw Error('Unsupported entry: ' + name);
     }
   }
@@ -137,6 +263,7 @@ function copyVerified(source: string, target: string, unified: boolean) {
     fs.writeFileSync(file, btoa(encodeURIComponent(JSON.stringify(env))));
   }
   fs.writeFileSync(path.join(target, USERDATA_MOVED_FROM_MARKER), source);
+  return entries;
 }
 
 function running(pid: number) {
@@ -151,7 +278,11 @@ function running(pid: number) {
 
 // Runs synchronously before Electron opens Chromium storage or starts Core.
 // Never fall back to the backup when a previously activated disk is missing.
-export function resolveProfileLocation(base: string, onFailure: (error: unknown) => void) {
+export function resolveProfileLocation(
+  base: string,
+  onFailure: (error: unknown) => void,
+  onVerified?: (move: VerifiedMove) => void
+) {
   const { active, token, pending, owner, unified } = read(base);
   if (!pending) return active;
   if (owner && running(owner)) throw Error('One Work is still running');
@@ -166,10 +297,12 @@ export function resolveProfileLocation(base: string, onFailure: (error: unknown)
     const parent = fs.realpathSync.native(path.dirname(pending));
     if (path.join(parent, path.basename(base)) !== pending) throw Error('Destination changed');
     validate(base, active, pending);
-    copyVerified(active, pending, unified === true);
+    const entries = copyVerified(active, pending, unified === true);
     const id = randomUUID();
     fs.writeFileSync(path.join(pending, marker), id, { flag: 'wx' });
+    const move = verifiedMove(base, active, pending, id, entries);
     save(base, { active: pending, token: id });
+    if (move.bytes) onVerified?.(move);
     return pending;
   } catch (error) {
     save(base, { active, token });
