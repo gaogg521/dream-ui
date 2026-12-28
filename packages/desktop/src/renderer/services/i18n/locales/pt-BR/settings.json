@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "Geral",
     "conversation": "Conversas e arquivos",
-    "directories": "Diretórios de trabalho e de logs"
+    "directories": "Armazenamento"
   },
   "feedbackContactTitle": "QQ e e-mail",
   "title": "Configurações",
@@ -908,7 +908,8 @@
   "cacheDir": "Diretório de Cache",
   "workDir": "Diretório de Trabalho",
   "logDir": "Diretório de Logs",
-  "profileDirectory": "Pasta de dados (banco, conversas e navegador) · Clique para mover",
+  "profileDirectory": "Mova dados, arquivos de novas conversas e logs juntos. Projetos externos permanecem no local original.",
+  "separateStorage": "Caminhos personalizados",
   "changeWorkDir": "Alterar diretório de trabalho",
   "changeLogDir": "Alterar diretório de logs",
   "dirNotConfigured": "Ainda não configurado",

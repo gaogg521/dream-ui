@@ -11,7 +11,7 @@ export function registerProfileSettings(base: string, getWindow: () => BrowserWi
     const zh = app.getLocale().startsWith('zh');
     const pick = await dialog.showOpenDialog(host, {
       properties: ['openDirectory', 'createDirectory'],
-      title: zh ? '选择数据目录的上级文件夹' : 'Select a parent folder for One Work data',
+      title: zh ? '选择存储位置，将自动创建独立文件夹' : 'Select a location for the new One Work folder',
     });
     if (pick.canceled || !pick.filePaths[0]) return current;
     try {
@@ -21,18 +21,20 @@ export function registerProfileSettings(base: string, getWindow: () => BrowserWi
         defaultId: 1,
         cancelId: 1,
         buttons: zh ? ['迁移并退出', '取消'] : ['Move and quit', 'Cancel'],
-        message: zh ? '退出并在下次启动时迁移数据？' : 'Quit and move data on next launch?',
+        message: zh ? '将 One Work 迁移到新位置？' : 'Move One Work to a new location?',
+        checkboxLabel: zh ? '保留单独设置的工作和日志路径' : 'Keep custom workspace and log paths',
+        checkboxChecked: false,
         detail:
           current +
           '\n→ ' +
           target +
           '\n\n' +
           (zh
-            ? '请先保存工作。下次启动将复制并校验数据库、会话、浏览器登录资料和设置，可能需要几分钟。原目录将保留作备份，仍占用空间。请选择受信任的本地磁盘。'
-            : 'Save your work first. Copying and verifying the database, sessions, browser profile and preferences can take several minutes. The original remains as a backup and still uses space. Choose a trusted local drive.'),
+            ? '新会话文件会保存到新位置的 Workspace，日志保存到 logs。已有外部项目留在原处。请先保存工作。下次启动将复制并校验应用数据，原目录保留备份，仍占用空间。'
+            : 'New work goes to Workspace and logs to logs. Existing external projects stay in place. Save your work first. Data will be copied and verified on next launch. The original backup still uses space.'),
       });
       if (confirm.response !== 0) return current;
-      requestProfileMove(base, target);
+      requestProfileMove(base, target, !confirm.checkboxChecked);
       if (app.isPackaged) app.relaunch();
       app.quit();
     } catch (error) {

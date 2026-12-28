@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "General",
     "conversation": "Conversaciones y archivos",
-    "directories": "Directorios de trabajo y registros"
+    "directories": "Almacenamiento"
   },
   "feedbackContactTitle": "QQ y correo",
   "title": "Configuración",
@@ -906,7 +906,8 @@
   "cacheDir": "Directorio de caché",
   "workDir": "Directorio de trabajo",
   "logDir": "Directorio de registros",
-  "profileDirectory": "Carpeta de datos (base de datos, chats y navegador) · Clic para mover",
+  "profileDirectory": "Mueve datos, archivos de nuevos chats y registros juntos. Los proyectos externos no se mueven.",
+  "separateStorage": "Rutas personalizadas",
   "changeWorkDir": "Cambiar directorio de trabajo",
   "changeLogDir": "Cambiar directorio de registros",
   "dirNotConfigured": "Aún no configurado",

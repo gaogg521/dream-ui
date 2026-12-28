@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "Genel",
     "conversation": "Sohbetler ve dosyalar",
-    "directories": "Çalışma ve günlük dizinleri"
+    "directories": "Depolama konumu"
   },
   "feedbackContactTitle": "QQ ve e-posta",
   "title": "Ayarlar",
@@ -908,7 +908,8 @@
   "cacheDir": "Önbellek Dizini",
   "workDir": "Çalışma Dizini",
   "logDir": "Günlük Dizini",
-  "profileDirectory": "Veri klasörü (veritabanı, sohbet ve tarayıcı) · Taşımak için tıklayın",
+  "profileDirectory": "Verileri, yeni sohbet dosyalarını ve günlükleri birlikte taşıyın. Harici projeler yerinde kalır.",
+  "separateStorage": "Özel yollar",
   "changeWorkDir": "Çalışma dizinini değiştir",
   "changeLogDir": "Günlük dizinini değiştir",
   "dirNotConfigured": "Henüz yapılandırılmadı",

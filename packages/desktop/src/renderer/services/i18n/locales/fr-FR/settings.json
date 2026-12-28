@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "Général",
     "conversation": "Conversations et fichiers",
-    "directories": "Dossiers de travail et de journaux"
+    "directories": "Emplacement de stockage"
   },
   "feedbackContactTitle": "QQ et e-mail",
   "title": "Paramètres",
@@ -908,7 +908,8 @@
   "cacheDir": "Répertoire de cache",
   "workDir": "Répertoire de travail",
   "logDir": "Répertoire des journaux",
-  "profileDirectory": "Dossier des données (base, conversations et navigateur) · Cliquer pour déplacer",
+  "profileDirectory": "Déplacez les données, les fichiers des nouvelles conversations et les journaux ensemble. Les projets externes restent en place.",
+  "separateStorage": "Chemins personnalisés",
   "changeWorkDir": "Changer de répertoire de travail",
   "changeLogDir": "Modifier le répertoire des journaux",
   "dirNotConfigured": "Pas encore configuré",

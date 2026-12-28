@@ -503,7 +503,8 @@ const SystemModalContent: React.FC = () => {
   const handleValuesChange = useCallback(
     async (_changedValue: unknown, allValues: Record<string, string>) => {
       if (initializingRef.current || savingRef.current || !systemInfo) return;
-      const { workDir, logDir } = allValues;
+      const workDir = allValues.workDir ?? systemInfo.workDir;
+      const logDir = allValues.logDir ?? systemInfo.logDir;
       const needsRestart = workDir !== systemInfo.workDir || logDir !== systemInfo.logDir;
       if (!needsRestart) return;
 
@@ -602,23 +603,24 @@ const SystemModalContent: React.FC = () => {
           </div>
           <div className='settings-section'>
             <SettingsSectionTitle icon={<IconFolder />}>{t('settings.systemGroups.directories')}</SettingsSectionTitle>
-            <ProfileDirectory />
-            <Form form={form} layout='vertical' className='settings-directories' onValuesChange={handleValuesChange}>
-              <DirInputItem label={t('settings.workDir')} field='workDir' />
-              <DirInputItem label={t('settings.logDir')} field='logDir' />
-              {error && (
-                <Alert
-                  className='mt-16px'
-                  type='error'
-                  content={
-                    <span>
-                      {typeof error === 'string' ? error : JSON.stringify(error)}
-                      <FeedbackButton module='system-settings' className='ms-6px' />
-                    </span>
-                  }
-                />
-              )}
-            </Form>
+            <ProfileDirectory workDir={systemInfo?.workDir} logDir={systemInfo?.logDir}>
+              <Form form={form} layout='vertical' className='settings-directories' onValuesChange={handleValuesChange}>
+                <DirInputItem label={t('settings.workDir')} field='workDir' />
+                <DirInputItem label={t('settings.logDir')} field='logDir' />
+                {error && (
+                  <Alert
+                    className='mt-16px'
+                    type='error'
+                    content={
+                      <span>
+                        {typeof error === 'string' ? error : JSON.stringify(error)}
+                        <FeedbackButton module='system-settings' className='ms-6px' />
+                      </span>
+                    }
+                  />
+                )}
+              </Form>
+            </ProfileDirectory>
           </div>
 
           {/* Voice input (speech-to-text) settings */}

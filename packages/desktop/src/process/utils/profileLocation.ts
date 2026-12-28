@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { USERDATA_MOVED_FROM_MARKER } from '@/common/platform';
 
-type Location = { active: string; token?: string; pending?: string; owner?: number };
+type Location = { active: string; token?: string; pending?: string; owner?: number; unified?: boolean };
 const marker = '.onework-profile-id';
 const locationFile = (base: string) => path.join(base, '.onework-location.json');
 function save(base: string, location: Location) {
@@ -46,10 +46,10 @@ export function planProfileMove(base: string, parent: string) {
   fs.accessSync(parent, fs.constants.W_OK);
   return pending;
 }
-export function requestProfileMove(base: string, pending: string) {
+export function requestProfileMove(base: string, pending: string, unified = true) {
   const state = read(base);
   validate(base, state.active, pending);
-  save(base, { ...state, pending, owner: process.pid });
+  save(base, { ...state, pending, unified, owner: process.pid });
 }
 function digest(file: string, buffer: Buffer) {
   const fd = fs.openSync(file, 'r');
@@ -62,7 +62,7 @@ function digest(file: string, buffer: Buffer) {
     fs.closeSync(fd);
   }
 }
-function copyVerified(source: string, target: string) {
+function copyVerified(source: string, target: string, unified: boolean) {
   for (const entry of ['config', 'config/.one-env', 'config/.aionui-env', '1one', USERDATA_MOVED_FROM_MARKER]) {
     if (fs.lstatSync(path.join(source, entry), { throwIfNoEntry: false })?.isSymbolicLink())
       throw Error('Linked data or configuration directory: ' + entry);
@@ -105,15 +105,34 @@ function copyVerified(source: string, target: string) {
     }
   }
   copy(source);
-  for (const name of ['.one-env', '.aionui-env']) {
+  const config = path.join(target, 'config');
+  if (unified) {
+    for (const directory of [config, path.join(target, 'Workspace'), path.join(target, 'logs')]) {
+      if (fs.lstatSync(directory, { throwIfNoEntry: false })?.isSymbolicLink())
+        throw Error('Linked storage directory: ' + directory);
+      fs.mkdirSync(directory, { recursive: true });
+    }
+  }
+  const files = ['.one-env', '.aionui-env'].filter((name) => fs.existsSync(path.join(config, name)));
+  if (unified && !files.length) files.push('.one-env');
+  for (const name of files) {
     const file = path.join(target, 'config', name);
-    if (!fs.existsSync(file)) continue;
-    const env = JSON.parse(decodeURIComponent(atob(fs.readFileSync(file, 'utf8'))));
+    const env = fs.existsSync(file) ? JSON.parse(decodeURIComponent(atob(fs.readFileSync(file, 'utf8')))) : {};
     for (const key of ['one.dir', 'aionui.dir']) {
       for (const field of ['cacheDir', 'workDir', 'logDir']) {
         const value = env[key]?.[field];
         if (typeof value === 'string' && path.isAbsolute(value)) env[key][field] = rebase(value);
       }
+    }
+    if (unified) {
+      const dirs = {
+        cacheDir: config,
+        ...(env['one.dir'] ?? env['aionui.dir']),
+        workDir: path.join(target, 'Workspace'),
+        logDir: path.join(target, 'logs'),
+      };
+      env['one.dir'] = dirs;
+      env['aionui.dir'] = dirs;
     }
     fs.writeFileSync(file, btoa(encodeURIComponent(JSON.stringify(env))));
   }
@@ -133,7 +152,7 @@ function running(pid: number) {
 // Runs synchronously before Electron opens Chromium storage or starts Core.
 // Never fall back to the backup when a previously activated disk is missing.
 export function resolveProfileLocation(base: string, onFailure: (error: unknown) => void) {
-  const { active, token, pending, owner } = read(base);
+  const { active, token, pending, owner, unified } = read(base);
   if (!pending) return active;
   if (owner && running(owner)) throw Error('One Work is still running');
   const lock = locationFile(base) + '.moving';
@@ -147,7 +166,7 @@ export function resolveProfileLocation(base: string, onFailure: (error: unknown)
     const parent = fs.realpathSync.native(path.dirname(pending));
     if (path.join(parent, path.basename(base)) !== pending) throw Error('Destination changed');
     validate(base, active, pending);
-    copyVerified(active, pending);
+    copyVerified(active, pending, unified === true);
     const id = randomUUID();
     fs.writeFileSync(path.join(pending, marker), id, { flag: 'wx' });
     save(base, { active: pending, token: id });

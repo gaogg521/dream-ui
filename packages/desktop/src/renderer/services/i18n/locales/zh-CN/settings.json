@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "常规设置",
     "conversation": "对话与文件",
-    "directories": "数据、工作与日志目录"
+    "directories": "存储位置"
   },
   "feedbackContactTitle": "QQ 与邮箱",
   "title": "设置",
@@ -908,7 +908,8 @@
   "cacheDir": "缓存目录",
   "workDir": "工作目录",
   "logDir": "日志目录",
-  "profileDirectory": "数据目录（数据库、会话和浏览器资料，点击迁移）",
+  "profileDirectory": "统一保存应用数据、新会话文件和日志。点击下方路径迁移，已有外部项目保持原位。",
+  "separateStorage": "已单独设置",
   "changeWorkDir": "变更工作目录",
   "changeLogDir": "变更日志目录",
   "dirNotConfigured": "尚未配置目录",

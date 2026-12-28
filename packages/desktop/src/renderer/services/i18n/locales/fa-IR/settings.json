@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "تنظیمات عمومی",
     "conversation": "گفتگوها و فایل‌ها",
-    "directories": "پوشه‌های کار و گزارش‌ها"
+    "directories": "محل ذخیره"
   },
   "feedbackContactTitle": "QQ و ایمیل",
   "title": "تنظیمات",
@@ -908,7 +908,8 @@
   "cacheDir": "پوشه کش",
   "workDir": "پوشه کاری",
   "logDir": "پوشه لاگ",
-  "profileDirectory": "پوشه داده‌ها (پایگاه داده، گفتگوها و مرورگر) · برای انتقال کلیک کنید",
+  "profileDirectory": "داده‌ها، پرونده‌های گفتگوی جدید و گزارش‌ها را با هم منتقل کنید. پروژه‌های خارجی جابه‌جا نمی‌شوند.",
+  "separateStorage": "مسیرهای سفارشی",
   "changeWorkDir": "تغییر پوشه کاری",
   "changeLogDir": "تغییر پوشه لاگ",
   "dirNotConfigured": "هنوز پیکربندی نشده",

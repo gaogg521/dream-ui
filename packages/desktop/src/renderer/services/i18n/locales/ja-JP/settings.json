@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "一般設定",
     "conversation": "会話とファイル",
-    "directories": "作業とログのディレクトリ"
+    "directories": "保存場所"
   },
   "feedbackContactTitle": "QQ・メール",
   "title": "Settings",
@@ -908,7 +908,8 @@
   "cacheDir": "キャッシュディレクトリ",
   "workDir": "作業ディレクトリ",
   "logDir": "ログディレクトリ",
-  "profileDirectory": "データフォルダー（データベース、会話、ブラウザー）・クリックして移動",
+  "profileDirectory": "アプリデータ、新しい会話ファイル、ログをまとめて移動します。外部プロジェクトは移動しません。",
+  "separateStorage": "個別設定",
   "changeWorkDir": "作業ディレクトリを変更",
   "changeLogDir": "ログディレクトリを変更",
   "dirNotConfigured": "まだ設定されていません",

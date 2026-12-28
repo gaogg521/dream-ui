@@ -9,7 +9,7 @@ import {
 } from '../../../packages/desktop/src/process/utils/profileLocation';
 
 let temp: string;
-function fixture() {
+function fixture(unified = false) {
   temp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'one-profile-test-')));
   const base = path.join(temp, 'One Work');
   const parent = path.join(temp, '新磁盘');
@@ -23,7 +23,7 @@ function fixture() {
     btoa(encodeURIComponent(JSON.stringify({ 'one.dir': { cacheDir: path.join(base, 'config'), workDir: temp } })))
   );
   const target = planProfileMove(base, parent);
-  requestProfileMove(base, target);
+  requestProfileMove(base, target, unified);
   const file = path.join(base, '.onework-location.json');
   function exited() {
     const record = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -36,6 +36,20 @@ afterEach(() => {
   if (temp) fs.rmSync(temp, { recursive: true, force: true });
 });
 describe('profile migration', () => {
+  it.each([true, false])('sets unified work and log paths with existing settings: %s', (existing) => {
+    const { base, target, exited } = fixture(true);
+    if (!existing) fs.unlinkSync(path.join(base, 'config', '.one-env'));
+    exited();
+    expect(resolveProfileLocation(base, vi.fn())).toBe(target);
+    const env = JSON.parse(decodeURIComponent(atob(fs.readFileSync(path.join(target, 'config', '.one-env'), 'utf8'))));
+    expect(env['one.dir']).toEqual({
+      cacheDir: path.join(target, 'config'),
+      workDir: path.join(target, 'Workspace'),
+      logDir: path.join(target, 'logs'),
+    });
+    expect(env['aionui.dir']).toEqual(env['one.dir']);
+    expect(fs.statSync(env['one.dir'].workDir).isDirectory()).toBe(true);
+  });
   it('requires a cold start, moves browser and database together, and refuses a missing active disk', () => {
     const { base, target, exited } = fixture();
     const fail = vi.fn();

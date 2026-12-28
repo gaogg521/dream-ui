@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "General",
     "conversation": "Conversations and files",
-    "directories": "Workspace and log directories"
+    "directories": "Storage location"
   },
   "feedbackContactTitle": "QQ & email",
   "title": "Settings",
@@ -908,7 +908,8 @@
   "cacheDir": "Cache Directory",
   "workDir": "Work Directory",
   "logDir": "Log Directory",
-  "profileDirectory": "Data folder (database, conversations and browser profile) · Click to move",
+  "profileDirectory": "Move app data, new conversation files and logs together. Existing external projects stay in place.",
+  "separateStorage": "Custom paths",
   "changeWorkDir": "Change work directory",
   "changeLogDir": "Change log directory",
   "dirNotConfigured": "Not configured yet",

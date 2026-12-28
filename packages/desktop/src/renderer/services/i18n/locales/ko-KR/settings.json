@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "일반 설정",
     "conversation": "대화 및 파일",
-    "directories": "작업 및 로그 디렉터리"
+    "directories": "저장 위치"
   },
   "feedbackContactTitle": "QQ 및 이메일",
   "title": "설정",
@@ -908,7 +908,8 @@
   "cacheDir": "캐시 디렉토리",
   "workDir": "작업 디렉토리",
   "logDir": "로그 디렉토리",
-  "profileDirectory": "데이터 폴더 (데이터베이스, 대화 및 브라우저) · 클릭하여 이동",
+  "profileDirectory": "앱 데이터, 새 대화 파일과 로그를 함께 이동합니다. 외부 프로젝트는 이동하지 않습니다.",
+  "separateStorage": "별도 설정",
   "changeWorkDir": "작업 디렉토리 변경",
   "changeLogDir": "로그 디렉토리 변경",
   "dirNotConfigured": "아직 구성되지 않음",

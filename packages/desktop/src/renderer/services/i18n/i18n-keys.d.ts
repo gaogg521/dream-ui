@@ -4596,6 +4596,7 @@ export type I18nKey =
   | 'settings.sendWhileBusyDesc'
   | 'settings.sendWhileBusyInterject'
   | 'settings.sendWhileBusyQueue'
+  | 'settings.separateStorage'
   | 'settings.showMediaCostLabel'
   | 'settings.showMediaCostTip'
   | 'settings.simpleMode'

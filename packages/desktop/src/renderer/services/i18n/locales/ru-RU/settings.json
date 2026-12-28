@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "Общие настройки",
     "conversation": "Диалоги и файлы",
-    "directories": "Рабочий каталог и папка журналов"
+    "directories": "Место хранения"
   },
   "feedbackContactTitle": "QQ и почта",
   "title": "Настройки",
@@ -916,7 +916,8 @@
   "cacheDir": "Папка кэша",
   "workDir": "Рабочая папка",
   "logDir": "Папка логов",
-  "profileDirectory": "Данные (база, чаты и браузер) · Нажмите для переноса",
+  "profileDirectory": "Перенесите данные, файлы новых чатов и журналы вместе. Внешние проекты останутся на месте.",
+  "separateStorage": "Свои пути",
   "changeWorkDir": "Изменить рабочую папку",
   "changeLogDir": "Изменить папку логов",
   "dirNotConfigured": "Не настроено",

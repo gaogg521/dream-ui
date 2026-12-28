@@ -2,7 +2,7 @@
   "systemGroups": {
     "general": "Allgemein",
     "conversation": "Unterhaltungen und Dateien",
-    "directories": "Arbeits- und Protokollverzeichnisse"
+    "directories": "Speicherort"
   },
   "feedbackContactTitle": "QQ und E-Mail",
   "title": "Einstellungen",
@@ -908,7 +908,8 @@
   "cacheDir": "Cache-Verzeichnis",
   "workDir": "Arbeitsverzeichnis",
   "logDir": "Protokollverzeichnis",
-  "profileDirectory": "Datenordner (Datenbank, Chats und Browser) · Zum Verschieben klicken",
+  "profileDirectory": "App-Daten, neue Chatdateien und Protokolle zusammen verschieben. Externe Projekte bleiben am bisherigen Ort.",
+  "separateStorage": "Eigene Pfade",
   "changeWorkDir": "Arbeitsverzeichnis ändern",
   "changeLogDir": "Protokollverzeichnis ändern",
   "dirNotConfigured": "Noch nicht konfiguriert",
