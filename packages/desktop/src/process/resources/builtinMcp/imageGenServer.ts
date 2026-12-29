@@ -396,6 +396,7 @@ IMPORTANT: When user provides multiple images to edit/restyle, ALWAYS pass ALL i
   server.tool(
     'one_video_generation',
     `Generate a video when the user wants an actual clip, including follow-ups like "animate that". Use the conversation to resolve references. For a requested image-to-video sequence, pass the generated image path as first_frame_image. Use this tool directly without asking the user to select a mode or resend.
+For a revised shot, reuse the specified source image and carry forward the visual constraints unless the user changes them. This tool generates a new clip, it cannot edit an existing video file in place. For a silent clip set generate_audio=false, including when carrying forward an earlier silent-video request.
 
 Generation may incur charges. Do not call for scripts, storyboards, prompt writing, analysis, discussion or negated requests alone. If the intended output is unclear, clarify first. If no video model is configured, explain how to add one in Settings > Models.
 
@@ -430,6 +431,10 @@ Output:
         .string()
         .optional()
         .describe('Optional: local path or URL of the final frame, for models supporting first/last-frame control.'),
+      generate_audio: z
+        .boolean()
+        .optional()
+        .describe('Set false for silent or muted video. Omit for the configured model default.'),
       duration_seconds: z.number().int().optional().describe('Optional: clip duration in seconds, model-dependent.'),
       resolution: z.string().optional().describe('Optional: e.g. "720p" or "1080p", model-dependent.'),
       aspect_ratio: z.string().optional().describe('Optional: e.g. "16:9" or "9:16", model-dependent.'),
@@ -444,6 +449,7 @@ Output:
       prompt,
       first_frame_image,
       last_frame_image,
+      generate_audio,
       duration_seconds,
       resolution,
       aspect_ratio,
@@ -458,6 +464,7 @@ Output:
         params: {
           firstFrameImage: first_frame_image,
           lastFrameImage: last_frame_image,
+          generateAudio: generate_audio,
           durationSeconds: duration_seconds,
           resolution,
           aspectRatio: aspect_ratio,
