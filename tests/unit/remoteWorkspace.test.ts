@@ -18,7 +18,7 @@ import {
   downloadCore,
   validateProfile,
 } from '../../packages/desktop/src/process/services/remoteworkspace/ssh';
-import { launch, stop, uninstall } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
+import { launch, probe, stop, uninstall } from '../../packages/desktop/src/process/services/remoteworkspace/bootstrap';
 import { maskSecret } from '../../packages/desktop/src/process/services/remoteworkspace/credentials';
 import { providerPayload, providersToCopy } from '../../packages/desktop/src/process/services/remoteworkspace/models';
 import {
@@ -386,6 +386,19 @@ describe('remote Core environment', () => {
     expect(exported).toBeGreaterThan(-1);
     expect(lines[exported]).toContain('if [ -n "$trial_broker" ]');
     expect(exported).toBeLessThan(lines.findIndex((line) => line.startsWith('nohup "$binary"')));
+  });
+});
+
+describe('remote project directory checks', () => {
+  it('aborts both probe and launch on any failed directory check before starting a service', () => {
+    for (const [script, path] of [
+      [probe, '$3'],
+      [launch, '$directory'],
+    ]) {
+      const guard = 'test -d "' + path + '" && test -r "' + path + '" && test -x "' + path + '" || exit 1';
+      expect(script).toContain(guard);
+      expect(script.split(guard)[0]).not.toContain('mkdir -p');
+    }
   });
 });
 

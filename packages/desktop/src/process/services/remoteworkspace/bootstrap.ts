@@ -14,7 +14,8 @@ export const probe =
   [
     'test "$(uname -s)" = Linux',
     'for tool in bash curl tar flock sha256sum nohup mktemp; do command -v "$tool" >/dev/null; done',
-    'test -d "$3" && test -r "$3" && test -x "$3"',
+    // Under set -e, a failed non-final command in an && list does not abort.
+    'test -d "$3" && test -r "$3" && test -x "$3" || exit 1',
     'case "$(uname -m)" in',
     '  x86_64|aarch64) printf "%s-unknown-linux-gnu\\n" "$(uname -m)" ;;',
     '  *) exit 1 ;;',
@@ -121,7 +122,7 @@ export const launch =
     // script and inherits nothing, so without it dreamcore keeps the trial-key endpoint
     // closed and the remote window only ever says the trial is unavailable.
     'trial_broker=${6-}',
-    'test -d "$directory" && test -x "$directory"',
+    'test -d "$directory" && test -r "$directory" && test -x "$directory" || exit 1',
     'binary=$(readlink -f "$release/dreamcore")',
     'mkdir -p "$root/data"',
     'exec 9>"$root/launch.lock"',
