@@ -2503,7 +2503,14 @@ interface ISendMessageParams {
   loading_id?: string;
   inject_skills?: string[];
   /** When true, cross-session deliveries include a reply address for the recipient agent. */
-  autoFallback?: { providerId: string; model: string };
+  autoFallback?: {
+    providerId: string;
+    model: string;
+    providerName?: string;
+    primaryProviderName?: string;
+    currentProviderOnly?: boolean;
+    remaining?: Array<{ providerId: string; model: string; providerName: string }>;
+  };
   reply_requested?: boolean;
 }
 

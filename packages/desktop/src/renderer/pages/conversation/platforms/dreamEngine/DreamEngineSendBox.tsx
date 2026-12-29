@@ -425,7 +425,7 @@ const DreamEngineSendBox: React.FC<{
         if (!runtimeView.isProcessing) {
           setCompactingConversation(/^\/compact(?:\s|$)/.test(input.trim()) ? conversation_id : null);
         }
-        let fallback: { providerId: string; model: string } | undefined;
+        let fallback: NonNullable<ReturnType<typeof pickChatModel>>['fallback'];
         if (
           autoEnabled(conversation_id) &&
           !runtimeView.isProcessing &&
@@ -436,8 +436,16 @@ const DreamEngineSendBox: React.FC<{
           const choice = pickChatModel(candidates, modelSelection.getAvailableModels, current_model, input, files);
           if (!choice) throw Error(t('conversation.noModelConfigured'));
           fallback = choice.fallback;
-          if (!choice.selected && autoEnabled(conversation_id)) {
-            await modelSelection.routeModel?.(choice.provider, choice.name);
+          if (!choice.selected && autoEnabled(conversation_id) && modelSelection.routeModel) {
+            await modelSelection.routeModel(choice.provider, choice.name);
+            const from =
+              (candidates.find((p) => p.id === current_model.id)?.name || current_model.name || current_model.id) +
+              '/' +
+              current_model.use_model;
+            const to = (choice.provider.name || choice.provider.id) + '/' + choice.name;
+            Message.info(
+              i18n.language.startsWith('zh') ? 'Auto · 已从 ' + from + ' 切换至 ' + to : 'Auto · ' + from + ' → ' + to
+            );
           }
         }
         markSendStarted();

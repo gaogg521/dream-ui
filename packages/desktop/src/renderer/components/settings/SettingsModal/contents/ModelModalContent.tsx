@@ -2,6 +2,7 @@
  * Copyright 2026 One Work
  */
 
+import { useCurrentProviderOnly, setCurrentProviderOnly } from '@/renderer/utils/model/autoChatModel';
 import { ENTERPRISE_CONNECTION_CHANGED_EVENT, getEnterpriseConnectionScope } from '@/common/adapter/enterpriseMode';
 import { probeModelHealth } from '@/renderer/utils/model/providerHealth';
 import { ipcBridge } from '@/common';
@@ -120,6 +121,9 @@ const isModelEnabled = (platform: IProvider, model: string): boolean => {
 
 const ModelModalContent: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const restricted = useCurrentProviderOnly();
+  const zh = i18n.language.startsWith('zh');
+  const scopeLabel = zh ? 'Auto · 限制当前供应商' : 'Auto · Limit to current provider';
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
   const [collapseKey, setCollapseKey] = useState<Record<string, boolean>>({});
@@ -432,6 +436,26 @@ const ModelModalContent: React.FC = () => {
         </div>
       )}
 
+      <div className='flex items-center justify-between gap-16px mb-16px px-16px py-12px rd-12px bg-fill-2'>
+        <div>
+          <div className='text-14px font-500 text-t-primary'>{scopeLabel}</div>
+          <div className='text-12px text-t-secondary mt-4px'>
+            {restricted
+              ? zh
+                ? '自动选模和故障切换仅使用当前供应商。要更换供应商，请先手动选模型，再开启 Auto。'
+                : 'Selection and failover stay within the current provider. Pick a model manually before re-enabling Auto to change providers.'
+              : zh
+                ? '自动选模和故障切换可使用其他已启用的供应商。对话和附件可能发送给这些供应商。'
+                : 'Auto may send messages and attachments to other enabled providers for selection and failover.'}
+          </div>
+        </div>
+        <Switch
+          data-testid='auto-provider-scope'
+          aria-label={scopeLabel}
+          checked={restricted}
+          onChange={setCurrentProviderOnly}
+        />
+      </div>
       {/* Content Area */}
       <DreamScrollArea className='flex-1 min-h-0' disableOverflow={isPageMode}>
         {!data || data.length === 0 ? (

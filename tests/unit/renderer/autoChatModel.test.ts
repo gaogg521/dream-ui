@@ -51,10 +51,31 @@ it('returns only concrete enabled models or no match', () => {
   expect(pickChatModel([{ ...provider, models: ['only'] }], available, current, '继续', [])?.name).toBe('only');
 });
 
-it('passes a single eligible alternate without credentials', () => {
+it('passes ranked alternates without credentials', () => {
   expect(pickChatModel([provider], available, current, 'hello', [])?.fallback).toEqual({
     providerId: 'local',
+    providerName: 'Local',
+    primaryProviderName: 'Local',
+    currentProviderOnly: false,
     model: 'demo-standard',
+    remaining: [{ providerId: 'local', providerName: 'Local', model: 'demo-pro' }],
   });
   expect(pickChatModel([{ ...provider, models: ['only'] }], available, current, 'hello', [])?.fallback).toBeUndefined();
+});
+
+it('visits new providers first, then rotates and exhausts distinct pairs', () => {
+  const b = { ...provider, id: 'b', name: 'B', models: ['b-pro', 'b-pro', 'b-lite'], api_key: 'secret' };
+  const c = { ...provider, id: 'c', name: 'C', models: ['c-standard'] };
+  const choice = pickChatModel([provider, b, c], available, current, '继续', [], false)!;
+  const f = choice.fallback!;
+  expect([f, ...f.remaining].map((x) => x.providerId)).toEqual(['b', 'c', 'local', 'b', 'local']);
+  expect(JSON.stringify(f)).not.toContain('secret');
+});
+it('restricts both selection and failover even if another provider scores higher', () => {
+  const b = { ...provider, id: 'b', models: ['b-flash'] };
+  const a = { ...provider, models: ['demo-pro', 'demo-standard'] };
+  const choice = pickChatModel([a, b], available, current, 'hi', [], true)!;
+  expect(choice.provider.id).toBe('local');
+  expect(choice.fallback).toMatchObject({ providerId: 'local', currentProviderOnly: true, remaining: [] });
+  expect(pickChatModel([b], available, current, 'hi', [], true)).toBeUndefined();
 });

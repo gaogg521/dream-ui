@@ -26,6 +26,15 @@ export const useAuto = (id: string) =>
     () => autoEnabled(id),
     () => false
   );
+const scopeKey = autoId + ':current-provider-only';
+export const currentProviderOnly = () =>
+  typeof window !== 'undefined' && window.localStorage?.getItem(scopeKey) === '1';
+export const useCurrentProviderOnly = () => useSyncExternalStore(subscribe, currentProviderOnly, () => false);
+export function setCurrentProviderOnly(value: boolean) {
+  if (value) window.localStorage.setItem(scopeKey, '1');
+  else window.localStorage.removeItem(scopeKey);
+  window.dispatchEvent(new Event(autoId));
+}
 export const autoGroup = (zh: boolean) => ({
   key: autoId,
   title: zh ? '自动选择' : 'Automatic selection',
@@ -33,9 +42,13 @@ export const autoGroup = (zh: boolean) => ({
     {
       id: autoId,
       label: zh ? 'Auto · 按任务复杂度选择' : 'Auto · Match task complexity',
-      description: zh
-        ? '每轮可在已启用的模型及服务商之间切换。选择具体模型即可关闭。'
-        : 'May switch between enabled providers each turn. Pick a model to turn off.',
+      description: currentProviderOnly()
+        ? zh
+          ? '仅在当前供应商内选模和故障切换。'
+          : 'Selection and failover stay within the current provider.'
+        : zh
+          ? '每轮可在已启用的模型及服务商之间切换。选择具体模型即可关闭。'
+          : 'May switch between enabled providers each turn. Pick a model to turn off.',
     },
   ],
 });
@@ -51,7 +64,8 @@ export function pickChatModel(
   available: (p: IProvider) => string[],
   current: TProviderWithModel,
   input: string,
-  files: ChatFileRef[]
+  files: ChatFileRef[],
+  restricted = currentProviderOnly()
 ) {
   const text = input.trim();
   const vision = files.some((f) => /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(chatFileRefPath(f)));
@@ -71,6 +85,7 @@ export function pickChatModel(
   const choices = providers
     .filter(
       (p) =>
+        (!restricted || p.id === current.id) &&
         p.managed_by === managed &&
         p.key_status !== 'unrecoverable' &&
         (!p.id.startsWith('trial-') || p.id === current.id) &&
@@ -108,9 +123,41 @@ export function pickChatModel(
     !files.length && /^(继续|接着|再试一次|好的?|可以|按这个做|continue|go on|retry|yes|ok)[吧啊。.!！ ]*$/i.test(text);
   const first = (continuation && ranked.find((c) => c.selected)) || ranked[0];
   if (!first) return undefined;
-  const backup = ranked.find((c) => c.provider.id !== first.provider.id || c.name !== first.name);
+  if (managed) return { ...first, fallback: undefined };
+  // Keep score order within each provider. Prefer untried providers, then
+  // alternate providers whenever possible, exhausting each distinct pair once.
+  const pools = new Map<string, Set<string>>();
+  const labels = new Map<string, string>();
+  for (const { provider, name } of ranked) {
+    if (provider.id === first.provider.id && name === first.name) continue;
+    if (!pools.has(provider.id)) pools.set(provider.id, new Set());
+    pools.get(provider.id)!.add(name);
+    labels.set(provider.id, provider.name || provider.id);
+  }
+  let previous = first.provider.id;
+  const tried = new Set([previous]);
+  const queue = [];
+  while (pools.size) {
+    const ids = [...pools.keys()];
+    const providerId = ids.find((id) => !tried.has(id)) ?? ids.find((id) => id !== previous) ?? ids[0];
+    const models = pools.get(providerId)!;
+    const model = models.values().next().value!;
+    queue.push({ providerId, model, providerName: labels.get(providerId)! });
+    models.delete(model);
+    if (!models.size) pools.delete(providerId);
+    tried.add(providerId);
+    previous = providerId;
+  }
+  const [backup, ...remaining] = queue;
   return {
     ...first,
-    fallback: backup && !managed ? { providerId: backup.provider.id, model: backup.name } : undefined,
+    fallback: backup
+      ? {
+          ...backup,
+          remaining,
+          primaryProviderName: first.provider.name || first.provider.id,
+          currentProviderOnly: restricted,
+        }
+      : undefined,
   };
 }

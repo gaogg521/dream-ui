@@ -5,6 +5,7 @@
 import type { IProvider, TChatConversation, TProviderWithModel } from '@/common/config/storage';
 import { fetchProviders, useModelProviderList, useProvidersQuery } from '@/renderer/hooks/agent/useModelProviderList';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { autoEnabled, currentProviderOnly } from '@/renderer/utils/model/autoChatModel';
 import { isSavedModelStale, pickFallbackModel } from './staleModelFallback';
 
 export type DreamEngineModelSelection = {
@@ -124,12 +125,16 @@ export const useDreamEngineModelSelection = ({
       }
       const fallback = pickFallbackModel({
         staleModel: current_model,
-        providers,
+        providers:
+          autoEnabled(conversationId) && currentProviderOnly()
+            ? providers.filter((provider) => provider.id === current_model?.id)
+            : providers,
         getAvailableModels,
         recentConversations: recentConversations ?? [],
         conversationId,
       });
-      if (!fallback) return;
+      if (!fallback || (autoEnabled(conversationId) && currentProviderOnly() && fallback.id !== current_model?.id))
+        return;
       console.info('[dream] saved model is gone; continuing with', fallback.id, fallback.use_model);
       void handleSelectModel(fallback as unknown as IProvider, fallback.use_model);
     })();
