@@ -89,6 +89,8 @@ it.runIf(chrome)(
       <div onclick="this.dataset.clicked=1">ClickMe</div>
       <span style="position:absolute;left:-9999px">ClickMe</span>
       <div style="height:56px;overflow:auto;"><button style="margin-top:150px">Nested</button></div>
+      <div style="height:56px;overflow:auto;"><button style="margin-top:48px">Partial</button></div>
+      <span style="opacity:0">InvisibleText</span>
       <div style="position:relative;width:320px;height:155px">
         <iframe srcdoc="<button onclick='parent.targets.push(this.textContent)'>Inside</button>"></iframe>
         <div id="frameCover" style="position:absolute;inset:0"></div>
@@ -128,6 +130,8 @@ it.runIf(chrome)(
         expect(await click('Inside')).toContain('frame-obstructed');
         await page.evaluate('document.getElementById("frameCover").remove()');
         expect(await click('Inside')).toContain('Successfully');
+        expect(await click('InvisibleText')).toContain('hidden');
+        expect(await click('Partial')).toContain('Successfully');
         expect(await click('Nested')).toContain('Successfully');
         expect(await click('Below')).toContain('Successfully');
         expect(await page.evaluate('window.targets')).toEqual([
@@ -136,6 +140,7 @@ it.runIf(chrome)(
           'ClickMe',
           'ClickMe',
           'Inside',
+          'Partial',
           'Nested',
           'Below',
         ]);

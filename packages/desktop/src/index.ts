@@ -105,6 +105,7 @@ import { toMediaJobView } from './process/services/mediaJob/types';
 // @ts-expect-error - electron-squirrel-startup doesn't have types
 import electronSquirrelStartup from 'electron-squirrel-startup';
 
+// Keep the legacy log location until the profile has been migrated.
 setMainLogDirectory((ProcessEnv.getSync('one.dir') ?? ProcessEnv.getSync('aionui.dir'))?.logDir);
 
 // ============ Single Instance Lock ============

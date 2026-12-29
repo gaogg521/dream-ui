@@ -143,9 +143,8 @@ describe('CodexBridgeModalContent', () => {
     render(<CodexBridgeModalContent />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('codex-bridge-enable-switch')).toBeInTheDocument();
+      expect(screen.getByTestId('codex-bridge-enable-switch')).toHaveAttribute('aria-checked', 'true');
     });
-    expect(screen.getByTestId('codex-bridge-enable-switch')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('Provider One')).toBeInTheDocument();
     expect(screen.getByText('model-a')).toBeInTheDocument();
   });

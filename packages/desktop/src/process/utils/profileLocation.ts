@@ -12,6 +12,10 @@ type Location = {
   owner?: number;
   unified?: boolean;
 };
+// Legacy installations retain these filenames and directory keys across upgrades.
+const legacyEnvFile = '.aionui-env';
+const legacyDirKey = 'aionui.dir';
+const databaseFiles = ['one-backend.db', 'aionui-backend.db'];
 const marker = '.onework-profile-id';
 const locationFile = (base: string) => path.join(base, '.onework-location.json');
 function save(base: string, location: Location) {
@@ -137,11 +141,38 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
         }
         return unchanged(source, root) && unchanged(path.join(source, e.relative), e.stat);
       }
+      // A manifest describes the migration, not what still exists at confirmation.
+      // Never remove the last copy. SQLite sidecars may be checkpointed into
+      // the live database during startup and are validated as a group below.
+      function hasLiveCopy(entry: Candidate) {
+        const primary = entry.relative.replace(/-(wal|shm|journal)$/i, '');
+        if (
+          primary !== entry.relative &&
+          path.dirname(primary) === '1one' &&
+          databaseFiles.includes(path.basename(primary).toLowerCase())
+        )
+          return entries.some((e) => e.destination && e.relative === primary);
+        for (let dir = path.dirname(entry.relative); dir !== '.'; dir = path.dirname(dir)) {
+          if (!fs.lstatSync(path.join(target, dir), { throwIfNoEntry: false })?.isDirectory()) return false;
+        }
+        const file = fs.lstatSync(path.join(target, entry.relative), { throwIfNoEntry: false });
+        return file?.isFile() && (entry.stat.size === 0 || file.size > 0);
+      }
+      const outputCopies = new Map<string, fs.Stats>();
+      const isOutput = (entry: Candidate) => entry.relative.startsWith('1one' + path.sep + 'outputs' + path.sep);
       // Check the entire old snapshot before unlinking anything, including SQLite sidecars.
       for (const entry of entries) {
         if (!safe(entry)) throw Error('Original data changed');
         if (!entry.hash) continue;
         if ((await fileHash(path.join(source, entry.relative))) !== entry.hash) throw Error('Original data changed');
+        // Saved artifacts are not live databases. A different file at the
+        // same path is not evidence that the output is still recoverable.
+        if (!entry.duplicate && isOutput(entry) && hasLiveCopy(entry)) {
+          const live = path.join(target, entry.relative);
+          const stat = fs.lstatSync(live);
+          if (stat.size === entry.stat.size && (await fileHash(live)) === entry.hash)
+            outputCopies.set(entry.relative, stat);
+        }
         // Size and mtime alone cannot prove that a pre-manifest backup is still duplicated.
         if (entry.duplicate && (await fileHash(path.join(target, entry.relative))) !== entry.hash)
           throw Error('Migrated copy changed');
@@ -171,7 +202,15 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
         }
         const file = path.join(source, entry.relative);
         try {
-          if (!safe(entry)) {
+          const output = outputCopies.get(entry.relative);
+          if (
+            !safe(entry) ||
+            (entry.hash && !hasLiveCopy(entry)) ||
+            (entry.hash &&
+              !entry.duplicate &&
+              isOutput(entry) &&
+              (!output || !unchanged(path.join(target, entry.relative), output)))
+          ) {
             skipped++;
             continue;
           }
@@ -189,7 +228,7 @@ function verifiedMove(base: string, source: string, target: string, id: string, 
 }
 
 function copyVerified(source: string, target: string, unified: boolean) {
-  for (const entry of ['config', 'config/.one-env', 'config/.aionui-env', '1one', USERDATA_MOVED_FROM_MARKER]) {
+  for (const entry of ['config', 'config/.one-env', 'config/' + legacyEnvFile, '1one', USERDATA_MOVED_FROM_MARKER]) {
     if (fs.lstatSync(path.join(source, entry), { throwIfNoEntry: false })?.isSymbolicLink())
       throw Error('Linked data or configuration directory: ' + entry);
   }
@@ -239,7 +278,7 @@ function copyVerified(source: string, target: string, unified: boolean) {
             relative,
             stat,
             hash,
-            destination: /^(one|aionui)-backend\.db$/i.test(name) ? fs.statSync(dest) : undefined,
+            destination: databaseFiles.includes(name.toLowerCase()) ? fs.statSync(dest) : undefined,
           });
       } else throw Error('Unsupported entry: ' + name);
     }
@@ -253,12 +292,12 @@ function copyVerified(source: string, target: string, unified: boolean) {
       fs.mkdirSync(directory, { recursive: true });
     }
   }
-  const files = ['.one-env', '.aionui-env'].filter((name) => fs.existsSync(path.join(config, name)));
+  const files = ['.one-env', legacyEnvFile].filter((name) => fs.existsSync(path.join(config, name)));
   if (unified && !files.length) files.push('.one-env');
   for (const name of files) {
     const file = path.join(target, 'config', name);
     const env = fs.existsSync(file) ? JSON.parse(decodeURIComponent(atob(fs.readFileSync(file, 'utf8')))) : {};
-    for (const key of ['one.dir', 'aionui.dir']) {
+    for (const key of ['one.dir', legacyDirKey]) {
       for (const field of ['cacheDir', 'workDir', 'logDir']) {
         const value = env[key]?.[field];
         if (typeof value === 'string' && path.isAbsolute(value)) env[key][field] = rebase(value);
@@ -267,12 +306,12 @@ function copyVerified(source: string, target: string, unified: boolean) {
     if (unified) {
       const dirs = {
         cacheDir: config,
-        ...(env['one.dir'] ?? env['aionui.dir']),
+        ...(env['one.dir'] ?? env[legacyDirKey]),
         workDir: path.join(target, 'Workspace'),
         logDir: path.join(target, 'logs'),
       };
       env['one.dir'] = dirs;
-      env['aionui.dir'] = dirs;
+      env[legacyDirKey] = dirs;
     }
     fs.writeFileSync(file, btoa(encodeURIComponent(JSON.stringify(env))));
   }
@@ -393,7 +432,7 @@ export async function scanProfileBackups(base: string, current: string) {
         for (const name of await fs.promises.readdir(file)) await visit(path.join(relative, name));
         entries.push({ relative, stat });
       } else if (stat.isFile() && relative.includes(path.sep)) {
-        const db = /^(one|aionui)-backend\.db$/i.test(path.basename(file));
+        const db = databaseFiles.includes(path.basename(file).toLowerCase());
         if (db && !next?.isFile()) throw Error('Missing active database');
         if (!next?.isFile()) {
           retained++;
@@ -417,7 +456,7 @@ export async function scanProfileBackups(base: string, current: string) {
     }
     for (const name of managed) await visit(name);
     // Keep SQLite and its journal together when any member cannot be verified.
-    for (const name of ['one-backend.db', 'aionui-backend.db']) {
+    for (const name of databaseFiles) {
       const prefix = path.join('1one', name);
       const group = [prefix, prefix + '-wal', prefix + '-shm', prefix + '-journal'];
       if (group.some((rel) => fs.existsSync(path.join(source, rel)) && !entries.some((e) => e.relative === rel))) {

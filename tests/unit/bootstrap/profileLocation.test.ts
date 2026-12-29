@@ -51,6 +51,26 @@ describe('profile migration', () => {
     ).toBe(target);
     return { base, target, move, finish: () => fs.unlinkSync(path.join(target, '.userdata-moved-from')) };
   }
+  it.each(['immediate', 'after restart', 'replaced'])(
+    'retains old output if the active copy is lost (%s)',
+    async (mode) => {
+      const { base, target, exited } = fixture(true);
+      const relative = '1one/outputs/artifact.png';
+      fs.mkdirSync(path.join(base, '1one/outputs'));
+      fs.writeFileSync(path.join(base, relative), 'user output');
+      exited();
+      let move!: VerifiedMove;
+      resolveProfileLocation(base, vi.fn(), (m) => {
+        move = m;
+      });
+      fs.unlinkSync(path.join(target, '.userdata-moved-from'));
+      if (mode === 'after restart') [move] = await scanProfileBackups(base, target);
+      if (mode === 'replaced') fs.writeFileSync(path.join(target, relative), 'bad content');
+      else fs.unlinkSync(path.join(target, relative));
+      await move.clean();
+      expect(fs.readFileSync(path.join(base, relative), 'utf8')).toBe('user output');
+    }
+  );
   it('requires repair and explicit cleanup, keeps settings, projects, new files and startup routing', async () => {
     const { base, target, move, finish } = migrated();
     await expect(move.clean()).rejects.toThrow();

@@ -143,9 +143,8 @@ describe('ClaudeBridgeModalContent', () => {
     render(<ClaudeBridgeModalContent />);
 
     await waitFor(() => {
-      expect(screen.getByTestId('claude-bridge-enable-switch')).toBeInTheDocument();
+      expect(screen.getByTestId('claude-bridge-enable-switch')).toHaveAttribute('aria-checked', 'true');
     });
-    expect(screen.getByTestId('claude-bridge-enable-switch')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('Provider One')).toBeInTheDocument();
     expect(screen.getByText('model-a')).toBeInTheDocument();
   });
