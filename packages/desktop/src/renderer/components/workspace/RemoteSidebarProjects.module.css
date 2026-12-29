@@ -80,6 +80,13 @@
   color: var(--text-secondary);
 }
 
+.update {
+  flex: none;
+  color: rgb(var(--warning-6));
+  font-size: 12px;
+  font-weight: 550;
+}
+
 .metadata {
   display: grid;
   gap: 4px;

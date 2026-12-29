@@ -12,6 +12,7 @@ export type ImageGenerationModelSetting = TProviderWithModel & {
 export type RemoteProjectSummary = {
   id: string;
   sessions: string[];
+  coreUpdate?: boolean;
   name: string;
   device: string;
   protocol: string;

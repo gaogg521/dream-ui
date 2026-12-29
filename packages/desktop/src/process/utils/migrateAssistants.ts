@@ -43,7 +43,8 @@ const LEGACY_DEFAULT_PRESET_AGENT_TYPE = 'gemini';
  */
 function normaliseLegacyAgentId(raw: unknown, agentIdByRuntimeKey: Map<string, string>): string | undefined {
   if (typeof raw !== 'string' || raw.length === 0 || raw === LEGACY_DEFAULT_PRESET_AGENT_TYPE) {
-    return undefined;
+    // A fresh Core cannot infer an agent from providers before provider migration.
+    return agentIdByRuntimeKey.get('dream');
   }
   return agentIdByRuntimeKey.get(raw);
 }

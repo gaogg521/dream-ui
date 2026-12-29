@@ -1,3 +1,4 @@
+import { remoteCoreUpdate } from './remoteCoreUpdate';
 import { Message } from '@arco-design/web-react';
 import React, { useEffect, useState } from 'react';
 import { Server, Comment } from '@icon-park/react';
@@ -5,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { RemoteProjectSummary } from '@/common/config/clientSettings';
 import { getClientBusinessSetting, setClientBusinessSetting } from '@/renderer/services/clientBusinessSettings';
 import {
+  saveRemoteProfiles,
   readRemotePreferences,
   readRemoteProfiles,
   remotePreferencesChanged,
@@ -25,11 +27,24 @@ export function usePublishRemoteProjects() {
       // Preserve write order when a history refresh races with deleting a project.
       publishing = publishing.then(() => setClientBusinessSetting(catalogKey, snapshot)).catch(() => {});
     };
+    // Connections initiated by WebUI bypass the renderer's connection task.
+    // Main only reports ready ids after checking the exact pinned Core version.
+    const unsubscribe = window.remoteWorkspace.onWindowsChanged((ids) => {
+      let changed = false;
+      const profiles = readRemoteProfiles().map((profile) => {
+        const update = remoteCoreUpdate(profile.device?.coreVersion);
+        if (!update || !ids.includes(profile.id)) return profile;
+        changed = true;
+        return { ...profile, device: { ...profile.device, coreVersion: update.target } };
+      });
+      if (changed) saveRemoteProfiles(profiles);
+    });
     publish();
     window.addEventListener(remoteProfilesChanged, publish);
     window.addEventListener(remotePreferencesChanged, publish);
     window.addEventListener('online', publish);
     return () => {
+      unsubscribe();
       window.removeEventListener(remoteProfilesChanged, publish);
       window.removeEventListener(remotePreferencesChanged, publish);
       window.removeEventListener('online', publish);
@@ -93,7 +108,7 @@ export default function WebRemoteProjects() {
       <details open>
         <summary className={styles.heading}>{label}</summary>
         <ul className={styles.projects}>
-          {projects.map(({ id, sessions, name, device, protocol, titles }, index) => (
+          {projects.map(({ id, sessions, name, device, protocol, titles, coreUpdate }, index) => (
             <li key={JSON.stringify([device, name, index])}>
               <details open>
                 <summary
@@ -105,10 +120,17 @@ export default function WebRemoteProjects() {
                     <strong>{name}</strong>
                     <span>{[protocol, device].filter(Boolean).join(' · ')}</span>
                   </span>
+                  {coreUpdate && <span className={styles.update}>{t('guid.remoteWorkspace.coreUpdate')}</span>}
                   <span aria-hidden>{titles.length}</span>
                 </summary>
                 <button type='button' className={styles.task} disabled={!!pending} onClick={() => void open(id)}>
-                  {t(pending === id ? 'guid.remoteWorkspace.connectionProgress' : 'guid.remoteWorkspace.connect')}
+                  {t(
+                    pending === id
+                      ? 'guid.remoteWorkspace.connectionProgress'
+                      : coreUpdate
+                        ? 'guid.remoteWorkspace.updateConnect'
+                        : 'guid.remoteWorkspace.connect'
+                  )}
                 </button>
                 <ul className={styles.conversations}>
                   {titles.map((title, i) => (

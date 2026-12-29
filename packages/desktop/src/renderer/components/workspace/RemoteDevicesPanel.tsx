@@ -1,3 +1,4 @@
+import { remoteCoreUpdate } from './remoteCoreUpdate';
 import { Button, Dropdown, Input, Menu, Message, Modal, Switch } from '@arco-design/web-react';
 import { Down, FolderOpen, MoreOne, Plus, Search, Server } from '@icon-park/react';
 import React, { useEffect, useId, useState } from 'react';
@@ -216,6 +217,7 @@ function RemoteDeviceRow({
           <ul className={styles.rows}>
             {shownProjects.map((profile) => {
               const projectOpen = openIds.includes(profile.id);
+              const update = !projectOpen && remoteCoreUpdate(profile.device?.coreVersion);
               const failure = profile.lastResult && profile.lastResult !== 'success' ? profile.lastResult : undefined;
               return (
                 <li className={styles.project} key={profile.id}>
@@ -226,6 +228,7 @@ function RemoteDeviceRow({
                   <div className={styles.projectActions}>
                     {projects.length > 1 && <RemoteConnectionStatus status={connectionStatus(profile, projectOpen)} />}
                     <Button
+                      title={update ? t('guid.remoteWorkspace.coreUpdateHint', update) : undefined}
                       size='small'
                       type='primary'
                       onClick={() => {
@@ -233,7 +236,13 @@ function RemoteDeviceRow({
                         else onConfigure(profile.id);
                       }}
                     >
-                      {t(projectOpen ? 'guid.remoteWorkspace.enter' : 'guid.remoteWorkspace.connect')}
+                      {t(
+                        projectOpen
+                          ? 'guid.remoteWorkspace.enter'
+                          : update
+                            ? 'guid.remoteWorkspace.updateConnect'
+                            : 'guid.remoteWorkspace.connect'
+                      )}
                     </Button>
                     <Dropdown
                       trigger='click'

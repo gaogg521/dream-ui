@@ -1,3 +1,4 @@
+import { remoteCoreUpdate } from './remoteCoreUpdate';
 import { Button, Dropdown, Menu, Message, Spin } from '@arco-design/web-react';
 import { Down, MoreOne, Server } from '@icon-park/react';
 import React, { useEffect, useState } from 'react';
@@ -71,6 +72,7 @@ export default function RemoteSidebarProjects() {
         <ul className={styles.projects}>
           {profiles.map((profile) => {
             const connected = openIds.includes(profile.id);
+            const update = !connected && remoteCoreUpdate(profile.device?.coreVersion);
             const directory = profile.directory.split('/').filter(Boolean).at(-1) ?? '/';
             const address = profile.port ? profile.target + ':' + profile.port : profile.target;
             const protocol = profile.kind === 'docker' ? 'Docker' : profile.kind === 'wsl' ? 'WSL' : 'SSH';
@@ -109,6 +111,10 @@ export default function RemoteSidebarProjects() {
                     </span>
                     {running ? (
                       <Spin size={13} />
+                    ) : update ? (
+                      <span className={styles.update} title={t('guid.remoteWorkspace.coreUpdateHint', update)}>
+                        {t('guid.remoteWorkspace.coreUpdate')}
+                      </span>
                     ) : (
                       <RemoteConnectionStatus status={connectionStatus(profile, connected)} compact />
                     )}
@@ -122,9 +128,11 @@ export default function RemoteSidebarProjects() {
                           {t(
                             running
                               ? 'guid.remoteWorkspace.connectionProgress'
-                              : connected
-                                ? 'guid.remoteWorkspace.enter'
-                                : 'guid.remoteWorkspace.connect'
+                              : update
+                                ? 'guid.remoteWorkspace.updateConnect'
+                                : connected
+                                  ? 'guid.remoteWorkspace.enter'
+                                  : 'guid.remoteWorkspace.connect'
                           )}
                         </Menu.Item>
                         <Menu.Item
@@ -159,6 +167,9 @@ export default function RemoteSidebarProjects() {
                             {protocol} · {address}
                           </strong>
                           <span>{profile.directory}</span>
+                          {update && (
+                            <span className={styles.update}>{t('guid.remoteWorkspace.coreUpdateHint', update)}</span>
+                          )}
                         </div>
                       </Menu>
                     }

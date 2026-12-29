@@ -1,3 +1,4 @@
+import { remoteCoreUpdate } from './remoteCoreUpdate';
 import { ipcBridge } from '@/common';
 import { normalizeDockerEndpoint } from '@/common/types/dockerEndpoint';
 import type {
@@ -234,6 +235,8 @@ export default function RemoteWorkspaceDialog({
     (engineKey(item.dockerEngine) === (docker ? currentEngineKey : undefined) ||
       (docker && !item.dockerEngine && item.id === selected));
   const previous = profiles.find(sameDestination);
+  const update =
+    previous && !editOnly && !openWindows.includes(previous.id) && remoteCoreUpdate(previous.device?.coreVersion);
   const [defaultUser, setDefaultUser] = useState('');
   useEffect(() => {
     let active = true;
@@ -437,7 +440,15 @@ export default function RemoteWorkspaceDialog({
                 form='remote-workspace-form'
                 disabled={!valid || Boolean(task)}
               >
-                {t(editOnly ? 'common.save' : error ? 'common.retry' : 'guid.remoteWorkspace.connect')}
+                {t(
+                  editOnly
+                    ? 'common.save'
+                    : error
+                      ? 'common.retry'
+                      : update
+                        ? 'guid.remoteWorkspace.updateConnect'
+                        : 'guid.remoteWorkspace.connect'
+                )}
                 {!editOnly && <ArrowRight theme='outline' size={16} strokeWidth={1.7} aria-hidden />}
               </Button>
             )}
@@ -466,6 +477,11 @@ export default function RemoteWorkspaceDialog({
             void connect();
           }}
         >
+          {update && (
+            <div role='status' style={{ color: 'rgb(var(--warning-6))' }}>
+              {t('guid.remoteWorkspace.coreUpdateHint', update)}
+            </div>
+          )}
           <fieldset className={styles.fieldset}>
             <legend className={styles.sectionLabel}>{t('guid.remoteWorkspace.environment')}</legend>
             <div className={styles.environmentControls}>

@@ -1,3 +1,4 @@
+import { remoteCoreUpdate } from '../../packages/desktop/src/renderer/components/workspace/remoteCoreUpdate';
 import { describe, expect, it } from 'vitest';
 import {
   summarizeRemoteProjects,
@@ -37,5 +38,22 @@ describe('WebUI remote project catalog', () => {
     expect(project.name).toBe('/');
     expect(isRemoteProjectSummary({ ...project, titles: [{}] })).toBe(false);
     expect(isRemoteProjectSummary(null)).toBe(false);
+  });
+});
+
+describe('remote Core reminders', () => {
+  it('compares numeric releases and ignores the glibc build suffix', () => {
+    expect(remoteCoreUpdate('v0.1.9-glibc-2.28', 'v0.1.100')).toEqual({ current: 'v0.1.9', target: 'v0.1.100' });
+    for (const slot of ['v0.1.100-glibc-2.28', 'v0.2.0', 'v1.0.0', undefined, 'bad'])
+      expect(remoteCoreUpdate(slot, 'v0.1.100')).toBeUndefined();
+  });
+  it('publishes only the update flag to WebUI', () => {
+    const [project] = summarizeRemoteProjects(
+      [{ id: 'id', directory: '/private/work', target: 'server', device: { coreVersion: 'v0.0.1', user: 'root' } }],
+      true
+    );
+    expect(project.coreUpdate).toBe(true);
+    expect(JSON.stringify(project)).not.toMatch(/v0.0.1|root|server|private/);
+    expect(isRemoteProjectSummary({ ...project, coreUpdate: 'true' })).toBe(false);
   });
 });
