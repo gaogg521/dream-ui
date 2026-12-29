@@ -708,6 +708,33 @@ describe('GuidPage', () => {
     });
   });
 
+  it('keeps the skill selected in the hub when assistant defaults arrive after navigation', async () => {
+    locationMock.search = '?skill=weekly-report-generator';
+    const { rerender } = render(<GuidPage />);
+    locationMock.search = '';
+    expect(capturedGuidSendDeps.at(-1)?.guidEnabledSkills).toEqual(['weekly-report-generator']);
+    swrMock.useSWRMock.mockImplementation((key: string | null) =>
+      key === PROVIDERS_SWR_KEY ? { data: [] } : { data: assistantDetailFixture }
+    );
+    resolveGuidAssistantDefaultsMock.mockReturnValue({
+      disabledBuiltinSkillIds: ['other'],
+      skillIds: ['officecli'],
+      mcpIds: [],
+    });
+    rerender(<GuidPage />);
+    expect(capturedGuidSendDeps.at(-1)).toMatchObject({
+      guidEnabledSkills: ['officecli', 'weekly-report-generator'],
+      guidDisabledBuiltinSkills: ['other'],
+    });
+    act(() =>
+      (capturedGuidActionRowProps.at(-1)?.onToggleSkill as (name: string, auto: boolean) => void)(
+        'weekly-report-generator',
+        false
+      )
+    );
+    expect(capturedGuidSendDeps.at(-1)?.guidEnabledSkills).toEqual(['officecli']);
+  });
+
   it('applies an dream-engine assistant default model after provider models load', async () => {
     // A blanket mockReturnValue answers every useSWR call in the tree with
     // this one fixture -- harmless while GuidPage only had one useSWR

@@ -145,6 +145,25 @@ describe('moveGroupsToShared', () => {
 });
 
 describe('importLibraryReference', () => {
+  it('removes stale summaries on edit and deletes only the exact note link, including orphan links', () => {
+    const keep = '# Heading\r\n- [Other](other.md) — keep\r\n';
+    put(SHARED_GROUP_ID, 'MEMORY.md', keep + '* [Old](./a.md) — obsolete\r\n- [Gone](gone.md) — stale');
+    const target = writeEngineMemory(base, SHARED_GROUP_ID, 'a.md', '---\nname: New\n---\nreplacement');
+    expect(read(SHARED_GROUP_ID, 'MEMORY.md')).toBe(keep + '* [New](a.md)\r\n- [Gone](gone.md) — stale');
+    deleteEngineMemory(base, target);
+    deleteEngineMemory(base, path.join(path.dirname(target), 'gone.md'));
+    expect(read(SHARED_GROUP_ID, 'MEMORY.md')).toBe(keep);
+  });
+
+  it('rolls back the index when the note cannot be deleted', () => {
+    const line = '- [Old](entry.md) — keep';
+    put(SHARED_GROUP_ID, 'MEMORY.md', line);
+    const dir = path.join(base, 'projects', SHARED_GROUP_ID, 'memory', 'entry.md');
+    mkdirSync(dir);
+    expect(() => deleteEngineMemory(base, dir)).toThrow();
+    expect(read(SHARED_GROUP_ID, 'MEMORY.md')).toBe(line);
+  });
+
   it('copies the full reference and appends a compact Unicode-safe index without overwriting existing memory', () => {
     put(SHARED_GROUP_ID, 'MEMORY.md', '# Existing\n- [Old](old.md) — keep\n');
     const original = read(SHARED_GROUP_ID, 'MEMORY.md');

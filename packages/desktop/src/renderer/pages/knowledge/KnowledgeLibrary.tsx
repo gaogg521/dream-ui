@@ -136,7 +136,21 @@ const KnowledgeLibrary: React.FC<RagLibraryProps> = ({
   }, [query, rows]);
 
   const [kind, setKind] = useState('all');
-  const [guides, setGuides] = useState(true);
+  const [guides, setGuides] = useState(() => {
+    try {
+      return localStorage.getItem('knowledge-library-guides-dismissed') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const dismissGuides = () => {
+    setGuides(false);
+    try {
+      localStorage.setItem('knowledge-library-guides-dismissed', '1');
+    } catch {
+      // Still dismiss the panel for this visit when storage is unavailable.
+    }
+  };
   const [visits, setVisits] = useState<Record<string, number>>(readVisits);
   useEffect(() => {
     try {
@@ -353,6 +367,12 @@ const KnowledgeLibrary: React.FC<RagLibraryProps> = ({
           onClick={() => open(row)}
         >
           <span className={styles.documentTitle}>{row.title}</span>
+          {row.status === 'error' && (
+            <Tag size='small' color='red' title={row.lastError || label('error')}>
+              {label('error')}
+            </Tag>
+          )}
+          {row.status === 'pending' && <Tag size='small'>{label('pending')}</Tag>}
           {row.status === 'ready' && row.chunkCount === 0 && row.filePath?.startsWith('rag-source:') && (
             <Tag size='small' title={label('sourceOnlyStatus')}>
               {label('sourceOnly')}
@@ -703,7 +723,7 @@ const KnowledgeLibrary: React.FC<RagLibraryProps> = ({
                       <span>
                         <BookOpen /> {label('learn')}
                       </span>
-                      <Button type='text' onClick={() => setGuides(false)}>
+                      <Button type='text' onClick={dismissGuides}>
                         {label('dismiss')}
                       </Button>
                     </div>

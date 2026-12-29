@@ -763,7 +763,9 @@ const RagSection: React.FC<{ renderLibrary?: (props: RagLibraryProps) => React.R
               loading={processingId === record.id}
               onClick={() => void handleProcess(record.id)}
             >
-              {t('common.superAssistant.rag.process', { defaultValue: '处理' })}
+              {record.status === 'error'
+                ? t('common.retry')
+                : t('common.superAssistant.rag.process', { defaultValue: '处理' })}
             </Button>
             <Popconfirm
               title={t('common.superAssistant.registries.deleteConfirm', { defaultValue: '确认删除？' })}

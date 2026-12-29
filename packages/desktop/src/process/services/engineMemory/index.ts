@@ -156,6 +156,44 @@ export function listEngineMemory(base: string): EngineMemoryOverview {
   return { baseDir: base, groups };
 }
 
+// The engine reads this index directly into new prompts even when semantic recall
+// selects nothing. Never leave an old summary behind after editing a note.
+function updateIndexedNote(target: string, content: string | undefined, mutate: () => void): void {
+  const dir = path.dirname(target);
+  const filename = path.basename(target);
+  const index = path.join(dir, INDEX_FILE);
+  if (filename.toLowerCase() === INDEX_FILE.toLowerCase() || !existsSync(index)) return mutate();
+  const original = readFileSync(index, 'utf8');
+  const updated = original.replace(
+    /^([ \t]*[-*][ \t]*)\[[^\]\r\n]*\]\((?:\.\/)?([^)]+)\)[^\r\n]*(\r?\n|$)/gm,
+    (line, bullet: string, link: string, newline: string) => {
+      if (link !== filename) return line;
+      if (content === undefined) return '';
+      const label = Array.from(entryName(filename, content).replace(/[[\]\r\n]/g, ' '))
+        .slice(0, 24)
+        .join('');
+      return bullet + '[' + label + '](' + filename + ')' + newline;
+    }
+  );
+  if (updated === original) return mutate();
+  const replaceIndex = (text: string) => {
+    const temp = path.join(dir, '.index-' + randomUUID() + '.tmp');
+    try {
+      writeFileSync(temp, text, { flag: 'wx' });
+      renameSync(temp, index);
+    } finally {
+      if (existsSync(temp)) unlinkSync(temp);
+    }
+  };
+  replaceIndex(updated);
+  try {
+    mutate();
+  } catch (error) {
+    replaceIndex(original);
+    throw error;
+  }
+}
+
 export function writeEngineMemory(base: string, groupId: string, filename: string, content: string): string {
   assertGroupId(groupId);
   const leaf = path.basename(filename);
@@ -163,13 +201,15 @@ export function writeEngineMemory(base: string, groupId: string, filename: strin
   const dir = memoryDirOf(base, groupId);
   mkdirSync(dir, { recursive: true });
   const target = path.join(dir, name);
-  writeFileSync(target, content, 'utf-8');
+  updateIndexedNote(target, content, () => writeFileSync(target, content, 'utf-8'));
   return target;
 }
 
 export function deleteEngineMemory(base: string, filePath: string): void {
   const resolved = assertEngineMemoryFile(base, filePath);
-  if (existsSync(resolved)) unlinkSync(resolved);
+  updateIndexedNote(resolved, undefined, () => {
+    if (existsSync(resolved)) unlinkSync(resolved);
+  });
 }
 
 export type MoveToSharedResult = { moved: number; renamed: number; duplicates: number };

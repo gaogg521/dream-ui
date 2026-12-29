@@ -55,6 +55,30 @@ const setup = (isEnterprise = true, overrides: Partial<RagLibraryProps> = {}) =>
   return { onOpen };
 };
 describe('Knowledge library browsing', () => {
+  it('shows indexing failures and pending documents next to their titles', () => {
+    setup(false, {
+      rows: [
+        { ...row('Failed notes', 'personal', 'error'), lastError: 'Indexer unavailable' },
+        row('Queued notes', 'personal', 'pending'),
+      ],
+    });
+    const table = within(screen.getByRole('table'));
+    expect(table.getByTitle('Indexer unavailable')).toHaveTextContent('error');
+    expect(table.getByText('pending')).toBeInTheDocument();
+  });
+
+  it('remembers dismissal of the introductory panel without hiding the sidebar guides', () => {
+    try {
+      setup(false);
+      fireEvent.click(screen.getByRole('button', { name: 'dismiss' }));
+      expect(localStorage.getItem('knowledge-library-guides-dismissed')).toBe('1');
+      expect(screen.queryByRole('button', { name: 'dismiss' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'usageGuide' })).toBeInTheDocument();
+    } finally {
+      localStorage.removeItem('knowledge-library-guides-dismissed');
+    }
+  });
+
   it('shows readable authors by document source rather than leaking internal user IDs', () => {
     enterpriseMode.active = true;
     setup(true);

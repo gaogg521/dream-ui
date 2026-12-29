@@ -110,6 +110,7 @@ const GuidPage: React.FC = () => {
   >([]);
   const [guidDisabledBuiltinSkills, setGuidDisabledBuiltinSkills] = useState<string[] | undefined>(undefined);
   const [guidEnabledSkills, setGuidEnabledSkills] = useState<string[] | undefined>(undefined);
+  const requestedSkillRef = useRef<string | null>(null);
   const [availableMcpServers, setAvailableMcpServers] = useState<IMcpServer[]>([]);
   const [sceneDependency, setSceneDependency] = useState<{
     scene: SceneItem;
@@ -149,6 +150,7 @@ const GuidPage: React.FC = () => {
   }, []);
 
   const handleToggleSkill = useCallback((skillName: string, isAuto: boolean) => {
+    if (requestedSkillRef.current === skillName) requestedSkillRef.current = null;
     if (isAuto) {
       setGuidDisabledBuiltinSkills((prev) => {
         const list = prev ?? [];
@@ -227,12 +229,14 @@ const GuidPage: React.FC = () => {
    * Seeded by MERGING into the assistant's defaults rather than replacing
    * them: `guidEnabledSkills` is the full enabled set, so assigning just the
    * requested name would silently switch off every skill the assistant
-   * normally starts with. Waits for those defaults to resolve, then clears
-   * the param so a later reload does not re-apply it.
+   * normally starts with. Remember the choice while the assistant details
+   * load, even after consuming the URL parameter.
    */
   useEffect(() => {
     const requested = new URLSearchParams(location.search).get('skill');
     if (!requested) return;
+    requestedSkillRef.current = requested;
+    setGuidDisabledBuiltinSkills((current) => current?.filter((name) => name !== requested));
     setGuidEnabledSkills((current) => {
       const base = current ?? resolvedAssistantDefaults.skillIds ?? [];
       return base.includes(requested) ? base : [...base, requested];
@@ -486,15 +490,17 @@ const GuidPage: React.FC = () => {
 
   // Sync disabledBuiltinSkills + enabledSkills from assistant detail defaults.
   useEffect(() => {
+    const requested = requestedSkillRef.current;
     if (!selectedAssistantId || !selectedAssistantDetail) {
       setGuidDisabledBuiltinSkills(undefined);
-      setGuidEnabledSkills(undefined);
+      setGuidEnabledSkills(requested ? [requested] : undefined);
       return;
     }
 
     const resolvedDefaults = resolveGuidAssistantDefaults(selectedAssistantDetail);
-    setGuidDisabledBuiltinSkills(resolvedDefaults.disabledBuiltinSkillIds);
-    setGuidEnabledSkills(resolvedDefaults.skillIds);
+    setGuidDisabledBuiltinSkills(resolvedDefaults.disabledBuiltinSkillIds.filter((name) => name !== requested));
+    const skills = resolvedDefaults.skillIds;
+    setGuidEnabledSkills(requested && !skills.includes(requested) ? [...skills, requested] : skills);
   }, [selectedAssistantDetail, selectedAssistantId]);
 
   const appliedAssistantDefaultsKeyRef = useRef<string | null>(null);
