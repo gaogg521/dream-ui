@@ -122,7 +122,7 @@ const isModelEnabled = (platform: IProvider, model: string): boolean => {
 const ModelModalContent: React.FC = () => {
   const { t, i18n } = useTranslation();
   const restricted = useCurrentProviderOnly();
-  const zh = i18n.language.startsWith('zh');
+  const zh = i18n?.language?.startsWith('zh') ?? false;
   const scopeLabel = zh ? 'Auto · 限制当前供应商' : 'Auto · Limit to current provider';
   const viewMode = useSettingsViewMode();
   const isPageMode = viewMode === 'page';
