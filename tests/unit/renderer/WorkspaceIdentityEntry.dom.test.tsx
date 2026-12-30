@@ -149,7 +149,16 @@ describe('WorkspaceIdentityEntry', () => {
     render(<WorkspaceIdentityEntry />);
     expect(screen.getByText('正在检查企业连接')).toBeInTheDocument();
   });
+  it('does not call a first-time connection an expired session', () => {
+    localStorage.setItem('one-enterprise:enabled', 'true');
+    mockContextError = '401';
+    mockContextUnauthorized = true;
+    render(<WorkspaceIdentityEntry />);
+    expect(screen.getByText('已连接企业 · 未登录')).toBeInTheDocument();
+  });
+
   it('distinguishes expired sign-in from an unreachable server', () => {
+    mockSession = { token: 't', username: 'admin', userId: 'u' };
     localStorage.setItem('one-enterprise:enabled', 'true');
     mockContextError = '401';
     mockContextUnauthorized = true;

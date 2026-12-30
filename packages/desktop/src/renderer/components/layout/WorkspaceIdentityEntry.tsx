@@ -59,7 +59,8 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
   const { identity: enterpriseIdentity } = useEnterpriseIdentity();
   const { isClient: isDeploymentClient, loading: deploymentLoading } = useDeploymentRole();
   const hideLocalAdmin = !deploymentLoading && isDeploymentClient;
-  const remoteSession = unauthorized ? null : getEnterpriseSession();
+  const savedSession = getEnterpriseSession();
+  const remoteSession = unauthorized ? null : savedSession;
   // A THIRD identity dimension, independent of SSO/project-group membership:
   // any local system_admin can self-establish a company via "设立企业"
   // (CompanyConsole's SetupCompanyCard) without ever touching SSO or joining a
@@ -110,7 +111,9 @@ const WorkspaceIdentityEntry: React.FC<WorkspaceIdentityEntryProps> = ({ collaps
         : loading
           ? t('settings.workspaceIdentity.connectionChecking', { defaultValue: '正在检查企业连接' })
           : unauthorized
-            ? t('settings.workspaceIdentity.connectionSignInRequired', { defaultValue: '企业登录已失效' })
+            ? savedSession
+              ? t('settings.workspaceIdentity.connectionSignInRequired', { defaultValue: '企业登录已失效' })
+              : t('settings.workspaceIdentity.editionClientNeedLogin', { defaultValue: '已连接企业 · 未登录' })
             : error || !context
               ? t('settings.workspaceIdentity.connectionUnavailable', { defaultValue: '企业连接异常' })
               : !remoteSession
