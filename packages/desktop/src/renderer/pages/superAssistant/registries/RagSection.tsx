@@ -195,7 +195,11 @@ const RagSection: React.FC<{ renderLibrary?: (props: RagLibraryProps) => React.R
       setDiscardConfirm(true);
     } else run();
   };
-  const closeDocument = () => navigateDocument(() => setEditTarget(null));
+  const closeDocument = () =>
+    navigateDocument(() => {
+      setEditTarget(null);
+      if (memberMode) void refresh();
+    });
   const [editLoading, setEditLoading] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -209,29 +213,53 @@ const RagSection: React.FC<{ renderLibrary?: (props: RagLibraryProps) => React.R
   const [importingUrl, setImportingUrl] = useState(false);
   const [urlForm] = Form.useForm();
 
-  const refresh = useCallback(async () => {
-    try {
-      const [docs, cfg, libs] = await Promise.all([
-        ipcBridge.oneDevops.listRagDocuments.invoke(),
-        ipcBridge.oneDevops.getRagConfig.invoke().catch((): null => null),
-        ipcBridge.oneDevops.listRagLibraries?.invoke().catch((): RagLibraryEntry[] => []) ?? Promise.resolve([]),
-      ]);
-      setRows(docs ?? []);
-      setLibraries(libs ?? []);
-      setConfig(cfg ?? null);
-    } catch (error) {
-      Message.error(
-        t('common.superAssistant.registries.loadFailed', { defaultValue: '加载失败' }) +
-          ': ' +
-          friendlyEnterpriseError(error, t)
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+  const refreshSequence = useRef(0);
+  const refresh = useCallback(
+    async (background = false) => {
+      const sequence = ++refreshSequence.current;
+      try {
+        const [docs, cfg, libs] = await Promise.all([
+          ipcBridge.oneDevops.listRagDocuments.invoke(),
+          ipcBridge.oneDevops.getRagConfig.invoke().catch((): null => null),
+          ipcBridge.oneDevops.listRagLibraries?.invoke().catch((): RagLibraryEntry[] => []) ?? Promise.resolve([]),
+        ]);
+        if (sequence !== refreshSequence.current) return;
+        if (memberMode && docs) {
+          const visible = new Set(docs.map((doc) => doc.id));
+          setHits((previous) => previous?.filter((hit) => visible.has(hit.documentId)) ?? null);
+          setAttachDocs((previous) => (previous?.some((doc) => !visible.has(doc.id)) ? null : previous));
+          setEditTarget((doc) => (doc && doc.scope !== PERSONAL_SCOPE && !visible.has(doc.id) ? null : doc));
+        }
+        setRows(docs ?? []);
+        setLibraries(libs ?? []);
+        setConfig(cfg ?? null);
+      } catch (error) {
+        if (background || sequence !== refreshSequence.current) return;
+        Message.error(
+          t('common.superAssistant.registries.loadFailed', { defaultValue: '加载失败' }) +
+            ': ' +
+            friendlyEnterpriseError(error, t)
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [t, memberMode]
+  );
 
   useEffect(() => {
     void refresh();
+    if (!memberMode) return;
+    // Company grants can change while the reader stays open in another window.
+    const recheck = () => {
+      if (!document.hidden) void refresh(true);
+    };
+    window.addEventListener('focus', recheck);
+    const timer = window.setInterval(recheck, 30000);
+    return () => {
+      window.removeEventListener('focus', recheck);
+      window.clearInterval(timer);
+    };
   }, [refresh]);
   useEffect(() => {
     if (!rows.some((document) => document.status === 'pending')) return;

@@ -108,6 +108,16 @@ describe('RagSection for company members', () => {
     expect(screen.getByText('common.superAssistant.rag.onlyMe')).toBeInTheDocument();
   });
 
+  it('rechecks revoked company documents on focus without removing personal notes', async () => {
+    mocks.context = { isEnterprise: true, role: 'member' };
+    render(<RagSection />);
+    await screen.findByText('Company handbook');
+    mocks.docs = [doc('d2', 'My notes', 'personal')];
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByText('Company handbook')).not.toBeInTheDocument());
+    expect(screen.getByText('My notes')).toBeInTheDocument();
+  });
+
   it('gives an administrator every action, and the badge on what they distributed', async () => {
     mocks.context = { isEnterprise: true, role: 'org_admin' };
     render(<RagSection />);
