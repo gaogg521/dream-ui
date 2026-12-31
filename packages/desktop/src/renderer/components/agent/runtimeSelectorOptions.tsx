@@ -7,6 +7,7 @@ import type { ModelKind } from '@/common/config/storage';
 import DreamInlineSearchInput from '@/renderer/components/base/DreamInlineSearchInput';
 import ModelKindTag from '@/renderer/components/settings/ModelKindTag';
 import { Menu, Tooltip } from '@arco-design/web-react';
+import { SettingTwo } from '@icon-park/react';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -124,8 +125,9 @@ export const RuntimeSelectorModelList: React.FC<{
   groups?: RuntimeSelectorModelGroup[];
   currentModelId?: string | null;
   disabled?: boolean;
+  onOpenSettings?: () => void;
   onSelect: (modelId: string) => void;
-}> = ({ models, groups, currentModelId, disabled = false, onSelect }) => {
+}> = ({ models, groups, currentModelId, disabled = false, onSelect, onOpenSettings }) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
 
@@ -177,14 +179,28 @@ export const RuntimeSelectorModelList: React.FC<{
   // provider group titles pin to the top of the scroll container cleanly.
   return (
     <>
-      {showSearch ? (
-        <div className='px-6px pt-4px pb-6px' style={{ background: 'var(--color-bg-popup)' }}>
-          <DreamInlineSearchInput
-            value={query}
-            onChange={setQuery}
-            placeholder={t('agent.model.searchPlaceholder', { defaultValue: 'Search models' })}
-            data-testid='runtime-selector-model-search'
-          />
+      {showSearch || onOpenSettings ? (
+        <div className='flex items-center gap-6px px-6px pt-4px pb-6px' style={{ background: 'var(--color-bg-popup)' }}>
+          {showSearch && (
+            <div className='flex-1 min-w-0'>
+              <DreamInlineSearchInput
+                value={query}
+                onChange={setQuery}
+                placeholder={t('agent.model.searchPlaceholder', { defaultValue: 'Search models' })}
+                data-testid='runtime-selector-model-search'
+              />
+            </div>
+          )}
+          {onOpenSettings && (
+            <button
+              type='button'
+              className='flex items-center gap-4px shrink-0 h-28px px-6px rounded-8px text-12px text-t-secondary hover:bg-hover hover:text-t-primary bg-transparent border-none cursor-pointer'
+              onClick={onOpenSettings}
+            >
+              <SettingTwo size={15} aria-hidden='true' />
+              {t('agent.model.settings')}
+            </button>
+          )}
         </div>
       ) : null}
       <div className='dropdown-search-scroll max-h-280px overflow-y-auto'>

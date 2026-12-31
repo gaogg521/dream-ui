@@ -62,7 +62,10 @@ vi.mock('@/renderer/utils/model/agentLogo', () => ({
   }) => selectedLabel || selected_value || fallbackLabel,
 }));
 
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('@icon-park/react', () => ({
+  SettingTwo: () => null,
   Brain: () => <span aria-hidden='true'>brain</span>,
   Down: () => <span aria-hidden='true'>v</span>,
   Search: () => <span aria-hidden='true'>search</span>,
@@ -272,6 +275,27 @@ describe('DreamEngineModelSelector runtime options', () => {
     expect(screen.queryAllByTestId('submenu-title')).toHaveLength(0);
     // Still grouped by provider even without a submenu wrapper.
     expect(screen.getByRole('group', { name: 'OpenAI' })).toBeInTheDocument();
+  });
+
+  it('opens model settings without changing the conversation model', () => {
+    navigate.mockClear();
+    const selection = makeSelection();
+    render(<DreamEngineModelSelector selection={selection} />);
+    fireEvent.click(screen.getByRole('button', { name: 'agent.model.settings' }));
+    expect(navigate).toHaveBeenCalledWith('/settings/model');
+    expect(selection.handleSelectModel).not.toHaveBeenCalled();
+  });
+
+  it('keeps settings reachable when the search has no results', () => {
+    navigate.mockClear();
+    const names = Array.from({ length: 8 }, (_, index) => 'chat-' + index);
+    const selection = makeSelection({ providers: [{ ...provider, models: names }], getAvailableModels: () => names });
+    render(<DreamEngineModelSelector selection={selection} />);
+    fireEvent.change(screen.getByTestId('runtime-selector-model-search'), { target: { value: 'no-such-model' } });
+    expect(screen.queryByText('chat-1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'agent.model.settings' }));
+    expect(navigate).toHaveBeenCalledWith('/settings/model');
+    expect(selection.handleSelectModel).not.toHaveBeenCalled();
   });
 
   it('sets thought level through the optional runtime callback', async () => {

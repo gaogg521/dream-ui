@@ -57,6 +57,7 @@ export type I18nKey =
   | 'agent.model.codexBridgeLockedTooltip'
   | 'agent.model.noResults'
   | 'agent.model.searchPlaceholder'
+  | 'agent.model.settings'
   | 'agent.model.switchFailed'
   | 'agent.model.switchSuccess'
   | 'agent.runtimeRestart.confirmContent'

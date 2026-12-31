@@ -210,6 +210,7 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
                   <RuntimeSelectorModelList
                     key='model-list'
                     groups={providerModelGroups}
+                    onOpenSettings={() => navigate('/settings/model')}
                     currentModelId={currentProviderModelId}
                     onSelect={(id) => {
                       if (autoScope) setAuto(autoScope, id === autoId);
@@ -223,7 +224,6 @@ const GuidModelSelector: React.FC<GuidModelSelectorProps> = ({
                       );
                     }}
                   />,
-                  addModelItem,
                 ]}
           </Menu>
         }

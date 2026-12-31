@@ -28,6 +28,7 @@
     "switching": "正在切換 Agent..."
   },
   "model": {
+    "settings": "模型設定",
     "switchSuccess": "模型切換成功",
     "switchFailed": "模型切換失敗",
     "searchPlaceholder": "搜尋模型",

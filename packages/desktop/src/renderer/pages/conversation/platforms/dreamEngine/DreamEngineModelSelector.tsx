@@ -4,6 +4,7 @@ import { autoGroup, autoId, setAuto, useAuto } from '@/renderer/utils/model/auto
  */
 
 import type { DreamEngineModelSelection } from './useDreamEngineModelSelection';
+import { useNavigate } from 'react-router-dom';
 import type { AcpConfigSetStatus, AcpDerivedOption } from '@/renderer/hooks/agent/useAcpConfigOptions';
 import {
   composeRuntimeSelectorLabel,
@@ -41,6 +42,7 @@ const DreamEngineModelSelector: React.FC<{
   conversation_id?: string;
 }> = ({ selection, disabled = false, thoughtLevel = null, onSetThoughtLevel, conversation_id }) => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const mediaMode = useMediaModeSnapshot(conversation_id);
   const { isOpen: isPreviewOpen } = usePreviewContext();
   const layout = useLayoutContext();
@@ -189,7 +191,12 @@ const DreamEngineModelSelector: React.FC<{
   };
 
   const modelListNode = (
-    <RuntimeSelectorModelList groups={modelGroups} currentModelId={currentCompositeId} onSelect={handleModelSelect} />
+    <RuntimeSelectorModelList
+      groups={modelGroups}
+      currentModelId={currentCompositeId}
+      onSelect={handleModelSelect}
+      onOpenSettings={() => navigate('/settings/model')}
+    />
   );
 
   return (

@@ -28,6 +28,7 @@
     "switching": "در حال جابه‌جایی عامل..."
   },
   "model": {
+    "settings": "تنظیمات مدل",
     "switchSuccess": "مدل با موفقیت جابه‌جا شد",
     "switchFailed": "جابه‌جایی مدل ناموفق بود",
     "searchPlaceholder": "جستجوی مدل‌ها",

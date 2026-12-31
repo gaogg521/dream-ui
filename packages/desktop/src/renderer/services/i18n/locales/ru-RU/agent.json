@@ -28,6 +28,7 @@
     "switching": "Переключение агента..."
   },
   "model": {
+    "settings": "Настройки моделей",
     "switchSuccess": "Модель успешно сменена",
     "switchFailed": "Не удалось сменить модель",
     "searchPlaceholder": "Поиск моделей",

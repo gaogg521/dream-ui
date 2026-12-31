@@ -28,6 +28,7 @@
     "switching": "Switching agent..."
   },
   "model": {
+    "settings": "Model settings",
     "switchSuccess": "Model switched successfully",
     "switchFailed": "Failed to switch model",
     "searchPlaceholder": "Search models",

@@ -28,6 +28,7 @@
     "switching": "Agent wird gewechselt..."
   },
   "model": {
+    "settings": "Modelleinstellungen",
     "switchSuccess": "Modell erfolgreich gewechselt",
     "switchFailed": "Modellwechsel fehlgeschlagen",
     "searchPlaceholder": "Modelle suchen",

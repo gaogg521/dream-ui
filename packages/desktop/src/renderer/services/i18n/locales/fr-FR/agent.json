@@ -28,6 +28,7 @@
     "switching": "Changement d'agent..."
   },
   "model": {
+    "settings": "Réglages des modèles",
     "switchSuccess": "Le modèle a changé avec succès",
     "switchFailed": "Échec du changement de modèle",
     "searchPlaceholder": "Rechercher des modèles",
