@@ -20,6 +20,25 @@ import type { ParsedMediaAsset } from '@/common/media/mediaResultText';
 import { buildMediaUrl } from '@/common/media/mediaUrl';
 import LocalVideoView from './LocalVideoView';
 import styles from './GeneratedMediaView.module.css';
+import { useOptionalPreviewContext } from '@/renderer/pages/conversation/Preview/context/PreviewContext';
+import { useLocalFilePreview } from '@/renderer/pages/conversation/Preview/hooks/useLocalFilePreview';
+
+const AssetName = ({ asset }: { asset: ParsedMediaAsset }) => {
+  const open = useLocalFilePreview();
+  return (
+    <button
+      type='button'
+      title={asset.filePath}
+      className='block max-w-full truncate border-none bg-transparent text-primary text-12px cursor-pointer hover:underline p-6px'
+      onClick={(event) => {
+        event.stopPropagation();
+        void open(asset.filePath);
+      }}
+    >
+      {asset.fileName}
+    </button>
+  );
+};
 
 /**
  * Columns and a per-tile height cap that scale with the result size. A two-up
@@ -33,8 +52,9 @@ const gridShapeFor = (count: number): { columns: number; tileMaxH: number } => {
   return { columns: 4, tileMaxH: 220 };
 };
 
-const GeneratedMediaView: React.FC<{ assets: ParsedMediaAsset[] }> = ({ assets }) => {
+const GeneratedMediaView: React.FC<{ assets: ParsedMediaAsset[]; hideNames?: boolean }> = ({ assets, hideNames }) => {
   const { t } = useTranslation();
+  const preview = useOptionalPreviewContext();
   if (!assets.length) return null;
 
   const images = assets.filter((asset) => asset.kind === 'image');
@@ -87,6 +107,7 @@ const GeneratedMediaView: React.FC<{ assets: ParsedMediaAsset[] }> = ({ assets }
                     </div>
                   }
                 />
+                {preview && !hideNames && <AssetName asset={asset} />}
               </div>
             ))}
           </div>
@@ -95,12 +116,8 @@ const GeneratedMediaView: React.FC<{ assets: ParsedMediaAsset[] }> = ({ assets }
 
       {videos.map((asset) => (
         <div key={asset.filePath} className='overflow-hidden rd-8px border border-solid b-color-border-2 p-8px'>
-          {/* No filename caption: images never had one, and the card above
-              already carries the prompt while the actions below open the
-              containing folder — which the file tree now shows too, since
-              generated media lands in the workspace's `outputs/`. A line
-              only videos showed read as an inconsistency, not information. */}
           <LocalVideoView src={asset.filePath} className='max-w-full max-h-[520px] rd-4px' />
+          {preview && !hideNames && <AssetName asset={asset} />}
         </div>
       ))}
     </div>

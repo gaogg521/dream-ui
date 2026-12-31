@@ -83,6 +83,11 @@ export const createInitStyle = (
     word-break: break-all;
     overflow-wrap: anywhere;
   }
+  .chat-path {
+    padding:0; border:0; background:none; color:var(--primary); cursor:pointer;
+    font:inherit; text-align:inherit; overflow-wrap:anywhere;
+    text-decoration:underline; text-underline-offset:3px;
+  }
   .markdown-local-file-link {
     display: inline-flex;
     align-items: center;

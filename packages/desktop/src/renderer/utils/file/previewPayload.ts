@@ -97,6 +97,7 @@ const thresholdBytesFor = (contentType: PreviewContentType, textLimitBytes: numb
 
 /** Resolved payload for one preview tab. */
 export type PreviewPayload = {
+  isDirectory?: boolean;
   /** Read content, or `''` when the type reads none / the file is oversized. */
   content: string;
   /**
@@ -178,6 +179,7 @@ export const resolvePreviewPayload = async (
     lastModified: metadata.lastModified,
   };
 
+  if (metadata.isDirectory) return { ...base, content: '', isDirectory: true };
   // Oversized, or a type that renders without content: read nothing.
   if (oversized || CONTENT_FREE_TYPES.has(contentType)) {
     return { ...base, content: '' };

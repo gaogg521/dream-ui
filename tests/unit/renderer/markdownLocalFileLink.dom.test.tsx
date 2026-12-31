@@ -70,6 +70,45 @@ vi.mock('react-i18next', () => ({
 }));
 
 describe('MarkdownView local file links', () => {
+  it('opens chat paths, quoted paths with spaces and generated names without changing their labels', () => {
+    const open = vi.fn();
+    render(
+      <MarkdownView chatWorkspace='D:/project' onLocalFileLink={open}>
+        {
+          '结果：D:\\out\\交付.pdf，文件夹 /home/me/out。另存 “D:/my work/截图.png” 和 **周报.xlsx**，见 `outputs/demo.docx`。'
+        }
+      </MarkdownView>
+    );
+    for (const label of ['D:\\out\\交付.pdf', '/home/me/out', 'D:/my work/截图.png', '周报.xlsx', 'demo.docx']) {
+      fireEvent.click(screen.getByRole('button', { name: label }));
+    }
+    expect(open.mock.calls.map(([path]) => path)).toEqual([
+      'D:\\out\\交付.pdf',
+      '/home/me/out',
+      'D:/my work/截图.png',
+      'D:/project/周报.xlsx',
+      'D:/project/outputs/demo.docx',
+    ]);
+  });
+
+  it('keeps spaces inside paths without swallowing the next sentence', () => {
+    render(
+      <MarkdownView chatWorkspace='D:/project' onLocalFileLink={vi.fn()}>
+        {'D:/One Work/out.txt 和 D:/测试 资料/ ，结束'}
+      </MarkdownView>
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['D:/One Work/out.txt', 'D:/测试 资料/']);
+  });
+
+  it('leaves URLs, links and fenced examples alone', () => {
+    render(
+      <MarkdownView chatWorkspace='D:/project' onLocalFileLink={vi.fn()}>
+        {'https://example.com/tmp/foo.txt [doc.pdf](https://example.com)\n\n```txt\nD:/work/hello.pdf\n```'}
+      </MarkdownView>
+    );
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+  });
   it('opens an inline-code Windows artifact path and reveals it without navigation', () => {
     const onLocalFileLink = vi.fn();
     render(

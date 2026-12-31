@@ -3,6 +3,8 @@
  */
 
 import { localFileRef } from '@/common/types/chatFile';
+import { isBackendHttpError } from '@/common/adapter/httpBridge';
+import { ipcBridge } from '@/common';
 import type { LocalFileLinkReference } from '@/renderer/components/Markdown/markdownUtils';
 import { getContentTypeByExtension } from '@/renderer/pages/conversation/Preview/fileUtils';
 import { usePreviewContext } from '@/renderer/pages/conversation/Preview/context/PreviewContext';
@@ -40,7 +42,16 @@ export const useLocalFilePreview = (workspace?: string) => {
         // is within it, and returns the mtime used as the save-time If-Match. It
         // throws when the file is missing, which is the existence pre-check this
         // entry point has always relied on.
-        const payload = await resolvePreviewPayload(fileRef, contentType);
+        const payload = await resolvePreviewPayload(fileRef, contentType).catch((error: unknown): null => {
+          // Local content metadata rejects directories before returning their type.
+          // openFolderWith validates the canonical path and rejects regular files.
+          if (isBackendHttpError(error) && error.code === 'local_path_not_readable') return null;
+          throw error;
+        });
+        if (!payload || payload.isDirectory) {
+          await ipcBridge.shell.openFolderWith.invoke({ folder_path: file_path, tool: 'explorer' });
+          return;
+        }
 
         openPreview(
           payload.content,

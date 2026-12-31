@@ -163,7 +163,7 @@ const LocalFileLink: React.FC<LocalFileLinkProps> = ({ reference, children, onOp
   return (
     <span className='markdown-local-file-preview'>
       {chip}
-      <GeneratedMediaView assets={[previewAsset]} />
+      <GeneratedMediaView assets={[previewAsset]} hideNames />
     </span>
   );
 };

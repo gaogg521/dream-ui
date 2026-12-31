@@ -20,6 +20,7 @@ import CollapsibleContent from '@renderer/components/chat/CollapsibleContent';
 import FilePreview from '@renderer/components/media/FilePreview';
 import HorizontalFileList from '@renderer/components/media/HorizontalFileList';
 import MarkdownView from '@renderer/components/Markdown';
+import { chatPathParts } from '@renderer/components/Markdown/chatPaths';
 import { stripThinkTags, hasThinkTags } from '@renderer/utils/chat/thinkTagFilter';
 import { buildTurnClipboardText } from '@renderer/utils/chat/turnCopy';
 import { stripSkillSuggest, hasSkillSuggest } from '@renderer/utils/chat/skillSuggestParser';
@@ -364,7 +365,22 @@ const MessageText: React.FC<{
               {sessionBlock && <SessionDeliveryBlock block={sessionBlock} />}
               {!sessionBlock && (
                 <div className='whitespace-pre-wrap [overflow-wrap:anywhere]' data-testid='message-text-content'>
-                  {renderedText}
+                  {chatPathParts(renderedText, conversationContext?.workspace).map(({ text, reference }, index) =>
+                    reference ? (
+                      <button
+                        type='button'
+                        key={index}
+                        title={reference.rawReference}
+                        className='bg-transparent border-none cursor-pointer text-primary underline p-0'
+                        style={{ font: 'inherit', overflowWrap: 'anywhere' }}
+                        onClick={() => void handleLocalFileLink(reference.filePath, reference)}
+                      >
+                        {text}
+                      </button>
+                    ) : (
+                      text
+                    )
+                  )}
                 </div>
               )}
             </div>
@@ -379,7 +395,11 @@ const MessageText: React.FC<{
             </CollapsibleContent>
           ) : (
             <div data-testid='message-text-content'>
-              <MarkdownView codeStyle={CODE_STYLE} onLocalFileLink={handleLocalFileLink}>
+              <MarkdownView
+                chatWorkspace={conversationContext?.workspace ?? ''}
+                codeStyle={CODE_STYLE}
+                onLocalFileLink={handleLocalFileLink}
+              >
                 {data}
               </MarkdownView>
             </div>

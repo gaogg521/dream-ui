@@ -55,6 +55,7 @@ vi.mock('@/renderer/utils/ui/clipboard', () => ({
 }));
 
 vi.mock('@/renderer/pages/conversation/Preview/context/PreviewContext', () => ({
+  useOptionalPreviewContext: () => ({ openPreview: previewMocks.openPreview }),
   usePreviewContext: () => ({
     openPreview: previewMocks.openPreview,
   }),

@@ -76,7 +76,15 @@ const FileChangesPanel: React.FC<FileChangesPanelProps> = ({
         <div className='group flex items-center justify-between px-16px py-12px hover:bg-3 transition-colors'>
           <div className='flex items-center min-w-0 gap-8px'>
             <span className='w-8px h-8px rounded-full shrink-0' style={{ backgroundColor: diffColors.addition }} />
-            <span className='text-14px text-t-primary font-medium truncate'>{file.file_name}</span>
+            <button
+              type='button'
+              disabled={!onFileClick}
+              title={file.fullPath}
+              onClick={() => onFileClick?.(file)}
+              className='bg-transparent p-0 border-none enabled:cursor-pointer enabled:hover:underline text-left text-14px text-t-primary font-medium truncate'
+            >
+              {file.file_name}
+            </button>
           </div>
           <div className='flex items-center gap-8px shrink-0'>
             {(file.insertions > 0 || file.deletions > 0) && (
@@ -152,7 +160,15 @@ const FileChangesPanel: React.FC<FileChangesPanelProps> = ({
             >
               {/* 文件名 / File name */}
               <div className='flex items-center min-w-0'>
-                <span className='text-14px text-t-primary truncate'>{file.file_name}</span>
+                <button
+                  type='button'
+                  disabled={!onFileClick}
+                  title={file.fullPath}
+                  onClick={() => onFileClick?.(file)}
+                  className='bg-transparent p-0 border-none enabled:cursor-pointer enabled:hover:underline text-left text-14px text-t-primary truncate'
+                >
+                  {file.file_name}
+                </button>
               </div>
               {/* 变更统计 + 预览按钮 / Change statistics + Preview button */}
               <div className='flex items-center gap-8px shrink-0'>

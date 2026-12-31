@@ -42,6 +42,7 @@ const forkMocks = vi.hoisted(() => ({
 
 vi.mock('@/common', () => ({
   ipcBridge: {
+    shell: { openFolderWith: { invoke: vi.fn() } },
     fs: {
       getFileMetadata: { invoke: vi.fn() },
       getImageBase64: { invoke: vi.fn() },
@@ -573,6 +574,23 @@ describe('MessageText attachment paths', () => {
     const metadata = previewMocks.openPreview.mock.calls[0]?.[2];
     expect(metadata).not.toHaveProperty('endLine');
     expect(metadata).not.toHaveProperty('targetEndLine');
+  });
+
+  it('opens a verified directory in the file manager without attempting to read it as text', async () => {
+    const path = 'D:/project/output';
+    localFileLinkMocks.payload = { path, reference: undefined };
+    vi.mocked(ipcBridge.fs.getContentMetadata.invoke).mockRejectedValue({
+      name: 'BackendHttpError',
+      status: 400,
+      code: 'local_path_not_readable',
+    });
+    renderMessageWithLocalLink(path);
+    fireEvent.click(screen.getByRole('button', { name: 'open local file' }));
+    await waitFor(() =>
+      expect(ipcBridge.shell.openFolderWith.invoke).toHaveBeenCalledWith({ folder_path: path, tool: 'explorer' })
+    );
+    expect(ipcBridge.fs.readContent.invoke).not.toHaveBeenCalled();
+    expect(previewMocks.openPreview).not.toHaveBeenCalled();
   });
 
   it('opens office and pdf local markdown links without reading file content', async () => {
