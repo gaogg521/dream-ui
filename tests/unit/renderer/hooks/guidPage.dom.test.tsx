@@ -727,7 +727,7 @@ describe('GuidPage', () => {
       guidDisabledBuiltinSkills: ['other'],
     });
     act(() =>
-      (capturedGuidActionRowProps.at(-1)?.onToggleSkill as (name: string, auto: boolean) => void)(
+      (capturedGuidActionRowProps.at(-1)!.onToggleSkill as (name: string, auto: boolean) => void)(
         'weekly-report-generator',
         false
       )

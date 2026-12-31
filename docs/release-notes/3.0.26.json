@@ -1,0 +1,24 @@
+{
+  "version": "3.0.26",
+  "date": "2026-12-31",
+  "zh": [
+    {
+      "t": "单机版",
+      "d": "对话、图片和视频可以在同一个会话里连续完成。选择 Auto 后，内置智能体会为每轮任务挑选聊天模型。\n\n【新增】\n· 点击对话中的文件路径或生成的文件名即可预览，点击文件夹路径可在文件管理器中打开。\n· 点击聊天模型列表顶部的「模型设置」，即可管理供应商和模型。\n· 配置好图片和视频模型后，可以先写文案，再生成图片、修改画面，并用选定的图片生成视频。\n· Auto 默认可跨供应商选模。需要限定范围时，在模型设置中开启「限制当前供应商」，首选和备用模型都会遵守这一设置。\n· 登录网页版后，可以连接保存的远程项目、打开历史会话继续工作。远端 Core 需要更新时，项目入口会提示升级。\n· Windows 可统一选择存储位置，迁移校验后可选择清理旧数据，也可稍后从设置中清理。\n· Windows 支持关闭退出时自动安装更新。有可用历史版本时，可从设置启动上一版安装程序。\n\n【优化改进】\n· 个人渠道的首选模型在输出前遇到可切换的故障时，有备用模型就尽快切换。会话会显示切换前后的供应商和模型。最近失败的模型在同一会话里会暂时降低优先级。\n· 最近一次模型请求失败后，可在管家排查入口旁重试。知识库也会显示文档处理状态，失败后可重试。\n· 在本机按语义筛选相关记忆，减少团队角色说明和任务清单引起的误召回。\n\n【修复】\n· 修复编辑或删除记忆后旧摘要仍留在索引中、从技能页开启对话时指定技能被覆盖、员工任务标题时间偏差等问题。\n· 改进内置浏览器对部分可见控件的点击定位，修复部分旧助手无法迁移、部分迁移产物遗漏及视频静音要求未正确传递的问题。"
+    },
+    {
+      "t": "企业版",
+      "d": "企业成员可以更清楚地判断登录状态，知识库也会重新核对管理员调整后的文档权限。\n\n【优化改进】\n· 首次连接企业服务器时，尚未登录的用户会看到「已连接企业 · 未登录」。\n· 成员返回资料库、重新聚焦窗口或保持页面可见时，客户端会复查授权。确认撤权后，已打开的企业文档会关闭。\n\n【修复】\n· 配套管理后台修复了临时密码登录时过早返回桌面的问题。需要改密的成员先完成改密，再重新登录并返回发起登录的客户端。"
+    }
+  ],
+  "en": [
+    {
+      "t": "Personal edition",
+      "d": "Write, generate images and create videos in one conversation. Auto selects a chat model for each turn in the built-in agent.\n\n[New]\n· Click a file path or generated filename in chat to preview it, or a folder path to open it in your file manager.\n· Open Model settings at the top of the chat model picker to manage providers and models.\n· Configure image and video models to draft a concept, generate and revise an image, then use it as the starting frame for a video.\n· Auto can select models across providers by default. Restrict it to the current provider to keep both initial and fallback choices within that provider.\n· Sign in to the web app to connect to saved remote projects and resume conversations. Remote projects now indicate when Core needs an update.\n· On Windows, choose a storage location and clean up verified old data after migration or later in Settings.\n· Windows users can disable automatic installation on exit and launch a previous installer when an eligible version is available.\n\n[Improved]\n· Eligible failures before output on personal channels can trigger a faster switch to a backup. Chat shows both providers and models. Recent failures temporarily lower a model’s priority in that conversation.\n· Retry the latest failed model request beside troubleshooting. The knowledge library shows processing status and lets you retry failed documents.\n· On-device semantic filtering reduces irrelevant memory matches, including matches caused by team instructions and task lists.\n\n[Fixed]\n· Fixed stale summaries after editing or deleting memories, lost skill selections when starting a chat, and incorrect local times in employee task titles.\n· Improved clicks on partially visible browser controls and fixed issues with legacy assistant migration, missing migrated outputs and silent video requests."
+    },
+    {
+      "t": "Enterprise edition",
+      "d": "Members get clearer sign-in status and updated document permissions while using the knowledge library.\n\n[Improved]\n· A first connection now shows that sign-in is pending.\n· The client checks access when members return to the library, refocus the window and periodically while the page is visible. It closes a company document when access has been revoked.\n\n[Fixed]\n· The companion admin console now requires members using a temporary password to complete the mandatory password change and sign in again before returning to the desktop client."
+    }
+  ]
+}
