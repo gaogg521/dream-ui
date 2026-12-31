@@ -8,7 +8,7 @@
     },
     {
       "t": "企业版",
-      "d": "企业成员可以更清楚地判断登录状态，知识库也会重新核对管理员调整后的文档权限。\n\n【优化改进】\n· 首次连接企业服务器时，尚未登录的用户会看到「已连接企业 · 未登录」。\n· 成员返回资料库、重新聚焦窗口或保持页面可见时，客户端会复查授权。确认撤权后，已打开的企业文档会关闭。\n\n【修复】\n· 配套管理后台修复了临时密码登录时过早返回桌面的问题。需要改密的成员先完成改密，再重新登录并返回发起登录的客户端。"
+      "d": "企业成员可以更清楚地判断登录状态，知识库也会重新核对管理员调整后的文档权限。\n\n【优化改进】\n· 首次连接企业服务器时，尚未登录的用户会看到「已连接企业 · 未登录」。\n· 成员返回资料库、重新聚焦窗口或保持页面可见时，客户端会复查授权。确认撤权后，已打开的企业文档会关闭。"
     }
   ],
   "en": [
@@ -18,7 +18,7 @@
     },
     {
       "t": "Enterprise edition",
-      "d": "Members get clearer sign-in status and updated document permissions while using the knowledge library.\n\n[Improved]\n· A first connection now shows that sign-in is pending.\n· The client checks access when members return to the library, refocus the window and periodically while the page is visible. It closes a company document when access has been revoked.\n\n[Fixed]\n· The companion admin console now requires members using a temporary password to complete the mandatory password change and sign in again before returning to the desktop client."
+      "d": "Members get clearer sign-in status and updated document permissions while using the knowledge library.\n\n[Improved]\n· A first connection now shows that sign-in is pending.\n· The client checks access when members return to the library, refocus the window and periodically while the page is visible. It closes a company document when access has been revoked."
     }
   ]
 }
